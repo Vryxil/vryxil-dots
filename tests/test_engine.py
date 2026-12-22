@@ -899,6 +899,18 @@ class Sound(Home):
         self.assertGreater(len(channel(left, 0)), 1000)
 
 
+class Company(unittest.TestCase):
+    def test_a_watcher_does_not_outlive_whoever_started_it(self):
+        watcher = "import signal, time; from plisse.process import tie; tie(); print('listo', flush=True); time.sleep(30)"
+        owner = f"import subprocess, sys, time; p = subprocess.Popen([sys.executable, '-c', {watcher!r}]); print(p.pid, flush=True); time.sleep(30)"
+        with subprocess.Popen([sys.executable, "-c", owner], stdout=subprocess.PIPE, text=True, env={**os.environ, "PYTHONPATH": str(ROOT / "lib")}) as process:
+            said = {process.stdout.readline().strip(), process.stdout.readline().strip()} - {"listo"}
+            process.kill()                                      # de golpe: sin tiempo de despedirse
+            # La salida es de los dos: solo se cierra cuando ya no queda ninguno.
+            left = process.stdout.read()
+        self.assertEqual((left, len(said)), ("", 1))
+
+
 class Performance(Home):
     """Rendimiento, con un /proc y un /sys inventados."""
 

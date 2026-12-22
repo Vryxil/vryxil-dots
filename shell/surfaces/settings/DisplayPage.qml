@@ -22,7 +22,12 @@ Page {
     function slim(x: var): var { const o = {}; for (const f of fields) o[f] = x[f]; return o; }
     function copy(list: var): var { return JSON.parse(JSON.stringify(list)); }
     function load(): void { lister.running = true; }
-    Component.onCompleted: { load(); Brightness.refreshSoon(); }
+    property bool early: false          // se enseña lo de la última vez y aún no se ha confirmado
+    Component.onCompleted: {
+        if (Known.monitors.length) { early = true; actual = Known.monitors; draft = copy(actual); }
+        load();
+        Brightness.refreshSoon();
+    }
     readonly property var lamp: Brightness.of(m?.output ?? "")
     Connections { target: Ui; function onTrialChanged(): void { if (!Ui.trial) settle.restart(); } }
     Connections { target: Quickshell; function onScreensChanged(): void { if (!root.dirty) settle.restart(); } }
@@ -87,8 +92,13 @@ Page {
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    root.actual = JSON.parse(text).monitors;
-                    root.draft = root.copy(root.actual);
+                    const now = JSON.parse(text).monitors, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+                    // Si ya se estaba cambiando algo, se respeta, salvo que las pantallas sean otras.
+                    const keep = root.early && root.dirty && same(now.map(x => x.output), root.actual.map(x => x.output));
+                    root.early = false;
+                    Known.monitors = now;
+                    if (!same(root.actual, now)) root.actual = now;
+                    if (!keep && !same(root.draft, now)) root.draft = root.copy(now);
                     root.at = Math.min(root.at, root.draft.length - 1);
                     root.error = "";
                 } catch (e) {}

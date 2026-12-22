@@ -18,13 +18,14 @@ Item {
     }
     ShaderEffect {
         anchors.fill: parent
-        visible: root.ready
+        // Mientras la imagen llega se dibuja sin que se vea: así el sombreador ya está preparado y no da un tirón a mitad del gesto.
+        visible: root.ready || image.status === Image.Loading
         property var source: image
         readonly property real aspect: image.implicitHeight > 0 ? image.implicitWidth / image.implicitHeight : 1
         readonly property vector2d size: Qt.vector2d(width, height)
         readonly property vector4d radii: root.radii
         fragmentShader: Qt.resolvedUrl("../shaders/mask.frag.qsb")
-        opacity: root.ready ? 1 : 0
+        opacity: root.ready ? 1 : 0.004
         Behavior on opacity { NumberAnimation { duration: Motion.d(260) } }
     }
 }

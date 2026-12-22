@@ -12,6 +12,7 @@ lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
   sound · perf                tarjetas, conectores y pruebas de sonido; sensores, gráfica y aplicaciones que más gastan
   brightness.sh               atenuar por inactividad y teclas de brillo cuando la interfaz no está en marcha
   ddc                         brillo de monitores externos por el cable de vídeo (DDC/CI)
+  process                     ata los ayudantes a la interfaz: si ella se cierra, aunque sea de golpe, ellos también
   drm                         qué declara cada monitor y rango RGB; también es la orden de administrador que lo cambia
   greeter_root · monitor_root lo que se instala como administrador (SDDM · permisos para monitores)
 shell/                      interfaz en QML para Quickshell

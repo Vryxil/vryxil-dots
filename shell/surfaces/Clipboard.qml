@@ -9,6 +9,7 @@ Overlay {
     openMs: 560
     closeMs: 220
     onOpenChanged: if (open) Clip.refresh()
+    onAliveChanged: if (!alive) Clip.details = {}      // lo que se miró no se queda en memoria
 
     Drawer {
         id: root

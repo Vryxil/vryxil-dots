@@ -119,12 +119,7 @@ def watch() -> int:
     except BlockingIOError:
         print("El portapapeles ya está en marcha", file=sys.stderr)
         return 0
-    from ctypes import CDLL
-
-    libc = CDLL(None, use_errno=True)
-
-    def tie() -> None:
-        libc.prctl(1, signal.SIGTERM)       # PR_SET_PDEATHSIG
+    from .process import tie            # aquí y no arriba: `store` se ejecuta con cada copia y no lo necesita
 
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     me = [sys.executable, "-m", "plisse.clipboard", "store"]

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from . import paths
+from .process import tie
 
 RATE = 48000
 KINDS = {"bluez5": "bluetooth", "usb": "usb"}
@@ -102,9 +103,10 @@ def updates(stream) -> Iterator[list[dict[str, Any]]]:
 def watch() -> None:
     """Cuenta el estado cada vez que cambia: enchufar unos auriculares se ve al momento, sin preguntar cada poco."""
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    tie()
     objects: dict[int, dict[str, Any]] = {}
     last = ""
-    source = subprocess.Popen(["pw-dump", "-m"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    source = subprocess.Popen(["pw-dump", "-m"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, preexec_fn=tie)
     try:
         for batch in updates(source.stdout):
             for item in batch:
@@ -198,10 +200,11 @@ def echo(source: str = "", seconds: float = 4) -> None:
     _cat()
     path = Path(paths.runtime()) / "eco.wav"
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    tie()
     aim = ["--target", source] if source else []
     work: subprocess.Popen | None = None
     try:
-        work = subprocess.Popen(["pw-cat", "-r", *aim, "-P", "media.name=Prueba", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        work = subprocess.Popen(["pw-cat", "-r", *aim, "-P", "media.name=Prueba", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, preexec_fn=tie)
         print("grabando", flush=True)
         try:
             work.wait(seconds)
@@ -210,7 +213,7 @@ def echo(source: str = "", seconds: float = 4) -> None:
             work.send_signal(signal.SIGINT)
             work.wait(3)
         print("oyendo", flush=True)
-        work = subprocess.Popen(["pw-cat", "-p", "-P", "media.name=Prueba", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        work = subprocess.Popen(["pw-cat", "-p", "-P", "media.name=Prueba", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=tie)
         work.wait(seconds + 4)
     finally:
         if work and work.poll() is None:

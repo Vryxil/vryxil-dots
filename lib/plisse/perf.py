@@ -17,6 +17,8 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
+from .process import tie
+
 EVERY = 2.0
 DRIVES = re.compile(r"(sd[a-z]+|nvme\d+n\d+|vd[a-z]+|hd[a-z]+|mmcblk\d+)$")       # discos enteros, como en Perf.qml
 RUNTIMES = re.compile(r"^(python|node|electron|java|perl|ruby|bash|zsh|fish|sh|dash|wine|mono|bwrap)[\d.]*(-preloader)?$")
@@ -318,6 +320,7 @@ class Meter:
 
 def watch() -> None:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    tie()
     meter = Meter()
     wait = 0.7                                  # la segunda lectura, pronto: hasta entonces no hay diferencias que contar
     try:

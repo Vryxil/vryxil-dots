@@ -7,11 +7,11 @@ import qs.design
 
 FocusScope {
     id: root
-    property var facts: ({})
+    readonly property var facts: Known.about
     Process {
         running: true
         command: [Config.bin, "about"]
-        stdout: StdioCollector { onStreamFinished: try { root.facts = JSON.parse(text); } catch (e) {} }
+        stdout: StdioCollector { onStreamFinished: try { const now = JSON.parse(text); if (JSON.stringify(now) !== JSON.stringify(Known.about)) Known.about = now; } catch (e) {} }
     }
     property real bloom: 0
     Component.onCompleted: bloom = 1

@@ -95,6 +95,9 @@ Singleton {
                 root.popups = [n, ...root.popups.filter(p => p !== n)].slice(0, 4);
             // El historial no crece sin límite.
             root.history.slice(0, Math.max(0, root.history.length - 40)).forEach(old => old.expire());
+            // Ni las horas: las de los que ya no están sobran.
+            const kept = root.history.map(x => String(x.id));
+            Object.keys(root.times).filter(id => !kept.includes(id)).forEach(id => delete root.times[id]);
         }
     }
 }
