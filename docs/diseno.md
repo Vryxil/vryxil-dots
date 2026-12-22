@@ -2,11 +2,11 @@
 
 ## La idea
 
-Una sola materia: papel mate y tela plisada bajo una luz rasante. Y una sola regla: **lo activo se despliega; lo demás permanece plegado.** Casi todo sale de ahí. La galería es un libro acordeón con una hoja abierta. Los ajustes son lomos; el elegido se abre. En el portapapeles, el elemento seleccionado se extiende y los demás son un doblez. Un interruptor es una puerta y un control de volumen, una fila de pliegues.
+Una sola materia: papel mate y tela plisada bajo una luz rasante. Y una sola regla: **lo activo se despliega; lo demás permanece plegado.** Casi todo sale de ahí. La galería es un libro acordeón con una hoja abierta. Los ajustes son lomos; el elegido se abre. En el portapapeles, el elemento seleccionado se extiende y los demás son un doblez. Un interruptor es una puerta y un control de volumen, una fila de pliegues. En el reproductor, un abanico rodea la portada y se tiñe pliegue a pliegue: es la barra de tiempo. En pausa se recoge. La pantalla de entrada es una puerta en medio de tu fondo: se entreabre al comprobar la contraseña y vuelve a su marco si no coincide.
 
 ## La forma
 
-- **El arco.** La marca son arcos anidados. Reaparece en los interruptores, el día de hoy en el calendario, las puertas de la sesión y el bloqueo.
+- **El arco.** La marca son arcos anidados. Reaparece en los interruptores, el día de hoy en el calendario, las puertas de la sesión, la portada del reproductor, la entrada y el bloqueo.
 - **El pétalo.** Cada hoja tiene tres esquinas discretas y una, abajo a la derecha, muy redondeada. Crece cuando el elemento está elegido: la selección se nota en la forma, no solo en el color.
 - **El pliegue.** Bandas alternas de luz y sombra. Está en las carpetas de Dolphin, en los lomos y en las transiciones.
 

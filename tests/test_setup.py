@@ -20,7 +20,10 @@ class Installer(unittest.TestCase):
         self.home = Path(tempfile.mkdtemp(prefix="plisse-prueba-"))
         self.addCleanup(shutil.rmtree, self.home, True)
         (self.home / "run").mkdir(mode=0o700)
-        self.env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin", "LANG": "es_ES.UTF-8", "XDG_RUNTIME_DIR": str(self.home / "run"),
+        # Raíz ficticia: nada de esto pide permisos ni toca la pantalla de entrada de verdad.
+        self.root = Path(tempfile.mkdtemp(prefix="plisse-raiz-"))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.env = {"PLISSE_SYSROOT": str(self.root), "HOME": str(self.home), "PATH": "/usr/bin:/bin", "LANG": "es_ES.UTF-8", "XDG_RUNTIME_DIR": str(self.home / "run"),
                     "PYTHONPATH": f"{ROOT}/installer:{ROOT}/lib", "PYTHONDONTWRITEBYTECODE": "1"}
 
     def put(self, name, text):

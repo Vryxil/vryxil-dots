@@ -10,7 +10,7 @@ REPO="${PLISSE_REPO:-https://github.com/Vryxil/vryxil-dots.git}"
 say()  { printf '\n  %s\n' "$*"; }
 stop() { printf '\n  \033[31m%s\033[0m\n\n' "$*" >&2; exit 1; }
 
-[ "$(id -u)" -ne 0 ] || stop "Ejecútalo con tu usuario, sin sudo. Se pedirá la contraseña solo para instalar paquetes."
+[ "$(id -u)" -ne 0 ] || stop "Ejecútalo con tu usuario, sin sudo. Se pedirá la contraseña solo para instalar paquetes y preparar la pantalla de entrada."
 
 # shellcheck disable=SC1091
 os=$( . /etc/os-release 2>/dev/null; echo "${ID:-} ${ID_LIKE:-}" )

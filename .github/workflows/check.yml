@@ -8,7 +8,7 @@ jobs:
     container: archlinux:latest
     strategy:
       fail-fast: false
-      matrix: { group: [engine, setup, lint, hyprland] }
+      matrix: { group: [engine, setup, entrance, lint, hyprland] }
     steps:
       - run: pacman -Syu --noconfirm --needed git python python-pillow shellcheck qt6-declarative hyprland fontconfig ttf-dejavu
       - uses: actions/checkout@v5

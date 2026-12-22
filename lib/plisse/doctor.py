@@ -9,13 +9,13 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from . import hypr, library, paths, settings, shell, theme
+from . import greeter_root, hypr, library, paths, settings, shell, theme
 
 TOOLS = {
     "Hyprland": ("hyprland", "compositor"), "quickshell": ("quickshell", "interfaz"), "kitty": ("kitty", "terminal"),
     "dolphin": ("dolphin", "gestor de archivos"), "wl-paste": ("wl-clipboard", "portapapeles"), "cliphist": ("cliphist", "historial"),
     "hyprlock": ("hyprlock", "pantalla de bloqueo"), "hypridle": ("hypridle", "bloqueo por inactividad"),
-    "wpctl": ("wireplumber", "volumen"), "brightnessctl": ("brightnessctl", "brillo"), "playerctl": ("playerctl", "teclas multimedia"),
+    "wpctl": ("wireplumber", "volumen"), "brightnessctl": ("brightnessctl", "brillo"),
     "dbus-send": ("dbus", "aviso a aplicaciones KDE"), "gsettings": ("glib2", "modo claro/oscuro en GTK"),
 }
 
@@ -65,6 +65,12 @@ def run() -> list[Check]:
             out.append(Check(row["ok"], f"Tema · {name}", row["detail"], "plisse theme apply"))
     except (OSError, ValueError):
         out.append(Check(False, "Tema", "aún no se ha aplicado", "plisse theme apply"))
+    if paths.greeter().is_dir():
+        used, manager = greeter_root.current(), greeter_root.manager()
+        out.append(Check(used == "plisse", "SDDM usa el tema de Plissé", used or "ninguno elegido", "vuelve a ejecutar install.sh"))
+        # Entrar desde la consola es una elección, no un fallo.
+        out.append(Check(manager in ("sddm", ""), "SDDM al encender", {"sddm": "activado", "": "sin activar (sudo systemctl enable sddm.service)"}.get(manager, f"arranca {manager}"),
+                         "sudo systemctl enable --force sddm.service"))
     if hypr.available():
         errors = [e for e in hypr.query("configerrors") if e]
         out.append(Check(not errors, "Configuración de Hyprland", "sin errores" if not errors else " · ".join(map(str, errors))[:300], "hyprctl configerrors"))

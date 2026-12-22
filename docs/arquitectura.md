@@ -6,14 +6,15 @@ installer/plisse_setup/     plan, copias, registro, marcha atrás, presentación
 bin/plisse                  lanzador de la orden
 lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
   color/                      OKLCH, extracción, paleta y paletas fijas
-  targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK
+  targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK, SDDM
   library · display · clipboard · theme · settings · doctor · cli
+  greeter_root                lo único que se ejecuta como administrador (SDDM)
 shell/                      interfaz en QML para Quickshell
-  core/                       estado: tema, ajustes, movimiento, audio, avisos…
+  core/                       estado: tema, ajustes, movimiento, audio, música, avisos…
   design/                     sistema de diseño: Sheet, Pleat, Button, Toggle…
-  surfaces/                   pantallas: Gallery, Settings, Clipboard, Bar…
+  surfaces/                   pantallas: Gallery, Settings, Clipboard, Player, Bar…
   shaders/                    pliegue, hoja, escenario (GLSL y .qsb compilado)
-config/                     hypr/, kitty/, dolphin/
+config/                     hypr/, kitty/, dolphin/, sddm/
 share/                      fondos, tipografías e iconos propios
 tools/                      generadores de iconos y fondos
 tests/                      pruebas y tests/check.sh
@@ -28,6 +29,7 @@ tests/                      pruebas y tests/check.sh
    - **Kitty**: `colors.conf` y `SIGUSR1`. Repinta las ventanas abiertas.
    - **Dolphin y Qt**: esquema de color, `kdeglobals` y aviso por D-Bus. Repinta en vivo.
    - **hyprlock** y **GTK**: archivo de colores y modo claro u oscuro.
+   - **SDDM**: copia ligera del fondo y paleta en `/var/lib/plisse/greeter/USUARIO/`.
 4. La interfaz vigila esos dos archivos y anima la transición.
 
 Cada destino falla por separado y su resultado queda en `theme-report.json`, que lee `plisse doctor`. La interfaz no decide colores ni toca configuraciones: solo llama a la orden. Por eso todo lo que hace se puede hacer también desde la terminal.
@@ -42,6 +44,18 @@ Cada destino falla por separado y su resultado queda en `theme-report.json`, que
 | `~/.local/state/plisse/` | Fondo actual, paleta, favoritos, registro y copias |
 | `~/.cache/plisse/` | Vistas previas; se puede borrar |
 | `$XDG_RUNTIME_DIR/plisse/` | Historial del portapapeles de la sesión |
+
+Fuera de tu carpeta personal, solo para la pantalla de entrada:
+
+| Ruta | |
+|---|---|
+| `/usr/share/sddm/themes/plisse/` | El tema. Es código, así que pertenece al administrador |
+| `/etc/sddm.conf.d/zz-plisse.conf` | Elige el tema |
+| `/etc/X11/xorg.conf.d/90-plisse-teclado.conf` | Tu teclado, solo si el del sistema es otro y aceptas igualarlos |
+| `/var/lib/plisse/greeter/USUARIO/` | Tu fondo, tu paleta y tu retrato. Es tuya: `plisse` escribe ahí sin permisos |
+| `/var/lib/plisse/sddm.json` · `copias/` | Lo que había antes, para devolverlo |
+
+El tema no tiene una segunda copia del diseño: el instalador lo monta con las piezas de `shell/design`, los sombreadores y los bloques marcados como compartidos en `shell/core/Theme.qml` y `Motion.qml`. Lo que escribe cada persona son datos (una imagen y una lista de valores), nunca código que vaya a ejecutar SDDM.
 
 ## Procesos
 
@@ -64,9 +78,10 @@ En una sesión hay **una** instancia de Quickshell, un vigilante del portapapele
 tests/check.sh
 ```
 
-Ejecuta todo; `tests/check.sh engine`, `setup`, `lint` o `hyprland` ejecutan un grupo.
+Ejecuta todo; `tests/check.sh engine`, `setup`, `entrance`, `lint` o `hyprland` ejecutan un grupo.
 
 - `PLISSE_SHELL=ruta` usa otra carpeta de interfaz.
+- `PLISSE_SYSROOT=ruta` cambia la raíz del sistema para probar la parte de SDDM sin tocar la tuya.
 - `PLISSE_SLOW=8` ralentiza las animaciones para revisarlas.
 - `PLISSE_DEV=1` recarga la interfaz al guardar un archivo.
 - `tools/build-shaders.sh` recompila los sombreadores tras editarlos (necesita `qt6-shadertools`).

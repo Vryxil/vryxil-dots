@@ -24,6 +24,36 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 - El botón de la papelera vacía el historial y elimina las miniaturas.
 - La ventana del historial sale en negro en capturas y al compartir pantalla.
 
+## Reproductor
+
+`Super` `R`, o un clic en la música de la barra. Maneja lo que **ya esté sonando** en cualquier aplicación que se anuncie al sistema (MPRIS): Spotify, Firefox, Chromium, VLC, Elisa… mpv necesita el paquete `mpv-mpris`.
+
+| Teclas | |
+|---|---|
+| `Espacio` | Pausar o seguir |
+| `←` `→` | Atrás o adelante 5 segundos |
+| `⇧` `←` `→` | Canción anterior o siguiente |
+| `↑` `↓` · `M` | Volumen · silencio |
+| `S` · `R` | Aleatorio · repetir |
+| `Re Pág` `Av Pág` | Otra aplicación, si suenan varias |
+
+El borde plisado mide la canción: pulsa o arrastra sobre él para moverte. Las teclas multimedia funcionan siempre, también con el reproductor cerrado. En la barra, el clic central pausa y la rueda cambia el volumen; se oculta en **Ajustes › Apariencia**.
+
+## Pantalla de entrada (SDDM)
+
+Lleva tu fondo, tu paleta y tu modo claro u oscuro, y se actualiza sola cada vez que los cambias. Si varias personas usan el equipo, cada una ve los suyos.
+
+- `Intro` entra, `Alt` `←` `→` cambia de persona y `F2` cambia de sesión.
+- Apagar y reiniciar piden una segunda pulsación.
+- Tu retrato sale de `~/.face`, si existe. Después de cambiarlo: `plisse theme apply`.
+- Se instala con el resto. Para añadirla más tarde o usarla en lugar de otra, repite el instalador con `--sddm`.
+
+Para verla sin cerrar la sesión:
+
+```bash
+sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/plisse
+```
+
 ## Color
 
 - **Del fondo**: la paleta sale de los colores de la imagen. **Paleta fija**: una de las seis de la casa.
@@ -42,7 +72,8 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 | `plisse theme dark` · `light` · `auto` · `toggle` | Modo |
 | `plisse theme preset NOMBRE` · `wallpaper` | Origen del color |
 | `plisse library [--force]` | Actualiza la biblioteca |
-| `plisse open gallery` · `clipboard` · `launcher` · `control` · `session` · `settings [sección]` | Abre una pantalla |
+| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `session` · `settings [sección]` | Abre una pantalla |
+| `plisse media toggle` · `next` · `previous` · `stop` · `status` | Lo que esté sonando |
 | `plisse clip wipe` · `pause on` · `pause off` | Portapapeles |
 | `plisse display confirm` · `revert` | Prueba de pantalla en curso |
 | `plisse config [clave] [valor]` | Lee o cambia un ajuste |

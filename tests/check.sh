@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Todas las comprobaciones del proyecto. Lo que no esté instalado se salta y se dice.
 #   tests/check.sh            todo
-#   tests/check.sh engine     solo un grupo: engine, setup, lint, hyprland
+#   tests/check.sh engine     solo un grupo: engine, setup, entrance, lint, hyprland
 set -uo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 export PYTHONDONTWRITEBYTECODE=1
@@ -11,6 +11,7 @@ result() { if [ "$1" -eq 0 ]; then echo "✓ $2"; else echo "✗ $2"; failed=1; 
 
 if want engine; then python3 -m unittest -q tests.test_engine; result $? "motor"; fi
 if want setup; then python3 -m unittest -q tests.test_setup; result $? "instalador"; fi
+if want entrance; then python3 -m unittest -q tests.test_entrance; result $? "pantalla de entrada"; fi
 
 if want lint; then
     if command -v shellcheck >/dev/null; then
@@ -29,7 +30,7 @@ PY
     qmlformat=$(command -v qmlformat || echo /usr/lib/qt6/bin/qmlformat)
     if [ -x "$qmlformat" ]; then
         bad=0
-        while IFS= read -r file; do "$qmlformat" "$file" >/dev/null 2>&1 || { echo "  sintaxis: $file"; bad=1; }; done < <(find shell -name '*.qml')
+        while IFS= read -r file; do "$qmlformat" "$file" >/dev/null 2>&1 || { echo "  sintaxis: $file"; bad=1; }; done < <(find shell config/sddm -name '*.qml')
         result $bad "sintaxis de QML"
     else echo "· qmlformat no está instalado"; fi
 fi

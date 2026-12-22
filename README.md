@@ -6,12 +6,13 @@
 
 ![Galería de fondos](docs/img/galeria.jpg)
 
-Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, lanzador, avisos, calendario, sesión y bloqueo, con Kitty y Dolphin vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
+Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, reproductor, lanzador, avisos, calendario, sesión y bloqueo, con Kitty, Dolphin y la pantalla de entrada (SDDM) vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
 
 | | |
 |---|---|
 | ![Oscuro](docs/img/escritorio-oscuro.jpg) | ![Claro](docs/img/escritorio-claro.jpg) |
 | ![Portapapeles](docs/img/portapapeles.jpg) | ![Ajustes](docs/img/ajustes.jpg) |
+| ![Reproductor](docs/img/reproductor.jpg) | ![Pantalla de entrada](docs/img/entrada.jpg) |
 | ![Tocador](docs/img/tocador.jpg) | ![Sesión](docs/img/sesion.jpg) |
 
 ## Instalar
@@ -44,8 +45,12 @@ Necesita Arch Linux (o derivada) y Hyprland 0.55 o posterior; si Hyprland no est
 | `~/.config/kitty/kitty.conf` | Se conserva. Se añaden dos `include` marcados. |
 | `~/.config/kdeglobals` | Solo cambian las claves de tema. Las anteriores se guardan. |
 | `~/.config/dolphinrc` | Solo se crea si no existe. |
+| `/etc/sddm.conf` | Si ya elige un tema, se copia y cambia solo esa línea. |
+| Otra pantalla de entrada (GDM, LightDM, ly…) | No se toca, salvo que lo pidas con `--sddm`. |
 
-Las copias quedan en `~/.local/state/plisse/backups/` y no se borran nunca. Repetir la instalación no duplica nada, y si algo falla al copiar, se deshace todo.
+La pantalla de entrada es lo único que vive fuera de tu carpeta personal, así que ese paso pide permiso de administrador. Si no tienes ninguna, el instalador pone SDDM y pregunta antes de activarlo. Con `--no-sddm` se salta esta parte.
+
+Las copias quedan en `~/.local/state/plisse/backups/` (la de SDDM, en `/var/lib/plisse/copias/`) y no se borran nunca. Repetir la instalación no duplica nada, y si algo falla al copiar, se deshace todo.
 
 ### Desinstalar
 
@@ -61,6 +66,7 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 |---|---|
 | `Super` `W` | Galería de fondos |
 | `Super` `V` | Portapapeles |
+| `Super` `R` | Reproductor |
 | `Super` `Espacio` | Aplicaciones |
 | `Super` `A` | Tocador: calendario, sonido y avisos |
 | `Super` `,` | Ajustes |

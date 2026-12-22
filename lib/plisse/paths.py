@@ -1,11 +1,14 @@
-"""Rutas del proyecto. Todo pasa por XDG; aquí no hay ninguna ruta absoluta fija."""
+"""Rutas del proyecto. Todo pasa por XDG; la única ruta fija es la que lee la pantalla de entrada."""
 
 from __future__ import annotations
 
 import os
+import pwd
 import re
 import tempfile
 from pathlib import Path
+
+from . import greeter_root
 
 APP = "plisse"
 
@@ -50,6 +53,12 @@ def runtime() -> Path:
     if path.stat().st_uid != os.getuid():
         raise PermissionError(f"{path} pertenece a otro usuario")
     return path
+
+
+def greeter() -> Path:
+    """Donde la pantalla de entrada busca tu fondo y tu paleta: se abre antes que tu sesión y no puede
+    leer tu carpeta personal. La crea el instalador. PLISSE_SYSROOT cambia la raíz para las pruebas."""
+    return greeter_root.at(greeter_root.DATA) / pwd.getpwuid(os.getuid()).pw_name
 
 
 def pictures() -> Path:

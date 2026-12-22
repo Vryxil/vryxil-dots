@@ -16,6 +16,10 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Pegado automático.** Envía `Ctrl` `V`, o `Ctrl` `⇧` `V` en terminales conocidas. Si una aplicación usa otra combinación, el elemento queda copiado y se pega a mano.
 
+**Reproductor.** Maneja lo que suena en otras aplicaciones; no abre archivos ni guarda una biblioteca. Portada, aleatorio, repetir y posición dependen de lo que ofrezca cada aplicación: lo que no ofrece se desactiva. Una emisión en directo no tiene duración, así que el abanico no se puede mover.
+
+**Pantalla de entrada.** SDDM cierra su ventana en cuanto acepta la contraseña, así que la puerta se entreabre al comprobarla y no llega a abrirse del todo. Con varios monitores, la puerta aparece en el principal y los demás muestran el fondo. El archivo de teclado solo vale si SDDM usa Xorg, que es lo normal en Arch; con `DisplayServer=wayland` hay que indicárselo a su compositor.
+
 **Pantallas.** Las opciones dependen de lo que declare cada monitor. HDR y perfiles de color no se gestionan desde Ajustes; se pueden poner en `user.lua`.
 
 **SVG como fondo** no se admite: se omite y se indica.

@@ -1,0 +1,16 @@
+[SddmGreeterTheme]
+Name=Plissé
+Description=La puerta de entrada de Plissé: papel y tela plisada, con tu fondo y tus colores
+Author=Vryxil
+Copyright=(c) 2026 Vryxil
+License=GPL-3.0-only
+Type=sddm-theme
+Version=1.1
+Website=https://github.com/Vryxil/vryxil-dots
+Screenshot=
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=
+Theme-Id=plisse
+Theme-API=2.0
+QtVersion=6

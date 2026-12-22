@@ -17,6 +17,7 @@ Singleton {
     property var report: ({})
     readonly property bool dark: mode === "dark"
 
+    // >>> compartido con el tema de SDDM
     // Valores de arranque: la paleta «Marfil» nocturna, por si aún no hay ninguna guardada.
     property color ground: "#0f0c09"
     property color paper: "#191512"
@@ -68,7 +69,6 @@ Singleton {
     readonly property string serif: "Newsreader"
     readonly property string sans: "Hanken Grotesk"
     readonly property string mono: "DM Mono"
-    readonly property real grain: (Config.appearance.grain ?? true) ? 1 : 0
 
     function alpha(c: color, a: real): color { return Qt.rgba(c.r, c.g, c.b, a); }
     function mix(a: color, b: color, t: real): color {
@@ -82,6 +82,9 @@ Singleton {
                 root[name] = colors[key];
         }
     }
+    // <<< compartido
+    readonly property real grain: (Config.appearance.grain ?? true) ? 1 : 0
+
     // Vuelve a generar y repartir el tema (Hyprland, Kitty, Dolphin...).
     function refresh(): void {
         if (job.running)

@@ -14,7 +14,7 @@ from plisse import NAME, VERSION, library, paths, settings, shell, theme
 from plisse import doctor as health
 from plisse.targets import gtk, kde
 
-from . import files, layout, system, ui
+from . import files, greeter, layout, system, ui
 
 
 # ---------------------------------------------------------------- instalación
@@ -33,7 +33,7 @@ def choose_keyboard(args: argparse.Namespace, fresh: bool) -> tuple[str, str]:
     return code, variant
 
 
-def describe(plan: files.Plan, need: list[str], extra: list[str], repo: Path) -> None:
+def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.Door) -> None:
     ui.section("Qué se va a hacer")
     if need:
         ui.item("Instalar un paquete de los repositorios oficiales" if len(need) == 1 else f"Instalar {len(need)} paquetes de los repositorios oficiales")
@@ -68,6 +68,20 @@ def describe(plan: files.Plan, need: list[str], extra: list[str], repo: Path) ->
         ui.quiet(f"Copias en {paths.tilde(paths.state() / 'backups')}")
     if plan.kept:
         ui.item("No tocar: " + ", ".join(paths.tilde(c.target) for c in plan.kept))
+
+    if door.pending:
+        ui.item("Preparar la pantalla de entrada (SDDM)", "pide permiso de administrador")
+        ui.quiet(", ".join(door.todo) or "el tema ya está puesto")
+        ui.quiet("Escribe en /usr/share/sddm/themes/plisse, /etc/sddm.conf.d/zz-plisse.conf y /var/lib/plisse.")
+        if door.keyboard:
+            ui.quiet(f"SDDM usaría el teclado «{door.has}» y el tuyo es «{door.keyboard}»: se ofrecerá igualarlos, con un archivo en /etc/X11/xorg.conf.d.")
+        if door.other:
+            ui.quiet(f"Ahora usas el tema «{door.other}». Vuelve al desinstalar.")
+        if door.enable:
+            ui.quiet("Este equipo no arranca con ninguna: se preguntará antes de activarla." if not door.manager
+                     else f"Ahora arranca con {door.manager}: se cambia por SDDM porque lo has pedido con --sddm. Vuelve al desinstalar.")
+    elif door.reason:
+        ui.item("No tocar la pantalla de entrada", door.reason)
 
     ui.item("Ajustar el tema de KDE y de GTK", "colores, iconos y tipografía en kdeglobals; modo claro u oscuro en gsettings")
     ui.quiet("Los valores anteriores se guardan y vuelven al desinstalar.")
@@ -132,6 +146,33 @@ def write_files(plan: files.Plan, record: dict) -> files.Session:
         ui.quiet(f"Se han deshecho los {count} cambios de esta ejecución. Todo está como antes.")
         raise SystemExit(130 if isinstance(error, KeyboardInterrupt) else 1) from None
     return job
+
+
+def entrance(door: greeter.Door, args: argparse.Namespace) -> None:
+    """La pantalla de entrada. Si falla, se dice y lo demás sigue: ningún otro componente depende de ella."""
+    if not door.wanted:
+        return
+    ui.section("Pantalla de entrada")
+    enable = door.enable and (bool(door.manager) or ui.ask("¿Activar SDDM para que el equipo arranque en la pantalla de entrada?", assume=args.yes))
+    # Con otro teclado, una contraseña con símbolos no entraría aunque se escribiera bien.
+    keys = door.keyboard if door.keyboard and ui.ask(f"¿Usar también tu teclado, «{door.keyboard}», en la pantalla de entrada? Ahora sería «{door.has}».", assume=args.yes) else ""
+    if not door.todo and not enable and not keys:
+        ui.good("SDDM ya estaba al día")
+    else:
+        try:
+            greeter.install(door.files, enable, keys)
+            ui.good("Tema de SDDM instalado", "se verá la próxima vez que cierres la sesión o enciendas el equipo")
+        except (OSError, RuntimeError) as error:
+            ui.bad("No se ha podido preparar SDDM", str(error))
+            ui.quiet("El resto de Plissé funciona igual. Para intentarlo de nuevo, vuelve a ejecutar el instalador.")
+            return
+    if door.enable and not enable:
+        ui.quiet("Para activarlo más adelante: sudo systemctl enable sddm.service")
+    if enable and system.run("systemctl", "get-default").strip() not in ("graphical.target", ""):
+        ui.warn("El equipo arranca en modo consola, así que SDDM no se abrirá solo. Para cambiarlo:")
+        ui.command("sudo systemctl set-default graphical.target")
+    if door.keyboard and not keys:
+        ui.warn(f"En la pantalla de entrada tu contraseña se escribirá con el teclado «{door.has}».")
 
 
 def finish(record: dict) -> None:
@@ -209,13 +250,16 @@ def install(args: argparse.Namespace) -> int:
     fresh = not (paths.config_home() / "hypr/user.lua").exists()
     keyboard = choose_keyboard(args, fresh)
     plan = layout.build(repo, *keyboard).compare(record)
+    door = greeter.plan(repo, wanted=args.sddm, packages=not args.no_packages, keyboard=keyboard)
+    if door.wanted and not door.present:
+        need = [*need, "sddm"]
 
-    describe(plan, need, extra, repo)
+    describe(plan, need, extra, door)
     if args.dry_run:
         print()
         ui.text("Es una simulación: no se ha cambiado nada.")
         return 0
-    if plan.idle and not need:
+    if plan.idle and not need and not door.pending:
         print()
         ui.good("Los archivos ya estaban al día")
     elif not ui.ask("¿Seguimos?", assume=args.yes):
@@ -238,6 +282,10 @@ def install(args: argparse.Namespace) -> int:
     if job.saved:
         ui.good(f"Copia de seguridad de {len(job.saved)} archivos", paths.tilde(job.vault))
 
+    if "sddm" in left:
+        ui.quiet("Sin el paquete sddm no se prepara la pantalla de entrada.")
+    else:
+        entrance(door, args)
     finish(record)
 
     live = system.session() == "hyprland"
@@ -261,7 +309,7 @@ def install(args: argparse.Namespace) -> int:
     else:
         ui.text("Cierra la sesión de Hyprland y vuelve a entrar para estrenarlo.")
     print()
-    for keys, what in (("Super + W", "galería de fondos"), ("Super + V", "portapapeles"), ("Super + Espacio", "aplicaciones"),
+    for keys, what in (("Super + W", "galería de fondos"), ("Super + V", "portapapeles"), ("Super + R", "reproductor"), ("Super + Espacio", "aplicaciones"),
                        ("Super + A", "calendario, sonido y avisos"), ("Super + ,", "ajustes"), ("Super + Intro", "terminal")):
         print(f"    {ui.ink(f'{keys:<17}', ui.ROSE)}{what}")
     print()
@@ -293,6 +341,11 @@ def uninstall(args: argparse.Namespace) -> int:
     for path, _ in todo.blocks:
         ui.item(f"Quitar las líneas de Plissé de {paths.tilde(path)}")
     ui.item("Devolver el tema anterior de KDE y GTK")
+    door = greeter.installed() and args.sddm is not False
+    if door:
+        ui.item("Quitar tu parte de la pantalla de entrada" if greeter.shared() else "Quitar el tema de SDDM y dejar la entrada como estaba", "pide permiso de administrador")
+        if greeter.shared():
+            ui.quiet("El tema se queda: otra persona de este equipo lo usa.")
     if args.purge:
         ui.item("Borrar los ajustes, el historial del portapapeles y la caché de Plissé", "--purge")
     ui.item("Conservar tus fondos, las copias de seguridad y los paquetes")
@@ -305,6 +358,14 @@ def uninstall(args: argparse.Namespace) -> int:
         return 0
 
     ui.section("Desinstalación")
+    if door:
+        try:
+            greeter.remove()
+            ui.good("Pantalla de entrada como estaba")
+        except (OSError, RuntimeError) as error:
+            ui.bad("No se ha podido devolver la pantalla de entrada", str(error))
+            ui.quiet("No se ha quitado nada más. Inténtalo otra vez o usa --no-sddm para dejar esa parte como está.")
+            return 1
     for label, action in (("Interfaz detenida", shell.stop), ("Tema de KDE anterior", kde.detach), ("Modo de color de GTK anterior", gtk.detach)):
         try:
             action()
@@ -347,6 +408,10 @@ def main() -> int:
     one.add_argument("--keyboard", metavar="CÓDIGO[:VARIANTE]", help="distribución de teclado, por ejemplo es o us:intl")
     two = sub.add_parser("uninstall", help="desinstala y restaura")
     two.add_argument("--purge", action="store_true", help="borra también ajustes, historial y caché (las copias de seguridad, nunca)")
+    door = one.add_mutually_exclusive_group()
+    door.add_argument("--sddm", action="store_true", default=None, help="usa SDDM aunque ahora arranques con otra pantalla de entrada")
+    door.add_argument("--no-sddm", dest="sddm", action="store_false", help="no toca la pantalla de entrada")
+    two.add_argument("--no-sddm", dest="sddm", action="store_false", default=None, help="deja la pantalla de entrada como está")
     for each in (one, two):
         each.add_argument("-y", "--yes", action="store_true", help="acepta el plan sin preguntar")
         each.add_argument("--dry-run", action="store_true", help="solo muestra lo que haría")
