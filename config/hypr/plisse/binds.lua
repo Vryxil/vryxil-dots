@@ -83,15 +83,16 @@ bind(mod .. " + SHIFT + S", capture("area"), "Capturar una zona")
 
 -- Teclas multimedia (la interfaz muestra el indicador al detectar el cambio)
 local held, locked = { locked = true, repeating = true }, { locked = true }
-local function media(key, command, description, flags) bind(key, hl.dsp.exec_cmd(command), description, { locked = true, repeating = flags.repeating }) end
--- El sonido lo mueve la interfaz, que conserva el equilibrio entre izquierda y derecha: `wpctl` iguala los
--- dos lados. Si la interfaz no está en marcha, se usa `wpctl`, para que las teclas nunca se queden mudas.
-local function sound(key, name, command, description, flags)
+-- Van directas a la interfaz, sin lanzar ningún programa por pulsación. Si no está en marcha, se usa la
+-- orden equivalente, para que las teclas nunca se queden mudas.
+local function through(key, name, command, description, flags)
     bind(key, function()
         local up = #hl.get_layers({ namespace = "plisse-bar" }) > 0
-        hl.dispatch(up and open("audio-" .. name) or hl.dsp.exec_cmd("wpctl " .. command))
+        hl.dispatch(up and open(name) or hl.dsp.exec_cmd(command))
     end, description, { locked = true, repeating = flags.repeating })
 end
+-- El sonido, además, conserva así el equilibrio entre izquierda y derecha: `wpctl` iguala los dos lados.
+local function sound(key, name, command, description, flags) through(key, "audio-" .. name, "wpctl " .. command, description, flags) end
 sound("XF86AudioRaiseVolume",  "up",   "set-volume -l 1 @DEFAULT_AUDIO_SINK@ 4%+", "Subir volumen", held)
 sound("XF86AudioLowerVolume",  "down", "set-volume @DEFAULT_AUDIO_SINK@ 4%-",      "Bajar volumen", held)
 sound("XF86AudioMute",         "mute", "set-mute @DEFAULT_AUDIO_SINK@ toggle",     "Silenciar",     locked)
@@ -100,8 +101,8 @@ sound("SHIFT + XF86AudioRaiseVolume", "mic-up",   "set-volume -l 1 @DEFAULT_AUDI
 sound("SHIFT + XF86AudioLowerVolume", "mic-down", "set-volume @DEFAULT_AUDIO_SOURCE@ 4%-",      "Bajar micrófono", held)
 sound("SHIFT + XF86AudioMute",        "mic-mute", "set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
 sound("XF86AudioMicMute",             "mic-mute", "set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
-media("XF86MonBrightnessUp",   plisse.bin .. " brightness up",                     "Subir brillo",      held)
-media("XF86MonBrightnessDown", plisse.bin .. " brightness down",                   "Bajar brillo",      held)
+through("XF86MonBrightnessUp",   "brightness-up",   plisse.bin .. " brightness up",   "Subir brillo", held)
+through("XF86MonBrightnessDown", "brightness-down", plisse.bin .. " brightness down", "Bajar brillo", held)
 -- Las de reproducción van a la interfaz: actúan sobre lo mismo que muestra el reproductor.
 for key, what in pairs({ Play = "toggle", Pause = "toggle", Next = "next", Prev = "previous", Stop = "stop" }) do
     local text = { toggle = "Reproducir o pausar", next = "Pista siguiente", previous = "Pista anterior", stop = "Detener" }

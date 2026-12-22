@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from xml.dom import minidom
 
 ROOT = Path(__file__).resolve().parent.parent
 KITTY = "font_size 14\nbackground #000000"           # sin salto final, a propósito
@@ -134,6 +135,32 @@ class Installer(unittest.TestCase):
         after = self.snapshot()
         for name, data in before.items():
             self.assertEqual(after.get(name), data, name)
+
+    def test_monitors_get_their_permission_and_lose_it(self):
+        """Lo único que esto escribe fuera de la carpeta personal, sobre una raíz ficticia."""
+        def written():
+            return {str(p.relative_to(self.root)): p.stat().st_mode & 0o777 for p in self.root.rglob("*") if p.is_file()}
+        plan = self.install("--dry-run").stdout
+        self.assertIn("monitores externos", plan)
+        self.assertNotIn("monitores externos", self.install("--yes", "--no-monitor").stdout)
+        self.assertEqual(written(), {})
+        self.install()
+        want = {"etc/modules-load.d/plisse-monitor.conf": 0o644, "etc/udev/rules.d/70-plisse-monitor.rules": 0o644, "usr/lib/plisse/screen-range": 0o755,
+                "usr/share/polkit-1/actions/org.plisse.monitor.policy": 0o644, "var/lib/plisse/monitor.json": 0o644}
+        self.assertEqual(written(), want)
+        minidom.parse(str(self.root / "usr/share/polkit-1/actions/org.plisse.monitor.policy"))
+        self.assertNotIn("Monitores externos", self.install().stdout)       # ya está al día: no vuelve a pedir permiso
+        # Si otra persona del equipo lo usa, se queda hasta que se vaya la última.
+        record = self.root / "var/lib/plisse/monitor.json"
+        mine = record.read_text()
+        record.write_text(json.dumps({"users": ["otra", *json.loads(mine)["users"]]}))
+        self.run_setup("uninstall", "--yes")
+        self.assertEqual(json.loads(record.read_text())["users"], ["otra"])
+        record.write_text(mine)
+        self.install("--yes", "--no-monitor")
+        self.run_setup("uninstall", "--yes")
+        self.assertEqual(written(), {})
+        self.assertFalse((self.root / "usr/lib/plisse").exists())
 
     def test_edited_files_are_never_lost(self):
         self.install()

@@ -18,11 +18,12 @@ Page {
     readonly property bool dirty: JSON.stringify(draft.map(slim)) !== JSON.stringify(actual.map(slim))
     lead: actual.length === 0 ? "" : actual.length === 1 ? actual[0].label : `${actual.length} pantallas conectadas. Arrástralas para colocarlas.`
 
-    readonly property var fields: ["output", "enabled", "width", "height", "hz", "x", "y", "scale", "transform", "vrr", "bitdepth", "mirror"]
+    readonly property var fields: ["output", "enabled", "width", "height", "hz", "x", "y", "scale", "transform", "vrr", "bitdepth", "range", "mirror"]
     function slim(x: var): var { const o = {}; for (const f of fields) o[f] = x[f]; return o; }
     function copy(list: var): var { return JSON.parse(JSON.stringify(list)); }
     function load(): void { lister.running = true; }
-    Component.onCompleted: load()
+    Component.onCompleted: { load(); Brightness.refreshSoon(); }
+    readonly property var lamp: Brightness.of(m?.output ?? "")
     Connections { target: Ui; function onTrialChanged(): void { if (!Ui.trial) settle.restart(); } }
     Connections { target: Quickshell; function onScreensChanged(): void { if (!root.dirty) settle.restart(); } }
     Timer { id: settle; interval: 900; onTriggered: root.load() }       // Hyprland tarda un par de fotogramas en asentarse
@@ -217,6 +218,18 @@ Page {
             onToggled: v => root.change({ enabled: v })
         }
     }
+    // El brillo no pasa por «Probar cambios»: se ve al momento y no puede dejarte sin imagen.
+    Setting {
+        visible: (root.m?.enabled ?? false) && root.lamp !== null
+        title: "Brillo"
+        note: root.lamp?.ready ? "" : root.lamp?.why || "Preguntando al monitor…"
+        RowLayout {
+            visible: root.lamp?.ready ?? false
+            spacing: 14
+            Pleats { shy: true; implicitWidth: 236; count: 24; step: root.lamp?.step ?? 0.05; value: root.lamp?.value ?? 0; onMoved: v => Brightness.set(root.lamp, v) }
+            T { Layout.preferredWidth: 34; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round((root.lamp?.value ?? 0) * 100) }
+        }
+    }
     Setting {
         visible: root.m?.enabled ?? false
         title: "Resolución y frecuencia"
@@ -295,8 +308,42 @@ Page {
     }
     Setting {
         visible: root.m?.enabled ?? false
-        title: "Color de 10 bits"; note: "Degradados más finos. Algunas capturas de pantalla antiguas no lo entienden."
-        Toggle { checked: root.m?.bitdepth === 10; onToggled: v => root.change({ bitdepth: v ? 10 : 8 }) }
+        title: "Profundidad de color"
+        note: {
+            const now = root.actual[root.at], picked = root.m?.bitdepth ?? 8;
+            if (!now)
+                return "";
+            if (picked === now.bitdepth && picked !== now.bitdepthLive)
+                return picked === 10 ? "Elegidos 10, pero la pantalla no los ha aceptado: sigue en 8." : "Ahora está en 10 por otra regla, quizá de tu user.lua.";
+            if (picked === 10)
+                return now.deepColour === false ? "Esta pantalla no declara 10 bits: puedes elegirlos, pero no notarás diferencia." : "Degradados más finos. Algunos programas de captura antiguos no lo entienden.";
+            return now.deepColour ? "Esta pantalla declara 10 bits: con ellos los degradados son más finos." : "";
+        }
+        Choice {
+            value: root.m?.bitdepth ?? 8
+            options: [{ value: 8, label: "8 bits" }, { value: 10, label: "10 bits" }]
+            onPicked: v => root.change({ bitdepth: v })
+        }
+    }
+    Setting {
+        visible: root.m?.enabled ?? false
+        title: "Rango RGB"
+        note: {
+            const now = root.actual[root.at], picked = root.m?.range ?? "auto";
+            if (!now || now.rangeRefusal)
+                return now?.rangeRefusal ?? "";
+            if (picked === now.range && picked !== now.rangeLive)
+                return "Elegido, pero la gráfica usa otro. Se volverá a poner al iniciar sesión.";
+            return { auto: "Decide la gráfica. Si el negro se ve gris, prueba «Completo».",
+                     full: "De 0 a 255, lo normal en un monitor. Si las sombras se empastan en negro, prueba «Limitado».",
+                     limited: "De 16 a 235, lo normal en un televisor. Si el negro se ve gris, prueba «Completo»." }[picked];
+        }
+        Choice {
+            visible: !(root.actual[root.at]?.rangeRefusal ?? "x")
+            value: root.m?.range ?? "auto"
+            options: [{ value: "auto", label: "Automático" }, { value: "full", label: "Completo" }, { value: "limited", label: "Limitado" }]
+            onPicked: v => root.change({ range: v })
+        }
     }
 
     footer: RowLayout {

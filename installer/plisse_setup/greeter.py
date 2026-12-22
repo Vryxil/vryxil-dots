@@ -10,8 +10,6 @@ import getpass
 import os
 import re
 import shutil
-import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -104,17 +102,6 @@ def inspect(files: dict[str, bytes]) -> Door:
     return state
 
 
-def _elevated(*args: str) -> None:
-    script = str(Path(root.__file__).resolve())
-    command = [sys.executable, "-I", script, *args]
-    if not root.PREFIX and os.getuid() != 0:
-        command = ["sudo", *command]
-    done = subprocess.run(command, stderr=subprocess.PIPE, text=True, check=False)
-    if done.returncode:
-        lines = [line for line in (done.stderr or "").strip().splitlines() if line]
-        raise RuntimeError(lines[-1] if lines else "no se pudo obtener permiso de administrador")
-
-
 def install(files: dict[str, bytes], enable: bool, keyboard: str = "") -> None:
     stage = Path(tempfile.mkdtemp(prefix="plisse-sddm-", dir=paths.runtime()))
     try:
@@ -122,7 +109,7 @@ def install(files: dict[str, bytes], enable: bool, keyboard: str = "") -> None:
             path = stage / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        _elevated("install", "--stage", str(stage), "--user", getpass.getuser(), *(["--enable"] if enable else []), *(["--keyboard", keyboard] if keyboard else []))
+        system.elevated(root.__file__, "install", "--stage", str(stage), "--user", getpass.getuser(), *(["--enable"] if enable else []), *(["--keyboard", keyboard] if keyboard else []))
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
@@ -138,7 +125,7 @@ def shared() -> bool:
 
 
 def remove() -> None:
-    _elevated("remove", "--user", getpass.getuser())
+    system.elevated(root.__file__, "remove", "--user", getpass.getuser())
 
 
 def _keyboard(layout: str, variant: str) -> tuple[str, str]:

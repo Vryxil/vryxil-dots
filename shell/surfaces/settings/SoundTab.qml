@@ -41,7 +41,7 @@ ColumnLayout {
             RowLayout {
                 spacing: 14
                 Button { kind: "quiet"; icon: root.out ? Audio.icon : Audio.micIcon; onClicked: root.out ? Audio.toggle() : Audio.toggleMic() }
-                Pleats { Layout.fillWidth: true; implicitHeight: 32; count: 44; step: 0.02; value: root.level; color: root.off ? Theme.ink3 : Theme.accent; onMoved: v => root.out ? Audio.set(v) : Audio.setMic(v) }
+                Pleats { shy: true; Layout.fillWidth: true; implicitHeight: 32; count: 44; step: 0.02; value: root.level; color: root.off ? Theme.ink3 : Theme.accent; onMoved: v => root.out ? Audio.set(v) : Audio.setMic(v) }
                 T { Layout.preferredWidth: 46; horizontalAlignment: Text.AlignRight; role: "serif"; size: 25; text: Math.round(root.level * 100) }
             }
             // Salida: cuánto va a cada lado, y probarlo.

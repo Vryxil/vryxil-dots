@@ -100,7 +100,7 @@ Item {
             onPositionChanged: e => { if (pressed) at(e.x); }
             onDoubleClicked: root.moved(0)
             readonly property Steps wheel: Steps {}
-            onWheel: e => { const n = wheel.take(e); if (n) root.moved(root.value + n * 0.05); }
+            onWheel: e => { if (!root.activeFocus) { e.accepted = false; return; } const n = wheel.take(e); if (n) root.moved(root.value + n * 0.05); }
         }
     }
     Voice { id: right; anchors.right: parent.right; side: "right"; letter: "D"; share: Math.min(1, 1 + root.value) }

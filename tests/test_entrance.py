@@ -39,7 +39,7 @@ class Entrance(unittest.TestCase):
         return self.root / "var/lib/plisse/greeter" / getpass.getuser()
 
     def test_without_sddm_the_system_is_left_alone(self):
-        self.assertIn("No tocar la pantalla de entrada", self.install().stdout)
+        self.assertIn("No tocar la pantalla de entrada", self.install("--yes", "--no-monitor").stdout)
         self.assertEqual(self.tree(), {})
 
     def test_simulation_and_refusal_change_nothing(self):
@@ -49,7 +49,7 @@ class Entrance(unittest.TestCase):
         out = self.install("--dry-run").stdout
         self.assertIn("/usr/share/sddm/themes/plisse", out)
         self.assertIn("«maya»", out)
-        self.assertIn("--no-sddm", self.install("--yes", "--no-sddm").stdout)
+        self.assertIn("--no-sddm", self.install("--yes", "--no-sddm", "--no-monitor").stdout)
         self.assertEqual(self.tree(), before)
 
     def test_install_twice_then_uninstall_restores_the_entrance(self):
@@ -85,7 +85,7 @@ class Entrance(unittest.TestCase):
         self.system("usr/bin/sddm")
         self.boots("gdm")
         before = self.tree()
-        self.assertIn("arranca con gdm", self.install().stdout)
+        self.assertIn("arranca con gdm", self.install("--yes", "--no-monitor").stdout)
         self.assertEqual(self.tree(), before)
         self.install("--yes", "--sddm")
         self.assertEqual(os.readlink(self.root / UNIT), "/usr/lib/systemd/system/sddm.service")

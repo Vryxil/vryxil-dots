@@ -102,6 +102,8 @@ def displays(a: argparse.Namespace) -> int:
         display.revert()
     elif a.what == "guard":
         display.guard(int(a.value))
+    elif a.what == "range":
+        display.range_at_login()
     return 0
 
 
@@ -445,7 +447,7 @@ def parser(only: str = "") -> argparse.ArgumentParser:
     s.add_argument("what", nargs="?", default="status", choices=["status", "watch"])
     s.add_argument("--json", action="store_true")
     s = cmd("display", displays, "pantallas, con reversión automática")
-    s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard"])
+    s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard", "range"])
     s.add_argument("value", nargs="?")
     s = cmd("clip", clip, "historial del portapapeles")
     s.add_argument("what", choices=["watch", "store", "list", "show", "copy", "paste", "delete", "wipe", "pause", "persist"])

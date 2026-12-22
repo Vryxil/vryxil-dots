@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 MIN_HYPRLAND = (0, 55)          # primera versión con configuración en Lua
@@ -109,3 +110,14 @@ def keyboard(config: Path) -> tuple[str, str, str]:
 
 def session() -> str:
     return "hyprland" if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") else os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+
+
+def elevated(script: str, *args: str) -> None:
+    """Ejecuta un paso de administrador: un archivo suelto de lib/plisse, que no importa nada del resto."""
+    command = [sys.executable, "-I", str(Path(script).resolve()), *args]
+    if not os.environ.get("PLISSE_SYSROOT") and os.getuid() != 0:
+        command = ["sudo", *command]
+    done = subprocess.run(command, stderr=subprocess.PIPE, text=True, check=False)
+    if done.returncode:
+        lines = [line for line in (done.stderr or "").strip().splitlines() if line]
+        raise RuntimeError(lines[-1] if lines else "no se pudo obtener permiso de administrador")

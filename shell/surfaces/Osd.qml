@@ -30,7 +30,7 @@ Scope {
         function onMicVolumeChanged(): void { root.show(Audio.micIcon, Audio.micVolume, Audio.micSilent); }
         function onMicMutedChanged(): void { root.show(Audio.micIcon, Audio.micVolume, Audio.micSilent); }
     }
-    Connections { target: Brightness; function onValueChanged(): void { root.show("sun", Brightness.value, false); } }
+    Connections { target: Brightness; function onTold(value: real): void { root.show("sun", value, false); } }
 
     LazyLoader {
         active: root.shown || root.progress > 0.001

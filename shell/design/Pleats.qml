@@ -9,6 +9,7 @@ Item {
     property real step: 0.05
     property color color: Theme.accent
     property bool interactive: true
+    property bool shy: false            // en una hoja que se desplaza: la rueda es de la hoja hasta que se toca el deslizador
     signal moved(real value)
     implicitHeight: 28
     implicitWidth: 240
@@ -53,6 +54,6 @@ Item {
         onPressed: e => { root.forceActiveFocus(); at(e.x); }
         onPositionChanged: e => { if (pressed) at(e.x); }
         readonly property Steps wheel: Steps {}
-        onWheel: e => { const n = wheel.take(e); if (n) root.nudge(n * root.step); }
+        onWheel: e => { if (root.shy && !root.activeFocus) { e.accepted = false; return; } const n = wheel.take(e); if (n) root.nudge(n * root.step); }
     }
 }

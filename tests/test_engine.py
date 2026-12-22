@@ -4,10 +4,12 @@ import io
 import json
 import os
 import random
+import re
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -17,7 +19,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, cli, clipboard, display, doctor, icons, library, link, perf, settings, sound, theme
+from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, icons, library, link, perf, settings, sound, theme
 from plisse.color import extract, palette, presets
 from plisse.targets import gtk, ini, kde
 
@@ -216,10 +218,17 @@ class Display(Home):
         self.assertEqual(self.seen(live=True, capable=None)["vrrRefusal"], "")
 
     def test_doctor_tells_it_without_calling_it_a_fault(self):
-        rows = [screen(vrr=2, vrrLive=False, vrrRefusal=""), screen("HDMI-A-1", vrr=1, vrrLive=False, vrrRefusal="La pantalla no la anuncia."), screen("DP-2", enabled=False)]
-        with mock.patch.object(display, "layout", return_value=rows):
+        plain = {"vrrLive": False, "vrrRefusal": "", "bitdepthLive": 8, "rangeLive": "auto", "rangeRefusal": ""}
+        rows = [screen(**{**plain, "vrr": 2}), screen("HDMI-A-1", **{**plain, "vrr": 1, "vrrRefusal": "La pantalla no la anuncia.", "rangeLive": "", "rangeRefusal": "El controlador no lo ofrece."}),
+                screen("eDP-1", **{**plain, "bitdepthLive": 10}), screen("DP-2", enabled=False)]
+        lamps = [{"output": "DP-1", "value": 128, "max": 255}, {"output": "HDMI-A-1", "error": "setup", "why": "Falta el permiso."}]
+        with mock.patch.object(display, "layout", return_value=rows), mock.patch.object(ddc, "survey", return_value=lamps) as asked:
             out = doctor._screens()
-        self.assertEqual([(c.ok, c.detail) for c in out], [(True, "a pantalla completa · apagada ahora"), (True, "siempre · apagada ahora · La pantalla no la anuncia.")])
+        asked.assert_called_once_with(["DP-1", "HDMI-A-1"])            # a la pantalla integrada no se le habla por el cable
+        self.assertEqual([(c.ok, c.detail) for c in out], [
+            (True, "a pantalla completa · apagada ahora"), (True, "8 bits · rango RGB automático"), (True, "50 %"),
+            (True, "siempre · apagada ahora · La pantalla no la anuncia."), (True, "8 bits · rango RGB sin elegir · El controlador no lo ofrece."), (False, "Falta el permiso."),
+            (True, "no · apagada ahora"), (True, "10 bits · rango RGB automático")])
 
     def test_the_rule_is_repeated_so_hyprland_decides_again(self):
         sent = []
@@ -278,6 +287,204 @@ class Brightness(Home):
         self.assertIn("Math.ceil(max / 100)", qml)
         self.assertIn("Math.cbrt(", qml)
         self.assertIn("-e3", self.ask("down", 100))
+
+    def test_without_a_panel_the_keys_talk_to_the_monitor(self):
+        tool = self.home / "brightnessctl"
+        tool.write_text("#!/bin/sh\nexit 1\n")
+        tool.chmod(0o755)
+        env = {**os.environ, "PATH": f"{self.home}:{os.environ['PATH']}"}
+        env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+        done = subprocess.run([str(ROOT / "bin/plisse"), "brightness", "up"], env=env, capture_output=True, text=True, check=False)
+        self.assertNotIn("no permite cambiar el brillo", done.stderr)
+        self.assertIn("plisse: ", done.stderr)          # contesta plisse.ddc: aquí no hay Hyprland al que preguntar
+        self.assertEqual(subprocess.run([str(ROOT / "bin/plisse"), "brightness", "dim"], env=env, capture_output=True, check=False).returncode, 1)
+
+
+class Wire:
+    """Un monitor de mentira al otro lado del cable. Comprueba las sumas como lo haría uno de verdad."""
+
+    def __init__(self, level=57, top=100, code=0, deaf=0, garbled=0, stubborn=0):
+        self.level, self.top, self.code = level, top, code
+        self.deaf, self.garbled, self.stubborn = deaf, garbled, stubborn     # cuántas veces falla antes de obedecer
+        self.sent, self.reply = [], b""
+
+    def write(self, fd, data):
+        self.sent.append(data)
+        if self.deaf:
+            self.deaf -= 1
+            raise OSError(6, "sin respuesta")
+        total = 0x6E
+        for byte in data:
+            total ^= byte
+        assert total == 0, data
+        if data[2] == 3:
+            if self.stubborn:
+                self.stubborn -= 1
+            else:
+                self.level = data[4] << 8 | data[5]
+        elif data[2] == 1:
+            body = bytes([0x6E, 0x88, 2, self.code, data[3], 0, self.top >> 8, self.top & 255, self.level >> 8, self.level & 255])
+            total = 0x50
+            for byte in body:
+                total ^= byte
+            self.reply = body + bytes([total ^ bool(self.garbled)])
+            self.garbled = max(0, self.garbled - 1)
+        return len(data)
+
+    def read(self, fd, size):
+        return self.reply[:size]
+
+
+class Cable(Home):
+    def monitor(self, wire):
+        for name, action in (("write", wire.write), ("read", wire.read)):
+            patch = mock.patch.object(ddc.os, name, side_effect=action)
+            patch.start()
+            self.addCleanup(patch.stop)
+        patch = mock.patch.object(ddc.time, "sleep")
+        patch.start()
+        self.addCleanup(patch.stop)
+        monitor = ddc.Monitor("HDMI-A-1")
+        monitor.fd = 99
+        self.addCleanup(setattr, monitor, "fd", -1)
+        return monitor
+
+    def test_speaks_the_protocol(self):
+        wire = Wire(level=300, top=1000)
+        monitor = self.monitor(wire)
+        self.assertEqual((monitor.read(), monitor.max), (300, 1000))
+        monitor.write(513)
+        self.assertEqual(wire.sent, [bytes.fromhex("51820110ac"), bytes.fromhex("51840310" + "0201ab")])
+        self.assertEqual(wire.level, 513)
+
+    def test_insists_when_the_monitor_stumbles(self):
+        self.assertEqual(self.monitor(Wire(deaf=2)).read(), 57)
+        self.assertEqual(self.monitor(Wire(garbled=3)).read(), 57)
+
+    def test_says_why_it_cannot(self):
+        for wire, why in ((Wire(deaf=9), "silent"), (Wire(code=1), "unsupported")):
+            with self.assertRaisesRegex(ddc.Fault, why):
+                self.monitor(wire).read()
+        self.assertEqual(ddc.survey(["HDMI-A-1"])[0]["error"], "nobus")
+
+    def ports(self):
+        root = self.home / "raiz"
+        os.environ["PLISSE_SYSROOT"] = str(root)
+        self.addCleanup(os.environ.pop, "PLISSE_SYSROOT")
+        drm_ = root / "sys/class/drm"
+        for name in ("card0-HDMI-A-1", "card1-HDMI-A-1/ddc-destino", "card1-DP-1/drm_dp_aux0/i2c-7", "card1-DVI-D-1", "devices/i2c-4"):
+            (drm_ / name).mkdir(parents=True)
+        (drm_ / "card0-HDMI-A-1/status").write_text("disconnected\n")
+        (drm_ / "card1-HDMI-A-1/status").write_text("connected\n")
+        (drm_ / "card1-HDMI-A-1/ddc").symlink_to(drm_ / "devices/i2c-4")
+        for number, name in ((9, "NVIDIA i2c adapter 1"), (3, "NVIDIA i2c adapter 0"), (1, "SMBus")):
+            folder = root / f"sys/bus/i2c/devices/i2c-{number}"
+            folder.mkdir(parents=True)
+            (folder / "name").write_text(name + "\n")
+        return root
+
+    def test_finds_the_bus_of_each_output(self):
+        self.ports()
+        self.assertEqual(ddc.buses("HDMI-A-1"), [4])            # la conectada, aunque otra gráfica repita el nombre
+        self.assertEqual(ddc.buses("DP-1"), [7])
+        self.assertEqual(ddc.buses("DVI-D-1"), [3, 9])          # NVIDIA: habrá que reconocerlo por su ficha
+        self.assertEqual(ddc.buses("../../etc"), [3, 9])
+        self.assertEqual(drm.ports("../../etc"), [])
+
+    def test_without_permission_it_says_what_to_do(self):
+        self.ports()
+        with self.assertRaisesRegex(ddc.Fault, "setup"):
+            ddc.Monitor("HDMI-A-1").open()
+
+    def test_only_the_last_value_matters(self):
+        wire = Wire(stubborn=1)
+        monitor, said, done = self.monitor(wire), [], threading.Event()
+        worker = ddc._Worker("HDMI-A-1", lambda m: (said.append(m), done.set()))
+        worker.monitor = monitor
+        for value in range(60, 100):
+            worker.put(value)
+        worker.start()
+        self.assertTrue(done.wait(3))
+        # Cuarenta valores, un solo envío; como el monitor no hizo caso, se repite hasta que lo hace.
+        self.assertEqual([d[5] for d in wire.sent if d[2] == 3], [99, 99])
+        self.assertEqual(said, [{"output": "HDMI-A-1", "value": 99, "max": 100, "asked": 99}])
+
+    def test_service_answers_and_leaves_with_the_shell(self):
+        done = subprocess.run([str(ROOT / "bin/plisse"), "ddc", "serve", "HDMI-A-1", "DP-1"], input="HDMI-A-1 40\nnadie 3\n", timeout=20,
+                              env={**os.environ, "PLISSE_SYSROOT": str(self.home)}, capture_output=True, text=True, check=True)
+        rows = [json.loads(line) for line in done.stdout.splitlines()]
+        self.assertEqual({(r["output"], r["error"]) for r in rows}, {("HDMI-A-1", "nobus"), ("DP-1", "nobus")})
+        self.assertTrue(all(r["why"] for r in rows))
+
+    def test_shell_and_engine_agree_on_what_is_external(self):
+        qml = (ROOT / "shell/core/Brightness.qml").read_text(encoding="utf-8")
+        names = re.search(r"filter\(s => !/\^\(([^)]+)\)/", qml)[1].split("|")
+        self.assertFalse(any(ddc.external(f"{n}-1") for n in names))
+        self.assertTrue(all(ddc.external(n) for n in ("HDMI-A-1", "DP-3", "DVI-D-1")))
+
+
+class Colour(Home):
+    def sheet(self, depth=0, version=4, deep=None):
+        data = bytearray(128)
+        data[19], data[20] = version, 0x80 | depth << 4
+        if deep is None:
+            return bytes(data)
+        block = bytearray(128)
+        body = bytes([0x03, 0x0C, 0x00, 0x10, 0x00, deep])
+        block[0], block[2] = 2, 4 + 1 + len(body)
+        block[4:4 + 1 + len(body)] = bytes([3 << 5 | len(body)]) + body
+        return bytes(data + block)
+
+    def test_reads_the_depth_the_monitor_declares(self):
+        for want, sheet in ((True, self.sheet(3)), (False, self.sheet(2)), (None, self.sheet(0)), (None, self.sheet(3, version=3)),
+                            (False, self.sheet(0, 3, deep=0)), (True, self.sheet(0, 3, deep=0x10)), (None, b""), (None, b"\0" * 128)):
+            self.assertIs(drm.deep_colour(sheet), want)
+
+    def seen(self, live="auto", refusal="", form="XRGB8888"):
+        wide = {"name": "HDMI-A-1", "id": 0, "width": 1920, "height": 1080, "refreshRate": 120.0, "x": 0, "y": 0, "scale": 1.0, "transform": 0,
+                "currentFormat": form, "availableModes": ["1920x1080@120.00Hz"]}
+        with mock.patch.object(display.hypr, "query", return_value=[wide]), mock.patch.object(display.drm, "colour_range", return_value=live), \
+                mock.patch.object(display, "_range_refusal", return_value=refusal):
+            return display.layout()[0]
+
+    def test_choice_survives_what_the_screen_does(self):
+        display.save([screen("HDMI-A-1", bitdepth=10, range="limited")])
+        now = self.seen()
+        self.assertEqual((now["bitdepth"], now["bitdepthLive"], now["range"], now["rangeLive"]), (10, 8, "limited", "auto"))
+        # Sin la pieza que lo cambia, lo elegido no puede estorbar a los demás ajustes.
+        self.assertEqual(self.seen(refusal="falta")["range"], "auto")
+        self.assertEqual(self.seen(live=None, refusal="no")["range"], "auto")
+
+    def test_only_a_chosen_range_leaves_work_for_the_login(self):
+        display.save([screen("HDMI-A-1")])
+        self.assertNotIn("hyprland.start", display.saved_file().read_text())
+        display.save([screen("HDMI-A-1", range="full"), screen("DP-1")])
+        text = display.saved_file().read_text()
+        self.assertIn("-- rango HDMI-A-1 full\n", text)
+        self.assertEqual(text.count("hyprland.start"), 1)
+
+    def order(self, live, wanted, code=0):
+        done = mock.Mock(returncode=code, stderr="no se puede\n")
+        with mock.patch.object(display.drm, "colour_range", return_value=live), mock.patch.object(display.subprocess, "run", return_value=done) as run:
+            display._set_ranges([screen("HDMI-A-1", range=wanted)])
+        return [c.args[0][-2:] for c in run.call_args_list]
+
+    def test_asks_for_permission_only_to_change_something(self):
+        self.assertEqual(self.order("auto", "auto"), [])
+        self.assertEqual(self.order(None, "full"), [])
+        self.assertEqual(self.order("auto", "full"), [["HDMI-A-1", "full"]])
+        with self.assertRaisesRegex(display.hypr.HyprError, "no se puede"):
+            self.order("auto", "full", code=1)
+
+    def test_rejects_unknown_ranges(self):
+        with self.assertRaises(ValueError):
+            display.parse(json.dumps([screen("HDMI-A-1", range="full; rm")]))
+
+    def test_the_administrator_order_checks_what_it_gets(self):
+        for args, user in ((["../sda", "full"], "1000"), (["HDMI-A-1", "Automatic"], "1000"), (["HDMI-A-1", "full"], ""), (["HDMI-A-1"], "1000")):
+            env = {"PATH": "/usr/bin", **({"PKEXEC_UID": user} if user else {})}
+            done = subprocess.run([sys.executable, "-I", str(ROOT / "lib/plisse/drm.py"), *args], env=env, capture_output=True, text=True, check=False)
+            self.assertEqual(done.returncode, 2, args)
 
 
 class Capture(Home):

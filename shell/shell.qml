@@ -61,21 +61,24 @@ ShellRoot {
             onPressed: root.controls[modelData].run()
         }
     }
-    // Teclas de volumen: pasan por aquí para conservar el equilibrio entre los dos lados.
+    // Teclas de volumen y brillo: pasan por aquí para conservar el equilibrio entre los dos lados, para
+    // actuar en la pantalla que se está usando y para no lanzar un programa en cada repetición.
     readonly property var levels: ({
-        "up": { text: "Subir volumen", run: () => Audio.nudge(1) },
-        "down": { text: "Bajar volumen", run: () => Audio.nudge(-1) },
-        "mute": { text: "Silenciar", run: () => Audio.toggle() },
-        "mic-up": { text: "Subir micrófono", run: () => Audio.nudgeMic(1) },
-        "mic-down": { text: "Bajar micrófono", run: () => Audio.nudgeMic(-1) },
-        "mic-mute": { text: "Silenciar micrófono", run: () => Audio.toggleMic() }
+        "audio-up": { text: "Subir volumen", run: () => Audio.nudge(1) },
+        "audio-down": { text: "Bajar volumen", run: () => Audio.nudge(-1) },
+        "audio-mute": { text: "Silenciar", run: () => Audio.toggle() },
+        "audio-mic-up": { text: "Subir micrófono", run: () => Audio.nudgeMic(1) },
+        "audio-mic-down": { text: "Bajar micrófono", run: () => Audio.nudgeMic(-1) },
+        "audio-mic-mute": { text: "Silenciar micrófono", run: () => Audio.toggleMic() },
+        "brightness-up": { text: "Subir brillo", run: () => Brightness.nudge(1) },
+        "brightness-down": { text: "Bajar brillo", run: () => Brightness.nudge(-1) }
     })
     Instantiator {
         model: Object.keys(root.levels)
         GlobalShortcut {
             required property string modelData
             appid: "plisse"
-            name: "audio-" + modelData
+            name: modelData
             description: root.levels[modelData].text
             onPressed: root.levels[modelData].run()
         }

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -17,7 +18,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import hypr, paths, shell
+from . import drm, hypr, paths, shell
 
 TIMEOUT = 15
 
@@ -55,49 +56,61 @@ def _modes(raw: list[str]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda m: (-m["width"] * m["height"], -m["width"], -m["hz"]))
 
 
-def _chosen_vrr() -> dict[str, int]:
-    """Modo de frecuencia variable elegido en cada pantalla: el de la prueba en curso o el guardado.
+def _chosen() -> dict[str, dict[str, Any]]:
+    """Lo elegido para cada pantalla: lo de la prueba en curso o lo guardado.
 
-    Hyprland solo dice si está encendida en este instante, que no es lo mismo: con «a pantalla
-    completa» está apagada casi siempre.
+    Hyprland solo cuenta lo que ocurre en este instante, que no siempre es lo mismo: la frecuencia
+    variable «a pantalla completa» está apagada casi siempre, y una pantalla puede rechazar los 10 bits.
     """
     if test := trial():
-        return {m["output"]: m["vrr"] for m in test["wanted"]}
+        return {m["output"]: m for m in test["wanted"]}
     try:
         lines = saved_file().read_text(encoding="utf-8").splitlines()
     except OSError:
         return {}
-    found = (re.search(r'output = "([^"]+)".*\bvrr = (\d)', line) for line in lines)
-    return {m[1]: int(m[2]) for m in found if m}
+    out: dict[str, dict[str, Any]] = {}
+    for line in lines:
+        if note := re.fullmatch(r"-- rango (\S+) (auto|full|limited)", line):
+            out.setdefault(note[1], {})["range"] = note[2]
+        elif name := re.search(r'output = "([^"]+)"', line):
+            out.setdefault(name[1], {}).update((m[1], int(m[2])) for m in re.finditer(r"\b(vrr|bitdepth) = (\d+)", line))
+    return out
 
 
 def _refusal(output: str) -> str:
     """Por qué una pantalla no ofrece frecuencia variable. Por HDMI manda la gráfica, y eso no lo cambia ningún ajuste."""
-    drm = Path(os.environ.get("PLISSE_SYSROOT", "/")) / "sys/class/drm"
-    vendors = set()
-    for port in drm.glob(f"card*-{output}") if "HDMI" in output else ():
-        try:
-            vendors.add((drm / port.name.split("-", 1)[0] / "device/vendor").read_text(encoding="ascii").strip())
-        except OSError:
-            continue
-    if vendors == {"0x8086"}:
+    maker = drm.vendor(output) if "HDMI" in output else ""
+    if maker == "intel":
         return "Las gráficas Intel no la dan por HDMI: hace falta conectar el monitor por DisplayPort."
-    if vendors == {"0x10de"}:
+    if maker == "nvidia":
         return "Con NVIDIA, por HDMI solo funciona en pantallas HDMI 2.1; en las demás hace falta DisplayPort."
     return "La pantalla no la anuncia. Actívala en el menú del propio monitor, donde suele llamarse FreeSync o Adaptive-Sync."
 
 
+def _range_refusal(output: str, live: str | None) -> str:
+    if live is None:
+        return ("El controlador de NVIDIA no deja elegirlo en Wayland." if drm.vendor(output) == "nvidia"
+                else "El controlador de la gráfica no lo ofrece en esta salida.")
+    if not (drm.root() / drm.HELPER.lstrip("/")).exists() or not shutil.which("pkexec"):
+        return "Falta la pieza que lo cambia. Vuelve a ejecutar install.sh."
+    return ""
+
+
 def layout() -> list[dict[str, Any]]:
     """Estado real de las pantallas, en el formato que usa la interfaz."""
-    out, chosen = [], _chosen_vrr()
-    for m in hypr.query("monitors all"):
+    out, chosen, raw = [], _chosen(), hypr.query("monitors all")
+    for m in raw:
         modes = _modes(m.get("availableModes", []))
         w, h, hz = m["width"], m["height"], round(m["refreshRate"], 2)
         if w and not any((x["width"], x["height"]) == (w, h) and abs(x["hz"] - hz) < .06 for x in modes):
             modes.insert(0, {"width": w, "height": h, "hz": hz})
         mirror = m.get("mirrorOf", "none")
         live = bool(m.get("vrr", False))
-        vrr = chosen.get(m["name"], int(live))
+        pick = chosen.get(m["name"], {})
+        vrr = pick.get("vrr", int(live))
+        depth = 10 if "101010" in m.get("currentFormat", "") else 8
+        span = drm.colour_range(m["name"])
+        fixed = _range_refusal(m["name"], span)
         # Hyprland lo dice desde la 0.57. En las anteriores solo se sabe al pedirla siempre y ver que no se enciende.
         capable = m.get("hardwareDetails", {}).get("vrrCapable", live or vrr != 1)
         out.append({
@@ -105,13 +118,15 @@ def layout() -> list[dict[str, Any]]:
             "width": w, "height": h, "hz": hz, "x": m["x"], "y": m["y"], "scale": round(m["scale"], 6),
             "transform": m["transform"], "enabled": not m.get("disabled", False),
             "vrr": vrr, "vrrLive": live, "vrrRefusal": "" if capable else _refusal(m["name"]),
-            "bitdepth": 10 if "101010" in m.get("currentFormat", "") else 8,
+            "bitdepth": pick.get("bitdepth", depth), "bitdepthLive": depth, "deepColour": drm.deep_colour(drm.edid(m["name"])),
+            # Si no se puede cambiar, lo elegido no cuenta: exigirlo impediría aplicar cualquier otro ajuste.
+            "range": span or "auto" if fixed else pick.get("range", span), "rangeLive": span or "", "rangeRefusal": fixed,
             "mirror": "" if mirror in ("none", "", None) else str(mirror),
             "modes": modes, "scales": {f"{x['width']}x{x['height']}": scales(x["width"], x["height"]) for x in modes},
             "physical": [m.get("physicalWidth", 0), m.get("physicalHeight", 0)],
         })
     # `mirrorOf` puede ser un identificador numérico; se traduce a nombre.
-    ids = {str(m["id"]): m["name"] for m in hypr.query("monitors all")}
+    ids = {str(m["id"]): m["name"] for m in raw}
     for item in out:
         item["mirror"] = ids.get(item["mirror"], item["mirror"])
     return out
@@ -170,6 +185,32 @@ def _push(monitors: list[dict[str, Any]]) -> None:
         hypr.run(rule(m))
 
 
+def _set_ranges(monitors: list[dict[str, Any]]) -> None:
+    """El rango RGB no pasa por Hyprland: lo cambia la orden de administrador, y solo si no está ya puesto."""
+    for m in monitors:
+        if m["enabled"] and drm.colour_range(m["output"]) not in (None, m.get("range", "auto")):
+            try:
+                done = subprocess.run(["pkexec", "--disable-internal-agent", drm.HELPER, m["output"], m.get("range", "auto")],
+                                      capture_output=True, text=True, timeout=30, check=False)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                raise hypr.HyprError(f"no se pudo cambiar el rango RGB: {error}") from error
+            if done.returncode:
+                raise hypr.HyprError(f"no se pudo cambiar el rango RGB: {done.stderr.strip() or 'permiso denegado'}")
+
+
+def _restore(before: list[dict[str, Any]]) -> None:
+    """Vuelve a lo anterior. Primero la imagen: si lo del rango fallara, el resto ya está en su sitio."""
+    _push(before)
+    _announce()
+    _settle(before)
+    _set_ranges(before)
+
+
+def range_at_login() -> None:
+    """El núcleo olvida el rango al apagar el equipo. Solo se llama si se guardó uno distinto del automático."""
+    _set_ranges([{"output": name, "enabled": True, **pick} for name, pick in _chosen().items() if "range" in pick])
+
+
 def _settle(monitors: list[dict[str, Any]]) -> None:
     """Hyprland decide la frecuencia variable al recibir la regla, pero no la estrena hasta el fotograma
     siguiente. Repetirla entonces, ya sin cambios, hace que decida con la nueva."""
@@ -219,6 +260,7 @@ def attempt(wanted: list[dict[str, Any]], timeout: int = TIMEOUT) -> dict[str, A
     guard.stdin.close()
     try:
         _push(wanted)
+        _set_ranges(wanted)
     except hypr.HyprError:
         revert()
         raise
@@ -233,9 +275,7 @@ def guard(timeout: int) -> None:
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     time.sleep(timeout)
     _trial_file().unlink(missing_ok=True)
-    _push(before)
-    _announce()
-    _settle(before)
+    _restore(before)
 
 
 def _disarm() -> dict[str, Any]:
@@ -253,14 +293,15 @@ def confirm() -> None:
 
 
 def revert() -> None:
-    before = _disarm()["before"]
-    _push(before)
-    _announce()
-    _settle(before)
+    _restore(_disarm()["before"])
 
 
 def save(monitors: list[dict[str, Any]]) -> None:
-    body = "\n".join(rule(m) for m in monitors)
+    lines = [rule(m) for m in monitors]
+    spans = [f"-- rango {m['output']} {m['range']}" for m in monitors if m.get("range", "auto") != "auto"]
+    if spans:
+        lines += [*spans, 'hl.on("hyprland.start", function() hl.exec_cmd(plisse.bin .. " display range") end)']
+    body = "\n".join(lines)
     paths.write(saved_file(), f"-- Generado por Plissé › Ajustes › Pantalla.\n{body}\n")
 
 
@@ -276,7 +317,9 @@ def parse(text: str) -> list[dict[str, Any]]:
             if not isinstance(value, kind) or (kind is int and isinstance(value, bool)):
                 raise ValueError(f"dato no válido en «{key}»")
             item[key] = value
-        if item["transform"] not in range(8) or item["vrr"] not in range(4) or item["bitdepth"] not in (8, 10) or item["scale"] <= 0:
+        item["range"] = raw.get("range", "auto")
+        if item["transform"] not in range(8) or item["vrr"] not in range(4) or item["bitdepth"] not in (8, 10) or item["scale"] <= 0 \
+                or item["range"] not in drm.RANGES:
             raise ValueError("opción de pantalla fuera de rango")
         out.append(item)
     if not out:

@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from . import apps, display, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
+from . import apps, ddc, display, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
 from .targets import gtk
 
 TOOLS = {
@@ -62,10 +62,21 @@ def _links() -> list[Check]:
 
 
 def _screens() -> list[Check]:
-    """Frecuencia variable: lo elegido, si está encendida ahora y, si la pantalla no la ofrece, por qué. No tenerla no es un fallo."""
+    """Lo que da de sí cada pantalla y, si le falta algo, por qué. Que el monitor no lo ofrezca no es un fallo."""
     modes = ("no", "siempre", "a pantalla completa", "a pantalla completa, en juegos y vídeo")
-    return [Check(True, f"Frecuencia variable · {m['output']}", " · ".join(filter(None, (
-        modes[m["vrr"]], "encendida ahora" if m["vrrLive"] else "apagada ahora", m["vrrRefusal"])))) for m in display.layout() if m["enabled"]]
+    spans = {"auto": "automático", "full": "completo", "limited": "limitado", "": "sin elegir"}
+    out, screens = [], [m for m in display.layout() if m["enabled"]]
+    lamps = {row["output"]: row for row in ddc.survey([m["output"] for m in screens if ddc.external(m["output"])])}
+    for m in screens:
+        name = m["output"]
+        out.append(Check(True, f"Frecuencia variable · {name}", " · ".join(filter(None, (
+            modes[m["vrr"]], "encendida ahora" if m["vrrLive"] else "apagada ahora", m["vrrRefusal"])))))
+        out.append(Check(True, f"Color · {name}", " · ".join(filter(None, (
+            f"{m['bitdepthLive']} bits", f"rango RGB {spans[m['rangeLive']]}", m["rangeRefusal"])))))
+        if lamp := lamps.get(name):
+            out.append(Check(lamp.get("error") != "setup", f"Brillo por el cable · {name}",
+                             lamp.get("why") or f"{round(100 * lamp['value'] / lamp['max'])} %", "Vuelve a ejecutar install.sh"))
+    return out
 
 
 def _browsers(cfg: dict) -> list[Check]:

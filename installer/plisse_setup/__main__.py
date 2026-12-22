@@ -14,7 +14,7 @@ from plisse import NAME, VERSION, apps, library, paths, settings, shell, theme
 from plisse import doctor as health
 from plisse.targets import gtk, kde
 
-from . import files, greeter, layout, system, ui
+from . import files, greeter, layout, monitors, system, ui
 
 
 # ---------------------------------------------------------------- instalación
@@ -33,7 +33,7 @@ def choose_keyboard(args: argparse.Namespace, fresh: bool) -> tuple[str, str]:
     return code, variant
 
 
-def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.Door) -> None:
+def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.Door, screens: bool) -> None:
     ui.section("Qué se va a hacer")
     if need:
         ui.item("Instalar un paquete de los repositorios oficiales" if len(need) == 1 else f"Instalar {len(need)} paquetes de los repositorios oficiales")
@@ -82,6 +82,10 @@ def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.
                      else f"Ahora arranca con {door.manager}: se cambia por SDDM porque lo has pedido con --sddm. Vuelve al desinstalar.")
     elif door.reason:
         ui.item("No tocar la pantalla de entrada", door.reason)
+
+    if screens:
+        ui.item("Permitir el brillo de monitores externos y el rango RGB", "pide permiso de administrador")
+        ui.quiet("Escribe una regla de udev, la carga de i2c-dev, una orden en /usr/lib/plisse y su permiso de polkit. Con --no-monitor no se toca.")
 
     ui.item("Ajustar el tema de KDE y de GTK", "colores, iconos y tipografía en kdeglobals; modo claro u oscuro en gsettings")
     ui.item("Abrir las carpetas con Dolphin y las terminales de KDE con Kitty", "solo si no has elegido otras; en mimeapps.list y kdeglobals")
@@ -176,6 +180,17 @@ def entrance(door: greeter.Door, args: argparse.Namespace) -> None:
         ui.warn(f"En la pantalla de entrada tu contraseña se escribirá con el teclado «{door.has}».")
 
 
+def externals() -> None:
+    """Permisos para monitores externos. Si falla, se dice y lo demás sigue."""
+    ui.section("Monitores externos")
+    try:
+        monitors.install()
+        ui.good("Brillo por el cable de vídeo y rango RGB permitidos")
+    except (OSError, RuntimeError) as error:
+        ui.bad("No se ha podido dar el permiso", str(error))
+        ui.quiet("El resto de Plissé funciona igual. Para intentarlo de nuevo, vuelve a ejecutar el instalador.")
+
+
 def finish(record: dict) -> None:
     """Deja el entorno listo: tipografías, biblioteca, primer fondo y tema."""
     ui.section("Preparación")
@@ -256,12 +271,13 @@ def install(args: argparse.Namespace) -> int:
     if door.wanted and not door.present:
         need = [*need, "sddm"]
 
-    describe(plan, need, extra, door)
+    screens = args.monitor and monitors.pending()
+    describe(plan, need, extra, door, screens)
     if args.dry_run:
         print()
         ui.text("Es una simulación: no se ha cambiado nada.")
         return 0
-    if plan.idle and not need and not door.pending:
+    if plan.idle and not need and not door.pending and not screens:
         print()
         ui.good("Los archivos ya estaban al día")
     elif not ui.ask("¿Seguimos?", assume=args.yes):
@@ -288,6 +304,8 @@ def install(args: argparse.Namespace) -> int:
         ui.quiet("Sin el paquete sddm no se prepara la pantalla de entrada.")
     else:
         entrance(door, args)
+    if screens:
+        externals()
     finish(record)
 
     live = system.session() == "hyprland"
@@ -348,6 +366,9 @@ def uninstall(args: argparse.Namespace) -> int:
         ui.item("Quitar tu parte de la pantalla de entrada" if greeter.shared() else "Quitar el tema de SDDM y dejar la entrada como estaba", "pide permiso de administrador")
         if greeter.shared():
             ui.quiet("El tema se queda: otra persona de este equipo lo usa.")
+    screens = monitors.installed() and args.monitor
+    if screens:
+        ui.item("Quitar el permiso para monitores externos", "pide permiso de administrador")
     if args.purge:
         ui.item("Borrar los ajustes, el historial del portapapeles y la caché de Plissé", "--purge")
     ui.item("Conservar tus fondos, las copias de seguridad y los paquetes")
@@ -367,6 +388,14 @@ def uninstall(args: argparse.Namespace) -> int:
         except (OSError, RuntimeError) as error:
             ui.bad("No se ha podido devolver la pantalla de entrada", str(error))
             ui.quiet("No se ha quitado nada más. Inténtalo otra vez o usa --no-sddm para dejar esa parte como está.")
+            return 1
+    if screens:
+        try:
+            monitors.remove()
+            ui.good("Permiso de monitores externos retirado")
+        except (OSError, RuntimeError) as error:
+            ui.bad("No se ha podido quitar el permiso de monitores externos", str(error))
+            ui.quiet("No se ha quitado nada más de tu carpeta. Inténtalo otra vez o usa --no-monitor para dejar esa parte como está.")
             return 1
     for label, action in (("Interfaz detenida", shell.stop), ("Aplicaciones predeterminadas anteriores", apps.detach), ("Tema e iconos de KDE anteriores", kde.detach), ("Modo de color e iconos de GTK anteriores", gtk.detach)):
         try:
@@ -415,6 +444,7 @@ def main() -> int:
     door.add_argument("--no-sddm", dest="sddm", action="store_false", help="no toca la pantalla de entrada")
     two.add_argument("--no-sddm", dest="sddm", action="store_false", default=None, help="deja la pantalla de entrada como está")
     for each in (one, two):
+        each.add_argument("--no-monitor", dest="monitor", action="store_false", help="no toca el permiso para monitores externos")
         each.add_argument("-y", "--yes", action="store_true", help="acepta el plan sin preguntar")
         each.add_argument("--dry-run", action="store_true", help="solo muestra lo que haría")
     args = parser.parse_args()

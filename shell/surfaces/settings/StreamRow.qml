@@ -33,6 +33,7 @@ Fold {
             onClicked: Audio.flip(root.node.audio, root.off, 0.5)
         },
         Pleats {
+            shy: true
             visible: root.known
             anchors.verticalCenter: parent.verticalCenter
             width: 190; count: 20; value: root.volume

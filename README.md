@@ -67,7 +67,10 @@ Necesita Arch Linux (o derivada) y Hyprland 0.55 o posterior; si Hyprland no est
 | `/etc/sddm.conf` | Si ya elige un tema, se copia y cambia solo esa línea. |
 | Otra pantalla de entrada (GDM, LightDM, ly…) | No se toca, salvo que lo pidas con `--sddm`. |
 
-La pantalla de entrada es lo único que vive fuera de tu carpeta personal, así que ese paso pide permiso de administrador. Si no tienes ninguna, el instalador pone SDDM y pregunta antes de activarlo. Con `--no-sddm` se salta esta parte.
+Solo dos cosas viven fuera de tu carpeta personal, y por eso piden permiso de administrador:
+
+- **La pantalla de entrada.** Si no tienes ninguna, el instalador pone SDDM y pregunta antes de activarlo. Con `--no-sddm` se salta.
+- **El permiso para monitores externos**, que permite cambiar su brillo por el cable y el rango RGB. Son [cinco archivos pequeños](docs/arquitectura.md#archivos-en-tu-sistema). Con `--no-monitor` se salta.
 
 Las copias quedan en `~/.local/state/plisse/backups/` (la de SDDM, en `/var/lib/plisse/copias/`) y no se borran nunca. Repetir la instalación no duplica nada, y si algo falla al copiar, se deshace todo.
 

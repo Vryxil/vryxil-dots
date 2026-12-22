@@ -10,8 +10,10 @@ lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
   library · display · clipboard · theme · icons · apps · settings · doctor · cli
   link · pairing              radios, redes ocultas, VPN y códigos de Bluetooth; las listas las da Quickshell
   sound · perf                tarjetas, conectores y pruebas de sonido; sensores, gráfica y aplicaciones que más gastan
-  brightness.sh               brillo con un mínimo visible; es un guion para que la tecla responda al instante
-  greeter_root                lo único que se ejecuta como administrador (SDDM)
+  brightness.sh               atenuar por inactividad y teclas de brillo cuando la interfaz no está en marcha
+  ddc                         brillo de monitores externos por el cable de vídeo (DDC/CI)
+  drm                         qué declara cada monitor y rango RGB; también es la orden de administrador que lo cambia
+  greeter_root · monitor_root lo que se instala como administrador (SDDM · permisos para monitores)
 shell/                      interfaz en QML para Quickshell
   core/                       estado: tema, ajustes, movimiento, audio, música, avisos…
   design/                     sistema de diseño: Sheet, Pleat, Button, Toggle…
@@ -49,7 +51,7 @@ Cada destino falla por separado y su resultado queda en `theme-report.json`, que
 | `~/.cache/plisse/` | Vistas previas; se puede borrar |
 | `$XDG_RUNTIME_DIR/plisse/` | Historial del portapapeles de la sesión |
 
-Fuera de tu carpeta personal, solo para la pantalla de entrada:
+Fuera de tu carpeta personal, para la pantalla de entrada:
 
 | Ruta | |
 |---|---|
@@ -59,11 +61,25 @@ Fuera de tu carpeta personal, solo para la pantalla de entrada:
 | `/var/lib/plisse/greeter/USUARIO/` | Tu fondo, tu paleta y tu retrato. Es tuya: `plisse` escribe ahí sin permisos |
 | `/var/lib/plisse/sddm.json` · `copias/` | Lo que había antes, para devolverlo |
 
+Y para manejar monitores externos (con `--no-monitor` no se instala):
+
+| Ruta | |
+|---|---|
+| `/etc/modules-load.d/plisse-monitor.conf` | Carga `i2c-dev`, la puerta para hablar con el monitor |
+| `/etc/udev/rules.d/70-plisse-monitor.rules` | Permite usarla a quien tiene la sesión abierta, y solo en los buses de la gráfica |
+| `/usr/lib/plisse/screen-range` | La orden que cambia el rango RGB |
+| `/usr/share/polkit-1/actions/org.plisse.monitor.policy` | Permite esa orden sin contraseña, solo a quien está sentado delante |
+| `/var/lib/plisse/monitor.json` | Quién lo usa, para retirarlo cuando no quede nadie |
+
 El tema no tiene una segunda copia del diseño: el instalador lo monta con las piezas de `shell/design`, los sombreadores y los bloques marcados como compartidos en `shell/core/Theme.qml` y `Motion.qml`. Lo que escribe cada persona son datos (una imagen y una lista de valores), nunca código que vaya a ejecutar SDDM.
+
+## Rango RGB
+
+Hyprland no lo ofrece y el núcleo solo se lo acepta a quien controla la pantalla. `screen-range` toma prestado un instante el descriptor de Hyprland (`pidfd_getfd`), cambia la propiedad *Broadcast RGB* y termina. Solo mira procesos de quien la llama, solo admite tres valores y no acepta rutas. El cambio pasa por la misma prueba de 15 segundos que los demás ajustes de pantalla.
 
 ## Procesos
 
-En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Lo mismo hacen `plisse sound watch` y `plisse perf watch`, que miden solo mientras se mira **Sonido** o **Rendimiento**. Hyprland lanza los fijos una vez por sesión, no en cada recarga.
+En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Lo mismo hacen `plisse sound watch` y `plisse perf watch`, que miden solo mientras se mira **Sonido** o **Rendimiento**. `plisse ddc serve` atiende los monitores externos: arranca con la primera orden de brillo y se cierra a los 20 segundos de no usarse. Mientras vive no despierta: espera órdenes, y de una ráfaga se queda con la última, para no saturar el cable. Hyprland lanza los fijos una vez por sesión, no en cada recarga.
 
 En reposo no queda ningún temporizador que mida nada: Rendimiento lee `/proc` cada dos segundos, pero solo mientras está abierto. Todo Plissé, sin tocarlo, gasta alrededor del 0,1 % de un núcleo.
 

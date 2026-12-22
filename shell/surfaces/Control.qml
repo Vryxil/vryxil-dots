@@ -202,12 +202,18 @@ Overlay {
                         Pleats { Layout.fillWidth: true; count: 30; value: Audio.micVolume; color: Audio.micMuted ? Theme.ink3 : Theme.accent; onMoved: v => Audio.setMic(v) }
                         T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Audio.micVolume * 100) }
                     }
-                    RowLayout {
-                        visible: Brightness.available
-                        spacing: 14
-                        Button { kind: "quiet"; icon: "sun"; focusable: false }
-                        Pleats { Layout.fillWidth: true; count: 30; step: Brightness.step; value: Brightness.value; onMoved: v => Brightness.set(v) }
-                        T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Brightness.value * 100) }
+                    // Una fila por pantalla. El nombre solo hace falta si hay más de una.
+                    Repeater {
+                        model: Brightness.lamps
+                        RowLayout {
+                            id: lamp
+                            required property var modelData
+                            spacing: 14
+                            Button { kind: "quiet"; icon: "sun"; focusable: false }
+                            T { visible: Brightness.lamps.length > 1; Layout.preferredWidth: 78; role: "label"; size: 12; color: Theme.ink2; elide: Text.ElideRight; text: lamp.modelData.name }
+                            Pleats { Layout.fillWidth: true; count: Brightness.lamps.length > 1 ? 24 : 30; step: lamp.modelData.step; value: lamp.modelData.value; onMoved: v => Brightness.set(lamp.modelData, v) }
+                            T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(lamp.modelData.value * 100) }
+                        }
                     }
                     // Música: un resumen; al pulsarla se abre el reproductor.
                     Item {

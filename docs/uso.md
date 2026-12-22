@@ -21,7 +21,21 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 1. Actívala en el menú del propio monitor, con sus botones. Suele llamarse *FreeSync* o *Adaptive-Sync*.
 2. Usa DisplayPort si el monitor lo tiene. Por HDMI depende de la tarjeta gráfica: AMD la da si el monitor la anuncia; NVIDIA, solo con pantallas HDMI 2.1; Intel, nunca.
 
-`plisse doctor` cuenta lo mismo en una línea por pantalla.
+**Profundidad de color.** *8 bits* o *10 bits* por color. Con 10 los degradados salen más finos, si la pantalla los tiene: debajo se lee si declara menos o si no los ha aceptado.
+
+**Rango RGB.** Qué valores usa la gráfica para el negro y el blanco. Si no coincide con lo que espera la pantalla, el negro se ve gris o las sombras se empastan.
+
+| Opción | Cuándo |
+|---|---|
+| *Automático* | Decide la gráfica. Suele acertar |
+| *Completo* | De 0 a 255: lo normal en un monitor. Pruébalo si el negro se ve gris |
+| *Limitado* | De 16 a 235: lo normal en un televisor. Pruébalo si las sombras se pierden en negro |
+
+Lo ofrecen los controladores de AMD e Intel; el de NVIDIA, no. El núcleo lo olvida al apagar el equipo, así que Plissé lo vuelve a poner al iniciar sesión.
+
+El **brillo** de un monitor externo también está aquí y se aplica al momento: mira [Brillo](#brillo).
+
+`plisse doctor` resume todo esto por pantalla.
 
 ## Conectividad
 
@@ -236,7 +250,16 @@ plisse apps set browser firefox
 
 ## Brillo
 
-Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % del panel**, que se muestra como «1»: tenue, pero nunca apagado. Al cabo de 4 minutos sin actividad la pantalla se atenúa, y recupera su brillo en cuanto vuelves.
+Las teclas cambian el brillo de **la pantalla que estás usando**, sea la del portátil o un monitor externo. En el tocador hay un deslizador por pantalla, y en **Ajustes › Pantalla**, el de la elegida.
+
+El mínimo es el **1 %**, que se muestra como «1»: tenue, pero nunca apagado. Al cabo de 4 minutos sin actividad la pantalla del portátil se atenúa, y recupera su brillo en cuanto vuelves.
+
+**Monitores externos.** Plissé les habla por el propio cable de vídeo (DDC/CI). Si no aparece su deslizador, Ajustes dice por qué. Lo habitual:
+
+1. Activa **DDC/CI** en el menú del propio monitor, con sus botones. Algunos lo bloquean también con un modo de imagen, como sRGB, HDR o ahorro de energía.
+2. Conéctalo directamente. Hay adaptadores y bases que no dejan pasar esas órdenes.
+
+Si ya tenías abierto el tocador cuando lo activaste, ciérralo y vuelve a abrirlo. Desde un monitor que no responde, las teclas manejan la pantalla del portátil.
 
 ## Movimiento
 
@@ -260,7 +283,8 @@ Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % de
 | `plisse sound status` · `mode` · `port` · `move` | Tarjetas, conectores y salida de cada aplicación |
 | `plisse sound test left` · `right` · `both` | Prueba los altavoces |
 | `plisse perf` | Uso del equipo, en texto |
-| `plisse brightness up` · `down` | Brillo de la pantalla integrada |
+| `plisse brightness up` · `down` | Brillo; sin pantalla integrada, el del monitor en uso |
+| `plisse ddc list` | Qué monitores externos responden y con qué brillo |
 | `plisse library [--force]` | Actualiza la biblioteca |
 | `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `notifications` · `performance` · `session` · `settings [sección]` | Abre una pantalla |
 | `plisse media toggle` · `next` · `previous` · `stop` · `status` | Lo que esté sonando |

@@ -1,12 +1,16 @@
 #!/bin/sh
-# Brillo de la pantalla integrada: plisse brightness up | down | dim | restore
+# Brillo: plisse brightness up | down | dim | restore
 #
 # En muchos paneles un valor cercano a 0 apaga la luz del todo, así que nunca se baja del 1 %
 # del máximo. La curva (exponente 3) reparte los pasos como los percibe el ojo.
 # El deslizador del tocador usa los mismos dos números: shell/core/Brightness.qml.
-# Es un guion y no Python porque se ejecuta en cada repetición de la tecla.
+# Las teclas van directas a la interfaz; esto las atiende si no está en marcha. Sin pantalla
+# integrada se habla con el monitor externo (lib/plisse/ddc.py), que no se atenúa por inactividad.
 
-max=$(brightnessctl -c backlight max 2>/dev/null) || { echo "plisse: esta pantalla no permite cambiar el brillo" >&2; exit 1; }
+max=$(brightnessctl -c backlight max 2>/dev/null) || case "${1:-}" in
+    up|down) exec "$PLISSE_BIN" ddc "$1" ;;
+    *)       echo "plisse: no hay pantalla integrada que atenuar" >&2; exit 1 ;;
+esac
 floor=$(( (max + 99) / 100 ))
 panel() { exec brightnessctl -q -c backlight -e3 -n"$floor" "$@"; }
 

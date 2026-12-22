@@ -18,5 +18,6 @@ export PYTHONPATH="$lib${PYTHONPATH:+:$PYTHONPATH}"
 case "${1:-}" in
     capture) shift; exec python3 -m plisse.capture "$@" ;;
     clip)    shift; exec python3 -m plisse.clipboard "$@" ;;
+    ddc)     shift; exec python3 -m plisse.ddc "$@" ;;
 esac
 exec python3 -m plisse "$@"
