@@ -174,7 +174,7 @@ def scan(cfg: dict[str, Any] | None = None, force: bool = False) -> dict[str, An
         "items": items, "rejected": rejected, "fresh": len(todo),
     }
     paths.write(index_file(), json.dumps(index, ensure_ascii=False))
-    _prune(items)
+    _prune([*items, current()])         # el fondo en uso puede venir de fuera de la biblioteca
     return index
 
 
@@ -189,7 +189,7 @@ def order(items: list[dict[str, Any]], how: str) -> list[dict[str, Any]]:
 
 def _prune(items: list[dict[str, Any]]) -> None:
     """Borra de nuestra caché las vistas previas que ya no usa nadie."""
-    used = {Path(i[k]).name for i in items for k in ("preview", "render")}
+    used = {Path(i[k]).name for i in items for k in ("preview", "render") if k in i}
     folder = paths.cache() / "previews"
     if folder.is_dir():
         for file in folder.glob("*.jpg"):

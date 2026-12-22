@@ -185,6 +185,14 @@ class Library(Home):
         self.assertEqual(library.step("next"), folder / "Viaje" / "mar.jpg")
         self.assertEqual(library.step("prev"), folder / "Viaje" / "mar.jpg")
 
+    def test_wallpaper_from_outside_keeps_its_files(self):
+        settings.put("wallpapers.bundled", False)
+        Image.new("RGB", (640, 400), "#446677").save(self.home / "suelta.bmp")
+        chosen = library.select(self.home / "suelta.bmp")
+        library.scan()
+        for key in ("render", "preview"):
+            self.assertTrue(Path(chosen[key]).exists(), key)
+
     def test_passing_failures_are_retried(self):
         folder = self.home / "Fondos"
         folder.mkdir()
