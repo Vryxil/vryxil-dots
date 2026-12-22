@@ -171,6 +171,8 @@ Page {
         }
     }
 
+    IconPicker {}
+
     Heading { text: "Movimiento" }
     Setting {
         title: "Animaciones"
@@ -192,7 +194,7 @@ Page {
     Setting { title: "Música en la barra"; Toggle { checked: root.cfg.mediaInBar ?? true; onToggled: v => Config.set("appearance", "mediaInBar", v) } }
     Setting { title: "Reloj de 24 horas"; Toggle { checked: root.cfg.clock24 ?? true; onToggled: v => Config.set("appearance", "clock24", v) } }
     Setting {
-        title: "Avisar a las demás aplicaciones"; note: "Navegadores y programas GTK siguen el modo claro u oscuro."
+        title: "Avisar a las demás aplicaciones"; note: "Navegadores y programas GTK siguen el modo claro u oscuro y el tema de iconos que elijas."
         Toggle { checked: root.cfg.syncApps ?? true; onToggled: v => Config.set("appearance", "syncApps", v) }
     }
 

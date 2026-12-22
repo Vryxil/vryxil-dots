@@ -4,6 +4,8 @@ import io
 import json
 import os
 import random
+import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,9 +17,9 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import clipboard, display, library, settings
+from plisse import clipboard, display, icons, library, settings
 from plisse.color import extract, palette, presets
-from plisse.targets import ini
+from plisse.targets import ini, kde
 
 
 class Home(unittest.TestCase):
@@ -161,6 +163,96 @@ class Clipboard(Home):
         self.assertEqual(self.store(b"algo"), [])
         clipboard.pause(False)
         self.assertEqual(self.store(b"algo"), [b"algo"])
+
+
+class Brightness(Home):
+    def ask(self, what, levels):
+        """Ejecuta la orden con un brightnessctl de mentira y devuelve lo que se le pide."""
+        tool = self.home / "brightnessctl"
+        tool.write_text(f'#!/bin/sh\ncase "$*" in *max) echo {levels};; *) echo "$*";; esac\n')
+        tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
+        env = {**os.environ, "PATH": f"{self.home}:{os.environ['PATH']}"}
+        return subprocess.run([str(ROOT / "bin/plisse"), "brightness", what], env=env, capture_output=True, text=True, check=True).stdout.split()
+
+    def test_never_reaches_zero(self):
+        for levels, floor in ((7, 1), (100, 1), (255, 3), (19200, 192), (96000, 960)):
+            for what in ("up", "down", "dim"):
+                self.assertIn(f"-n{floor}", self.ask(what, levels), (levels, what))
+
+    def test_slider_and_keys_share_curve_and_floor(self):
+        """El deslizador (QML) y las teclas (sh) tienen que hablar de lo mismo."""
+        qml = (ROOT / "shell/core/Brightness.qml").read_text(encoding="utf-8")
+        self.assertIn("Math.ceil(max / 100)", qml)
+        self.assertIn("Math.cbrt(", qml)
+        self.assertIn("-e3", self.ask("down", 100))
+
+
+class Icons(Home):
+    def setUp(self):
+        super().setUp()
+        os.environ["XDG_DATA_DIRS"] = str(self.home / "sistema")
+        self.addCleanup(icons.installed.cache_clear)
+        self.theme("Plisse", places=("folder",), root=".local/share", FollowsColorScheme="true")
+        self.theme("hicolor", places=("folder",))
+        self.theme("Nube", places=("folder",), Inherits="Base")
+        self.theme("Nube-Dark", places=("folder",), Inherits="Base")
+        self.theme("Base", places=("utilities-terminal", "folder"))
+        self.theme("Oculto", places=("folder",), Hidden="true")
+        self.theme("Flecha", places=())
+
+    def theme(self, name, places, root="sistema", **head):
+        base = self.home / root / "icons" / name
+        (base / "places").mkdir(parents=True)
+        lines = ["[Icon Theme]", f"Name={name}", "Comment=x", f"Inherits={head.pop('Inherits', 'hicolor')}", *(f"{k}={v}" for k, v in head.items())]
+        if places:
+            lines += ["Directories=places", "", "[places]", "Size=48"]
+        (base / "index.theme").write_text("\n".join(lines) + "\n")
+        for icon in places:
+            (base / "places" / f"{icon}.svg").write_text(f"<svg><!-- {name} --></svg>")
+        icons.installed.cache_clear()
+
+    def use(self, name, mode="dark", pleated=False, before=""):
+        settings.put("appearance.icons", name)
+        settings.put("appearance.pleatedFolders", pleated)
+        return icons.active(settings.load(), mode, before)
+
+    def test_variants_are_one_family_and_follow_the_mode(self):
+        self.assertEqual(list(icons.families()), ["Plisse", "Base", "Nube"])        # ni cursores, ni ocultos, ni hicolor
+        self.assertEqual(icons.family("nube-dark").id, "Nube")
+        self.assertEqual((self.use("Nube", "dark"), self.use("Nube", "light")), ("Nube-Dark", "Nube"))
+
+    def test_missing_theme_falls_back(self):
+        self.assertEqual(self.use("YaNoEsta"), "Plisse")
+
+    def test_samples_follow_inheritance(self):
+        nube = icons.installed()["Nube"]
+        self.assertIn("/Nube/", icons.find(nube, ("folder",)))
+        self.assertIn("/Base/", icons.find(nube, ("utilities-terminal",)))
+        self.assertEqual(icons.find(nube, ("no-existe",)), "")
+
+    def test_pleated_folders_mix_and_clean_up(self):
+        home = self.home / ".local/share/icons"
+        self.assertEqual(self.use("Nube", pleated=True), "Plisse-Nube-Dark")
+        self.assertIn("Inherits=Nube-Dark,", (home / "Plisse-Nube-Dark/index.theme").read_text())
+        self.assertIn("Plisse", (home / "Plisse-Nube-Dark/places/folder.svg").read_text())
+        icons.installed.cache_clear()
+        self.assertNotIn("Plisse-Nube-Dark", icons.installed())                     # no aparece en el selector
+        # La mezcla en uso sobrevive un cambio; la anterior, no. Y nada toca las carpetas originales.
+        self.use("Nube", "light", pleated=True, before="Plisse-Nube-Dark")
+        self.assertEqual(sorted(p.name for p in home.iterdir()), ["Plisse", "Plisse-Nube", "Plisse-Nube-Dark"])
+        (home / "Plisse-mia").mkdir()
+        icons.detach()
+        self.assertEqual(sorted(p.name for p in home.iterdir()), ["Plisse", "Plisse-mia"])
+        self.assertTrue((home / "Plisse/places/folder.svg").is_file())
+
+    def test_dolphin_is_told_to_repaint(self):
+        """Dolphin solo vacía su caché de iconos si cambia la paleta: tiene que variar en cada cambio, y solo entonces."""
+        base = "10,20,30"
+        first = kde._twin(base, base, True)
+        self.assertNotEqual(first, base)
+        self.assertEqual(kde._twin(base, first, True), base)
+        self.assertEqual(kde._twin(base, first, False), first)
+        self.assertEqual(kde._twin(base, "1,2,3", False), base)
 
 
 class Library(Home):

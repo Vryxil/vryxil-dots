@@ -7,7 +7,8 @@ bin/plisse                  lanzador de la orden
 lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
   color/                      OKLCH, extracción, paleta y paletas fijas
   targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK, SDDM
-  library · display · clipboard · theme · settings · doctor · cli
+  library · display · clipboard · theme · icons · settings · doctor · cli
+  brightness.sh               brillo con un mínimo visible; es un guion para que la tecla responda al instante
   greeter_root                lo único que se ejecuta como administrador (SDDM)
 shell/                      interfaz en QML para Quickshell
   core/                       estado: tema, ajustes, movimiento, audio, música, avisos…
@@ -27,7 +28,7 @@ tests/                      pruebas y tests/check.sh
 3. Calcula la paleta, escribe `palette.json` y avisa a cada destino:
    - **Hyprland**: `generated/theme.lua` y aplicación en vivo con `hyprctl eval`, sin recargar.
    - **Kitty**: `colors.conf` y `SIGUSR1`. Repinta las ventanas abiertas.
-   - **Dolphin y Qt**: esquema de color, `kdeglobals` y aviso por D-Bus. Repinta en vivo.
+   - **Dolphin y Qt**: esquema de color, iconos, `kdeglobals` y aviso por D-Bus. Repinta en vivo.
    - **hyprlock** y **GTK**: archivo de colores y modo claro u oscuro.
    - **SDDM**: copia ligera del fondo y paleta en `/var/lib/plisse/greeter/USUARIO/`.
 4. La interfaz vigila esos dos archivos y anima la transición.
@@ -42,6 +43,7 @@ Cada destino falla por separado y su resultado queda en `theme-report.json`, que
 | `~/.config/plisse/settings.json` | Ajustes |
 | `~/.config/hypr/plisse/` | Configuración de Hyprland; `generated/` se reescribe |
 | `~/.local/state/plisse/` | Fondo actual, paleta, favoritos, registro y copias |
+| `~/.local/share/icons/Plisse/` · `Plisse-TEMA/` | Carpetas plisadas, solas o combinadas con otro tema (enlaces, no copias) |
 | `~/.cache/plisse/` | Vistas previas; se puede borrar |
 | `$XDG_RUNTIME_DIR/plisse/` | Historial del portapapeles de la sesión |
 

@@ -366,7 +366,7 @@ def uninstall(args: argparse.Namespace) -> int:
             ui.bad("No se ha podido devolver la pantalla de entrada", str(error))
             ui.quiet("No se ha quitado nada más. Inténtalo otra vez o usa --no-sddm para dejar esa parte como está.")
             return 1
-    for label, action in (("Interfaz detenida", shell.stop), ("Tema de KDE anterior", kde.detach), ("Modo de color de GTK anterior", gtk.detach)):
+    for label, action in (("Interfaz detenida", shell.stop), ("Tema e iconos de KDE anteriores", kde.detach), ("Modo de color e iconos de GTK anteriores", gtk.detach)):
         try:
             action()
             ui.good(label)

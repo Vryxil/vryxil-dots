@@ -1,4 +1,8 @@
-"""Preferencia claro/oscuro para GTK, navegadores y portales (org.freedesktop.appearance)."""
+"""Preferencia claro/oscuro para GTK, navegadores y portales (org.freedesktop.appearance), y tema de iconos.
+
+El tema de iconos solo se cambia si se ha elegido uno: las carpetas de Plissé se tiñen con el esquema
+de KDE, cosa que GTK no sabe hacer, así que con ellas GTK conserva los iconos que tuviera.
+"""
 
 from __future__ import annotations
 
@@ -6,9 +10,10 @@ import shutil
 import subprocess
 from typing import Any
 
-from .. import paths
+from .. import icons, paths
 
 SCHEMA = ["org.gnome.desktop.interface", "color-scheme"]
+ICONS = ["org.gnome.desktop.interface", "icon-theme"]
 
 
 def _gsettings(*args: str) -> str:
@@ -22,18 +27,41 @@ def _memory():
     return paths.state() / "gtk-before"
 
 
+def _icons_memory():
+    return paths.state() / "gtk-icons-before"
+
+
+def _icons(cfg: dict[str, Any], mode: str) -> str:
+    theme = icons.chosen(cfg, mode) if cfg["appearance"]["syncApps"] else None
+    if not theme:
+        _restore(_icons_memory(), ICONS)
+        return ""
+    if not _icons_memory().exists():
+        paths.write(_icons_memory(), _gsettings("get", *ICONS))
+    _gsettings("set", *ICONS, theme.id)
+    return f"; iconos {theme.id}"
+
+
+def _restore(memory, key: list[str]) -> None:
+    if memory.exists():
+        _gsettings("set", *key, memory.read_text(encoding="utf-8").strip())
+        memory.unlink()
+
+
 def apply(theme: dict[str, Any], cfg: dict[str, Any]) -> str:
-    if not cfg["appearance"]["syncApps"]:
-        return "desactivado en Ajustes"
     if not shutil.which("gsettings"):
         return "omitido: gsettings no está instalado"
+    if not cfg["appearance"]["syncApps"]:
+        _icons(cfg, theme["mode"])
+        return "desactivado en Ajustes"
     if not _memory().exists():
         paths.write(_memory(), _gsettings("get", *SCHEMA))
     _gsettings("set", *SCHEMA, "prefer-dark" if theme["mode"] == "dark" else "prefer-light")
-    return "modo claro/oscuro comunicado"
+    return "modo claro/oscuro comunicado" + _icons(cfg, theme["mode"])
 
 
 def detach() -> None:
-    if _memory().exists() and shutil.which("gsettings"):
-        _gsettings("set", *SCHEMA, _memory().read_text(encoding="utf-8").strip())
-    _memory().unlink(missing_ok=True)
+    for memory, key in ((_memory(), SCHEMA), (_icons_memory(), ICONS)):
+        if shutil.which("gsettings"):
+            _restore(memory, key)
+        memory.unlink(missing_ok=True)

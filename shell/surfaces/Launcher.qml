@@ -62,8 +62,7 @@ Overlay {
                 x: 18
                 y: 10 + 14 * openness
                 implicitSize: 30 + 18 * openness
-                source: Quickshell.iconPath(entry.icon, true)
-                asynchronous: true
+                source: Icons.path(entry.icon)
                 visible: source.toString() !== ""
             }
             Glyph { anchors.centerIn: icon; visible: !icon.visible; name: "apps"; size: icon.implicitSize * 0.8; color: Theme.ink3 }

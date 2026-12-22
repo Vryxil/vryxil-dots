@@ -99,6 +99,23 @@ class Installer(unittest.TestCase):
         self.assertEqual(left, [], "han quedado restos")
         self.assertIn("-- la mía\n", [p.read_text() for p in (self.home / ".local/state/plisse/backups").rglob("hyprland.lua")])
 
+    def test_chosen_icons_are_undone_too(self):
+        self.mine()
+        self.put(".local/share/icons/Nube/index.theme", "[Icon Theme]\nName=Nube\nDirectories=apps\n\n[apps]\nSize=48\n")
+        before = self.snapshot()
+        self.install()
+        plisse = str(self.home / ".local/bin/plisse")
+        self.assertTrue((self.home / ".local/share/plisse/lib/plisse/brightness.sh").is_file())
+        for order in (["icons", "set", "nube"], ["config", "appearance.pleatedFolders", "true"]):
+            subprocess.run([plisse, *order], env=self.env, check=True, capture_output=True, timeout=60)
+        self.assertIn("Theme=Plisse-Nube\n", (self.home / ".config/kdeglobals").read_text())
+        self.assertTrue((self.home / ".local/share/icons/Plisse-Nube/places/scalable/folder.svg").is_file())
+        self.run_setup("uninstall", "--yes", "--purge")
+        after = self.snapshot()
+        for name, data in before.items():
+            self.assertEqual(after.get(name), data, name)
+        self.assertEqual([p.name for p in (self.home / ".local/share/icons").iterdir()], ["Nube"])
+
     def test_edited_files_are_never_lost(self):
         self.install()
         look = self.home / ".config/hypr/plisse/look.lua"

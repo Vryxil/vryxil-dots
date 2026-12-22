@@ -12,7 +12,7 @@ import shutil
 import subprocess
 from typing import Any
 
-from .. import paths
+from .. import icons, paths
 from ..color.oklch import LCH, lch_from_hex, to_hex
 from . import ini
 
@@ -60,7 +60,7 @@ def scheme(theme: dict[str, Any]) -> dict[str, dict[str, str]]:
     }
 
 
-def _globals(theme: dict[str, Any], cfg: dict[str, Any]) -> ini.Groups:
+def _globals(theme: dict[str, Any], cfg: dict[str, Any], iconset: str) -> ini.Groups:
     ui, mono = "Hanken Grotesk", "DM Mono"
     motion = {"full": "1", "calm": "0.6", "none": "0"}[cfg["appearance"]["motion"]]
 
@@ -70,10 +70,20 @@ def _globals(theme: dict[str, Any], cfg: dict[str, Any]) -> ini.Groups:
     return {
         "[General]": {"ColorScheme": SCHEME, "font": font(ui, 10.5), "menuFont": font(ui, 10.5), "toolBarFont": font(ui, 10),
                       "smallestReadableFont": font(ui, 9), "fixed": font(mono, 10.5), "AccentColor": _rgb(theme["colors"]["accent"])},
-        "[Icons]": {"Theme": SCHEME},
+        "[Icons]": {"Theme": iconset},
         "[KDE]": {"widgetStyle": "Breeze", "AnimationDurationFactor": motion},
         **scheme(theme),
     }
+
+
+def _twin(color: str, now: str | None, flip: bool) -> str:
+    """Dolphin guarda en caché los iconos de la lista y solo la vacía si cambia la paleta. Al cambiar solo
+    de iconos, el fondo de los rótulos se mueve 1/255: no se ve, pero basta para que se repinte."""
+    red, green, blue = color.split(",")
+    twin = f"{red},{green},{int(blue) ^ 1}"
+    if flip:
+        return twin if now == color else color
+    return twin if now == twin else color
 
 
 def _memory():
@@ -86,18 +96,23 @@ def apply(theme: dict[str, Any], cfg: dict[str, Any]) -> str:
     paths.write(paths.data_home() / "color-schemes" / f"{SCHEME}.colors", ini.merge("", {**scheme(theme), **title}))
     target = paths.config_home() / "kdeglobals"
     text = target.read_text(encoding="utf-8") if target.exists() else ""
-    changes = _globals(theme, cfg)
+    now = ini.read(text, {"[Icons]": {"Theme": ""}, "[Colors:Tooltip]": {"BackgroundNormal": ""}})
+    before, tip = now["[Icons]"]["Theme"] or "", now["[Colors:Tooltip]"]["BackgroundNormal"]
+    iconset = icons.active(cfg, theme["mode"], before)
+    changes = _globals(theme, cfg, iconset)
+    changes["[Colors:Tooltip]"]["BackgroundNormal"] = _twin(changes["[Colors:Tooltip]"]["BackgroundNormal"], tip, iconset != before)
     if not _memory().exists():
         paths.write(_memory(), json.dumps(ini.read(text, changes)))
     if not paths.write(target, ini.merge(text, changes)):
-        return "sin cambios"
+        return f"sin cambios; iconos {iconset}"
     _notify()
-    return "aplicado; las ventanas abiertas se repintan solas"
+    return f"aplicado; las ventanas abiertas se repintan solas; iconos {iconset}"
 
 
 def detach() -> None:
     """Devuelve kdeglobals a los valores previos a Plissé."""
     target = paths.config_home() / "kdeglobals"
+    icons.detach()
     if not _memory().exists():
         return
     before = json.loads(_memory().read_text(encoding="utf-8"))
@@ -116,8 +131,11 @@ def _notify() -> None:
     """Señales que escuchan las aplicaciones KDE para releer paleta, fuentes e iconos."""
     if not shutil.which("dbus-send"):
         return
-    for args in (["/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:0", "int32:0"],
-                 ["/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:1", "int32:0"],
-                 ["/KIconLoader", "org.kde.KIconLoader.iconChanged", "int32:0"]):
+    # El orden importa. El primer aviso de iconos da a Qt el nombre del tema; con el segundo, KDE lo carga;
+    # y la paleta, al final, hace que todo se repinte con los iconos ya cambiados.
+    for args in (["/KIconLoader", "org.kde.KIconLoader.iconChanged", "int32:0"],
+                 ["/KIconLoader", "org.kde.KIconLoader.iconChanged", "int32:0"],
+                 ["/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:0", "int32:0"],
+                 ["/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:1", "int32:0"]):
         subprocess.run(["dbus-send", "--session", "--type=signal", *args], check=False, timeout=3,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

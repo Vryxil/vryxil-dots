@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import NAME, VERSION, clipboard, display, hypr, library, paths, settings, shell, theme
+from . import NAME, VERSION, clipboard, display, hypr, icons, library, paths, settings, shell, theme
 
 
 def _out(data: Any) -> None:
@@ -135,6 +135,23 @@ def openit(a: argparse.Namespace) -> int:
     return 0
 
 
+def iconset(a: argparse.Namespace) -> int:
+    if a.what == "set":
+        found = icons.family(a.value or "")
+        if not found:
+            raise ValueError(f"no hay ningún tema de iconos «{a.value or ''}» (plisse icons list)")
+        settings.put("appearance.icons", found.id)
+        theme.apply()
+        return 0
+    book = icons.catalogue(settings.load(), theme.describe())
+    if a.json:
+        _out(book)
+        return 0
+    for row in book["items"]:
+        print(f"{'●' if row['id'] == book['current'] else ' '} {row['id']}" + (f"  (ahora {row['variant']})" if row["variant"] != row["id"] else ""))
+    return 0
+
+
 def media(a: argparse.Namespace) -> int:
     if a.what == "status":
         now = json.loads(shell.call("media", "status"))
@@ -149,6 +166,11 @@ def media(a: argparse.Namespace) -> int:
     if message:
         print(message)
     return 0
+
+
+def brightness(a: argparse.Namespace) -> int:
+    script = Path(__file__).with_name("brightness.sh")
+    os.execvp("sh", ["sh", str(script), a.what])
 
 
 def lock(_: argparse.Namespace) -> int:
@@ -249,6 +271,10 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("what", choices=["apply", "show", "toggle", "dark", "light", "auto", "preset", "wallpaper"])
     s.add_argument("value", nargs="?")
     s.add_argument("--json", action="store_true")
+    s = cmd("icons", iconset, "temas de iconos instalados")
+    s.add_argument("what", choices=["list", "set"])
+    s.add_argument("value", nargs="?")
+    s.add_argument("--json", action="store_true")
     s = cmd("display", displays, "pantallas, con reversión automática")
     s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard"])
     s.add_argument("value", nargs="?")
@@ -261,6 +287,9 @@ def parser() -> argparse.ArgumentParser:
     s = cmd("media", media, "maneja lo que esté sonando en cualquier aplicación")
     s.add_argument("what", choices=["toggle", "next", "previous", "stop", "status"])
     s.add_argument("--json", action="store_true", help="solo para status")
+    # La orden real es brightness.sh, a la que `bin/plisse` llama sin pasar por aquí.
+    s = cmd("brightness", brightness, "brillo de la pantalla integrada, sin llegar a apagarla")
+    s.add_argument("what", choices=["up", "down", "dim", "restore"])
     s = cmd("shell", shells, "proceso de la interfaz")
     s.add_argument("what", choices=["start", "stop", "restart", "status"])
     s = cmd("config", config, "lee o cambia un ajuste")

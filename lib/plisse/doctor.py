@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from . import greeter_root, hypr, library, paths, settings, shell, theme
+from . import greeter_root, hypr, icons, library, paths, settings, shell, theme
 
 TOOLS = {
     "Hyprland": ("hyprland", "compositor"), "quickshell": ("quickshell", "interfaz"), "kitty": ("kitty", "terminal"),
@@ -57,6 +57,10 @@ def run() -> list[Check]:
     for folder in settings.wallpaper_dirs(cfg):
         out.append(Check(folder.is_dir(), f"Carpeta de fondos {paths.tilde(folder)}", "existe" if folder.is_dir() else "no existe",
                          f"mkdir -p '{folder}'"))
+    wanted = cfg["appearance"]["icons"]
+    found = icons.family(wanted)
+    out.append(Check(bool(found), "Tema de iconos", found.name if found else f"«{wanted}» ya no está instalado; se usan los de Plissé",
+                     f"plisse icons set {icons.OWN}"))
     current = library.current()
     ok = bool(current) and os.path.exists(current.get("render", ""))
     out.append(Check(ok, "Fondo actual", current.get("name", "ninguno"), "plisse wallpaper next"))

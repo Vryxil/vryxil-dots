@@ -60,6 +60,26 @@ sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/plisse
 - **Oscuro**, **Claro** o **Según el fondo** (claro si la imagen es luminosa).
 - **Acento**: automático, uno de los colores del fondo o el tuyo en hexadecimal. Si no contrasta, se ajusta su luminosidad.
 
+## Iconos
+
+**Ajustes › Apariencia › Iconos** muestra los temas instalados, cada uno con sus propios iconos. Al elegir uno cambia al momento en Dolphin y las demás aplicaciones Qt, en el lanzador, en los avisos y en las aplicaciones GTK.
+
+![Selector de iconos](img/iconos.jpg)
+
+- Si el tema tiene variante clara y oscura (Papirus, Tela, Colloid…), aparece una sola vez y la variante sigue al modo.
+- **Conservar las carpetas de Plissé** mantiene las carpetas plisadas, teñidas con tu acento, y toma lo demás del tema elegido. En GTK las carpetas son siempre las del tema.
+- Para añadir más, instálalos con pacman o desde el AUR, o copia su carpeta en `~/.local/share/icons`, y pulsa *Buscar*. Por ejemplo:
+
+```bash
+sudo pacman -S papirus-icon-theme
+```
+
+- Si desinstalas el que estabas usando, se vuelve a los de Plissé en el siguiente cambio de tema, y `plisse doctor` lo avisa.
+
+## Brillo
+
+Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % del panel**, que se muestra como «1»: tenue, pero nunca apagado. Al cabo de 4 minutos sin actividad la pantalla se atenúa, y recupera su brillo en cuanto vuelves.
+
 ## Movimiento
 
 *Completas*, *Serenas* (fundidos cortos, sin perspectiva ni parallax) o *Ninguna*.
@@ -71,6 +91,8 @@ sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/plisse
 | `plisse wallpaper set RUTA` · `next` · `prev` · `random` | Cambia el fondo |
 | `plisse theme dark` · `light` · `auto` · `toggle` | Modo |
 | `plisse theme preset NOMBRE` · `wallpaper` | Origen del color |
+| `plisse icons list` · `set NOMBRE` | Temas de iconos |
+| `plisse brightness up` · `down` | Brillo de la pantalla integrada |
 | `plisse library [--force]` | Actualiza la biblioteca |
 | `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `session` · `settings [sección]` | Abre una pantalla |
 | `plisse media toggle` · `next` · `previous` · `stop` · `status` | Lo que esté sonando |

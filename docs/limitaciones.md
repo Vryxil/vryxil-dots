@@ -10,7 +10,9 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **`kdeglobals` se comparte con Plasma.** Si en el mismo usuario usas también Plasma, verás allí los colores de Plissé. `plisse uninstall` los devuelve.
 
-**GTK.** Las aplicaciones GTK reciben el modo claro u oscuro, no la paleta. libadwaita no admite temas externos de forma fiable.
+**GTK.** Las aplicaciones GTK reciben el modo claro u oscuro y el tema de iconos, no la paleta. libadwaita no admite temas externos de forma fiable. Con los iconos de Plissé, GTK conserva los que tuviera, porque no sabe teñir las carpetas con el acento.
+
+**Iconos.** El tema elegido viste las aplicaciones. Los iconos de la propia interfaz (barra, ajustes, botones) son dibujos de Plissé y no cambian. Una aplicación que traiga su icono fuera de cualquier tema lo conserva.
 
 **Portapapeles.** Un texto que copias a mano de una web no lleva ninguna marca de secreto. Si es una contraseña normal, Plissé no puede distinguirla: usa el modo privado. Las exclusiones por aplicación miran la ventana activa en el momento de copiar.
 

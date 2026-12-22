@@ -12,7 +12,7 @@ Item {
     property bool toast: false
     readonly property bool critical: note?.urgency === NotificationUrgency.Critical
     readonly property string picture: note?.image || ""
-    readonly property string icon: note?.appIcon ? Quickshell.iconPath(note.appIcon, true) : ""
+    readonly property string icon: note?.appIcon ? Icons.path(note.appIcon) : ""
     implicitHeight: body.implicitHeight + 28
 
     // Bisagra arriba: la etiqueta cae y oscila una vez.
@@ -58,7 +58,7 @@ Item {
         x: 16; y: 15
         width: root.picture ? 46 : 22; height: width
         Masked { anchors.fill: parent; visible: root.picture !== ""; decode: 120; source: root.picture; radii: Qt.vector4d(8, 8, 18, 8) }
-        IconImage { anchors.fill: parent; visible: !root.picture && root.icon !== ""; source: root.icon; asynchronous: true }
+        IconImage { anchors.fill: parent; visible: !root.picture && root.icon !== ""; source: root.icon }
         Glyph { anchors.fill: parent; visible: !root.picture && root.icon === ""; name: root.critical ? "warning" : "bell"; size: 20; color: root.critical ? Theme.bad : Theme.accent }
     }
     Column {

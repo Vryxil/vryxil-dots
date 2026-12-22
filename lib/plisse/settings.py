@@ -27,13 +27,15 @@ DEFAULTS: dict[str, Any] = {
         "source": "wallpaper",          # wallpaper | preset
         "preset": presets.DEFAULT,
         "accent": "auto",               # auto | "0".."4" | "#rrggbb"
+        "icons": "Plisse",              # familia de iconos; la variante clara u oscura se elige sola
+        "pleatedFolders": False,        # con otro tema, conservar las carpetas de Plissé
         "motion": "full",               # full | calm | none
         "grain": True,
         "fabric": True,                 # las ventanas se mecen como tela al moverlas
         "clock24": True,
         "windowTitle": True,
         "mediaInBar": True,             # lo que suena, junto al reloj
-        "syncApps": True,               # avisar a GTK/portales del modo claro u oscuro
+        "syncApps": True,               # avisar a GTK/portales del modo y de los iconos
     },
     "clipboard": {
         "enabled": True,
