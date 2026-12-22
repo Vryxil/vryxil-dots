@@ -1,0 +1,262 @@
+// La barra: tres etiquetas de papel colgadas del canto superior.
+import QtQuick
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Hyprland
+import Quickshell.Networking
+import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
+import Quickshell.Wayland
+import qs.core
+import qs.design
+
+Variants {
+    model: Quickshell.screens
+    PanelWindow {
+        id: win
+        required property var modelData
+        screen: modelData
+        color: "transparent"
+        anchors { top: true; left: true; right: true }
+        implicitHeight: 104                 // incluye la sombra; solo se reserva `reserve`
+        exclusiveZone: 38
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "plisse-bar"
+        mask: Region {
+            Region { item: left }
+            Region { item: centre }
+            Region { item: right }
+        }
+
+        readonly property var monitor: Hyprland.monitorFor(screen)
+        readonly property var toplevel: Hyprland.activeToplevel
+        readonly property bool titled: (Config.appearance.windowTitle ?? true) && toplevel !== null && toplevel?.monitor === monitor
+
+        // Las etiquetas caen una tras otra al aparecer.
+        property real drop: 0
+        Component.onCompleted: drop = 1
+        Behavior on drop { NumberAnimation { duration: Motion.d(1100) } }
+        function fall(i: int): real {
+            const t = Math.max(0, Math.min(1, drop * 1.5 - i * 0.22));
+            return Motion.none ? 1 : 1 - Math.pow(1 - t, 4);
+        }
+
+        // ---------------------------------------------------------- escritorios y ventana
+        Item {
+            id: left
+            x: 14
+            height: 34
+            width: row.width + 28
+            transform: Translate { y: -60 * (1 - win.fall(0)) }
+            Behavior on width { Move { ms: 460 } }
+            Sheet {
+                anchors.fill: parent
+                anchors.topMargin: -14
+                elevation: 0.34
+                radii: Qt.vector4d(0, 0, 20, 7)
+            }
+            Row {
+                id: row
+                x: 14
+                height: parent.height
+                spacing: 12
+                Row {
+                    id: strip
+                    height: parent.height
+                    spacing: 3
+                    readonly property int active: win.monitor?.activeWorkspace?.id ?? 1
+                    readonly property var used: Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id)
+                    readonly property int last: Math.max(5, active, ...used)
+                    Repeater {
+                        model: Math.min(10, strip.last)
+                        Item {
+                            id: leaf
+                            required property int index
+                            readonly property int number: index + 1
+                            readonly property bool on: strip.active === number
+                            readonly property bool busy: strip.used.includes(number)
+                            readonly property bool urgent: Hyprland.workspaces.values.find(w => w.id === number)?.urgent ?? false
+                            width: on ? 30 : 9
+                            height: strip.height
+                            Behavior on width { Move { ms: 520; curve: Motion.swing } }
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: leaf.on ? parent.width : tap.hovered ? 7 : 5
+                                height: leaf.on ? 20 : tap.hovered ? 18 : leaf.busy ? 14 : 7
+                                radius: leaf.on ? 6 : 2
+                                bottomRightRadius: leaf.on ? 11 : 2
+                                color: leaf.on ? Theme.accent : leaf.urgent ? Theme.bad : leaf.busy ? Theme.ink3 : Theme.line
+                                Behavior on height { Move { ms: 320; curve: Motion.swing } }
+                                Behavior on width { Move { ms: 320 } }
+                                Behavior on color { Tint {} }
+                            }
+                            T {
+                                anchors.centerIn: parent
+                                role: "serif"
+                                size: 15
+                                weight: 480
+                                font.italic: true
+                                text: leaf.number
+                                color: Theme.accentInk
+                                opacity: leaf.on ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: Motion.d(240) } }
+                            }
+                            Tap { id: tap; onClicked: win.go(leaf.number) }
+                        }
+                    }
+                }
+                T {
+                    id: title
+                    visible: text !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: "serif"
+                    size: 15
+                    font.italic: true
+                    color: Theme.ink2
+                    text: win.titled ? win.toplevel?.title ?? "" : ""
+                    width: Math.min(implicitWidth, win.width * 0.22)
+                }
+            }
+            WheelHandler { onWheel: e => win.go(Math.max(1, strip.active + (e.angleDelta.y < 0 ? 1 : -1))) }
+        }
+        function go(n: int): void {
+            Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ workspace = ${n} })` : `workspace ${n}`);
+        }
+
+        // ---------------------------------------------------------- reloj
+        Item {
+            id: centre
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 148
+            height: (clockTap.hovered || Ui.open === "control" ? 48 : 40)
+            transform: Translate { y: -70 * (1 - win.fall(1)) }
+            Behavior on height { Move { ms: 380; curve: Motion.swing } }
+            Sheet {
+                anchors.fill: parent
+                anchors.topMargin: -30
+                elevation: 0.34
+                // Arco invertido: el motivo de la casa, colgado del techo.
+                radii: Qt.vector4d(0, 0, 38, 38)
+            }
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 5 + (centre.height - 40) * 0.5
+                spacing: 9
+                T { role: "serif"; size: 21; weight: 380; text: Clock.time; font.letterSpacing: -0.3 }
+                T {
+                    role: "caption"
+                    size: 11
+                    text: Clock.brief.replace(".", "")
+                    anchors.baseline: parent.children[0].baseline
+                }
+            }
+            Rectangle {
+                // Aviso pendiente: un botón de tela bajo la hora.
+                visible: Notifs.history.length > 0
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: centre.height - 8
+                width: 5; height: 5; radius: 3
+                color: Notifs.quiet ? Theme.ink3 : Theme.accent
+            }
+            Tap { id: clockTap; onClicked: Ui.toggle("control") }
+        }
+
+        // ---------------------------------------------------------- estado
+        Item {
+            id: right
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            height: 34
+            width: status.width + 28
+            transform: Translate { y: -60 * (1 - win.fall(2)) }
+            Behavior on width { Move { ms: 460 } }
+            Sheet {
+                anchors.fill: parent
+                anchors.topMargin: -14
+                elevation: 0.34
+                radii: Qt.vector4d(0, 0, 7, 20)
+            }
+            Row {
+                id: status
+                anchors.right: parent.right
+                anchors.rightMargin: 14
+                height: parent.height
+                spacing: 13
+                Row {
+                    visible: tray.count > 0
+                    height: parent.height
+                    spacing: 9
+                    Repeater {
+                        id: tray
+                        model: SystemTray.items
+                        Image {
+                            id: trayIcon
+                            required property var modelData
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16; height: 16
+                            sourceSize: Qt.size(32, 32)
+                            source: modelData.icon
+                            opacity: trayTap.hovered ? 1 : 0.82
+                            Tap {
+                                id: trayTap
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                onClicked: e => {
+                                    if (e.button === Qt.MiddleButton)
+                                        trayIcon.modelData.secondaryActivate();
+                                    else if (e.button === Qt.LeftButton && !trayIcon.modelData.onlyMenu)
+                                        trayIcon.modelData.activate();
+                                    else if (trayIcon.modelData.hasMenu)
+                                        menu.open();
+                                }
+                                onWheel: e => trayIcon.modelData.scroll(e.angleDelta.y, false)
+                            }
+                            QsMenuAnchor {
+                                id: menu
+                                menu: trayIcon.modelData.menu
+                                anchor.item: trayIcon
+                                anchor.edges: Edges.Bottom
+                                anchor.gravity: Edges.Bottom
+                            }
+                        }
+                    }
+                    Rectangle { width: 1; height: 14; color: Theme.line; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Glyph {
+                    visible: Clip.paused
+                    name: "private"; size: 17; color: Theme.accent
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Glyph {
+                    visible: Bluetooth.defaultAdapter?.enabled ?? false
+                    name: "bluetooth"; size: 17
+                    color: (Bluetooth.devices?.values ?? []).some(d => d.connected) ? Theme.accent : Theme.ink2
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Glyph {
+                    name: Net.icon; size: 17
+                    color: Net.connected ? Theme.ink2 : Theme.ink3
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Glyph {
+                    name: Audio.muted || !Audio.ready ? "mute" : "volume"; size: 17
+                    color: Audio.muted ? Theme.ink3 : Theme.ink2
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Row {
+                    visible: UPower.displayDevice?.isLaptopBattery ?? false
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 5
+                    readonly property real level: UPower.displayDevice?.percentage ?? 0
+                    Glyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: UPower.onBattery ? "battery" : "bolt"
+                        size: 18
+                        color: parent.level < 0.15 && UPower.onBattery ? Theme.bad : Theme.ink2
+                    }
+                    T { role: "label"; size: 12; color: Theme.ink2; text: Math.round(parent.level * 100) }
+                }
+            }
+            Tap { z: -1; onClicked: Ui.toggle("control"); onWheel: e => Audio.set(Audio.volume + (e.angleDelta.y > 0 ? 0.04 : -0.04)) }
+        }
+    }
+}
