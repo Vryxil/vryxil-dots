@@ -55,6 +55,7 @@ hl.config({
         key_press_enables_dpms     = true,
         mouse_move_enables_dpms    = true,
         allow_session_lock_restore = true,
+        lockdead_screen_delay      = 5000,     -- un equipo que despierta despacio no da el bloqueo por muerto
         font_family                = "Hanken Grotesk",
     },
 

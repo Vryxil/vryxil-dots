@@ -77,6 +77,7 @@ Overlay {
         }
         Component.onCompleted: {
             jump(Math.max(0, items.findIndex(i => i.path === Wallpapers.current.path)));
+            widen();
             Wallpapers.rescan();
         }
 
@@ -127,7 +128,7 @@ Overlay {
             id: turning
             property string next
             Move { target: root; property: "fan"; to: 0; ms: 280; curve: Motion.fold }
-            ScriptAction { script: { root.group = turning.next; root.jump(Math.max(0, root.items.findIndex(i => i.path === Wallpapers.current.path))); } }
+            ScriptAction { script: { root.ring = 0; root.group = turning.next; root.jump(Math.max(0, root.items.findIndex(i => i.path === Wallpapers.current.path))); } }
             Move { target: root; property: "fan"; to: 1; ms: 820 }
         }
         property real tug: 0                // tirón elástico al llegar a un extremo
@@ -242,10 +243,22 @@ Overlay {
 
         // ---------------------------------------------------------- hojas
         // Diecinueve hojas que se reciclan: el coste no depende del tamaño de la biblioteca.
+        // Las imágenes entran del centro hacia fuera: si llegaran todas a la vez, la gráfica las
+        // recibiría en un solo fotograma y el libro daría un tirón a medio abrir.
+        property int ring: 0
+        function widen(): void {
+            while (ring < reachable) {
+                for (let i = 0; i < leaves.count; i++)
+                    if (leaves.itemAt(i)?.loading)
+                        return;
+                ring++;
+            }
+        }
         Item {
             anchors.fill: parent
-            visible: root.p > 0.02
+            visible: root.p > 0.001
             Repeater {
+                id: leaves
                 model: root.reachable * 2 + 1
                 ShaderEffect {
                     id: leaf
@@ -288,6 +301,7 @@ Overlay {
                     property real ready: image.status === Image.Ready ? 1 : 0
                     Behavior on ready { enabled: leaf.entry !== null; NumberAnimation { duration: Motion.d(320) } }
                     property var source: at === root.index && sharp.ready ? sharp : image
+                    readonly property bool loading: image.status === Image.Loading
 
                     vertexShader: Qt.resolvedUrl("../shaders/panel.vert.qsb")
                     fragmentShader: Qt.resolvedUrl("../shaders/panel.frag.qsb")
@@ -298,7 +312,8 @@ Overlay {
                         asynchronous: true
                         cache: false
                         mipmap: true
-                        source: leaf.entry?.preview ?? ""
+                        source: Math.abs(leaf.at - root.index) <= root.ring || root.ring >= root.reachable ? leaf.entry?.preview ?? "" : ""
+                        onStatusChanged: if (status !== Image.Loading && root.ring < root.reachable) Qt.callLater(root.widen)
                     }
                 }
             }
@@ -317,7 +332,7 @@ Overlay {
             sourceSize.width: root.width * (Screen.devicePixelRatio || 1)
         }
         Timer {
-            running: root.item !== null && sharp.path !== root.item?.render
+            running: root.item !== null && sharp.path !== root.item?.render && root.p > 0.99
             interval: 420
             onTriggered: sharp.path = root.item.render
         }

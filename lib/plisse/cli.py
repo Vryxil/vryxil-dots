@@ -3,15 +3,29 @@
 from __future__ import annotations
 
 import argparse
-import getpass
 import json
 import os
 import subprocess
 import sys
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 
-from . import NAME, VERSION, clipboard, display, hypr, icons, library, paths, settings, shell, theme
+from . import NAME, SECTIONS, SURFACES, VERSION
+
+
+class _Later:
+    """Un módulo que se carga al usarlo: cada orden solo espera por las piezas que necesita."""
+
+    def __init__(self, name: str) -> None:
+        self._name = name
+
+    def __getattr__(self, what: str) -> Any:
+        return getattr(import_module(f".{self._name}", __package__), what)
+
+
+display, hypr, icons, library, paths, settings, shell, theme = map(
+    _Later, ("display", "hypr", "icons", "library", "paths", "settings", "shell", "theme"))
 
 
 def _out(data: Any) -> None:
@@ -92,28 +106,9 @@ def displays(a: argparse.Namespace) -> int:
 
 
 def clip(a: argparse.Namespace) -> int:
-    match a.what:
-        case "watch":
-            return clipboard.watch()
-        case "store":
-            clipboard.store(a.value or "text")
-        case "list":
-            _out(clipboard.status())
-        case "show":
-            _out(clipboard.show(a.value or ""))
-        case "copy" | "paste":
-            clipboard.copy(a.value or "", paste=a.what == "paste")
-        case "delete":
-            clipboard.delete(a.value or "")
-        case "wipe":
-            clipboard.wipe()
-            print("Portapapeles vacío")
-        case "pause":
-            on = clipboard.pause({"on": True, "off": False}.get(a.value or ""))
-            print("Modo privado activado" if on else "Modo privado desactivado")
-        case "persist":
-            clipboard.persist(a.value or "session")
-    return 0
+    from . import clipboard
+
+    return clipboard.run(a.what, a.value or "")
 
 
 def shells(a: argparse.Namespace) -> int:
@@ -212,7 +207,7 @@ def connectivity(a: argparse.Namespace) -> int:
         _out(link.details(value))
     elif a.what == "hidden":
         # La contraseña llega por la entrada para que no quede a la vista en la lista de procesos.
-        link.hidden(value, sys.stdin.readline().rstrip("\n") if not sys.stdin.isatty() else getpass.getpass("Contraseña (vacía si es abierta): "))
+        link.hidden(value, sys.stdin.readline().rstrip("\n") if not sys.stdin.isatty() else __import__("getpass").getpass("Contraseña (vacía si es abierta): "))
     elif a.what == "forget":
         link.forget(value)
     else:
@@ -401,12 +396,20 @@ def uninstall(a: argparse.Namespace) -> int:
     os.execvp("bash", ["bash", str(script), *a.rest])
 
 
-def parser() -> argparse.ArgumentParser:
+class _Skipped:
+    def add_argument(self, *_: Any, **__: Any) -> None:
+        pass
+
+
+def parser(only: str = "") -> argparse.ArgumentParser:
+    """El intérprete completo o, si se sabe qué orden es, solo su parte: es lo más lento de arrancar."""
     p = argparse.ArgumentParser(prog="plisse", description=f"{NAME} {VERSION}: control del escritorio")
     p.add_argument("--version", action="version", version=f"{NAME} {VERSION}")
     sub = p.add_subparsers(dest="cmd", required=True, metavar="orden")
 
     def cmd(name, func, text, **kw):
+        if only and name != only:
+            return _Skipped()
         s = sub.add_parser(name, help=text, description=text, **kw)
         s.set_defaults(func=func)
         return s
@@ -448,8 +451,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("what", choices=["watch", "store", "list", "show", "copy", "paste", "delete", "wipe", "pause", "persist"])
     s.add_argument("value", nargs="?")
     s = cmd("open", openit, "abre o cierra una pantalla de la interfaz")
-    s.add_argument("what", choices=shell.SURFACES)
-    s.add_argument("section", nargs="?", choices=shell.SECTIONS, help="sección, solo para settings")
+    s.add_argument("what", choices=SURFACES)
+    s.add_argument("section", nargs="?", choices=SECTIONS, help="sección, solo para settings")
     s = cmd("media", media, "maneja lo que esté sonando en cualquier aplicación")
     s.add_argument("what", choices=["toggle", "next", "previous", "stop", "status", "sources", "source"], help="source auto|NOMBRE elige con qué aplicación se trabaja")
     s.add_argument("value", nargs="?")
@@ -472,8 +475,14 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
+COMMANDS = ("wallpaper", "library", "theme", "icons", "apps", "link", "sound", "perf", "display", "clip", "open", "media",
+            "brightness", "capture", "shell", "config", "lock", "session", "doctor", "about", "uninstall")
+
+
 def main(argv: list[str] | None = None) -> int:
-    args, rest = parser().parse_known_args(argv)
+    argv = sys.argv[1:] if argv is None else argv
+    known = argv and argv[0] in COMMANDS
+    args, rest = parser(argv[0] if known else "").parse_known_args(argv)
     args.rest = rest
     if rest and args.cmd != "uninstall":        # el desinstalador interpreta sus propias opciones
         parser().error("no se reconoce: " + " ".join(rest))

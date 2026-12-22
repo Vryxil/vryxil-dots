@@ -43,12 +43,16 @@ void main() {
     float body = clamp(0.5 - d, 0.0, 1.0);
 
     // Sombra ambiente, ancha y caída; sombra de contacto, corta y pegada al canto.
-    float reach = max(margin * 0.92, 1.0);
-    float a = box(p - vec2(0.0, reach * 0.30 * elevation), b - 2.0, r);
-    float amb = clamp(1.0 - (a + reach * 0.35) / (reach * 1.05), 0.0, 1.0);
-    amb = amb * amb * (3.0 - 2.0 * amb);
-    float c = clamp(1.0 - (box(p - vec2(0.0, 1.5), b, r) + 1.0) / 5.0, 0.0, 1.0);
-    float sh = shadow.a * clamp(amb * amb * 0.80 * elevation + c * c * 0.30, 0.0, 1.0) * step(0.5, margin);
+    // Bajo la propia hoja no se ve: ahí ni se calcula.
+    float sh = 0.0;
+    if (margin >= 0.5 && body * tint.a < 1.0) {
+        float reach = max(margin * 0.92, 1.0);
+        float a = box(p - vec2(0.0, reach * 0.30 * elevation), b - 2.0, r);
+        float amb = clamp(1.0 - (a + reach * 0.35) / (reach * 1.05), 0.0, 1.0);
+        amb = amb * amb * (3.0 - 2.0 * amb);
+        float c = clamp(1.0 - (box(p - vec2(0.0, 1.5), b, r) + 1.0) / 5.0, 0.0, 1.0);
+        sh = shadow.a * clamp(amb * amb * 0.80 * elevation + c * c * 0.30, 0.0, 1.0);
+    }
 
     // Luz rasante desde arriba a la izquierda: apenas un cambio de tono a lo largo de la hoja.
     vec3 col = tint.rgb;

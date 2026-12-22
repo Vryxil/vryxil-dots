@@ -46,6 +46,8 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Pantallas.** Las opciones dependen de lo que declare cada monitor. HDR y perfiles de color no se gestionan desde Ajustes; se pueden poner en `user.lua`.
 
+**Monitores con frecuencias distintas.** La interfaz mueve sus animaciones al ritmo del monitor principal. Con uno de 60 Hz y otro de 144 Hz se ven igual de regulares en ambos, pero el rápido no aprovecha todos sus fotogramas. Con un solo monitor, o con varios iguales, van a su frecuencia completa.
+
 **SVG como fondo** no se admite: se omite y se indica.
 
 **Idioma.** La interfaz está solo en español. Dolphin usa el idioma del sistema.

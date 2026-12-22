@@ -7,12 +7,10 @@
 
 from __future__ import annotations
 
-import ctypes
 import fcntl
 import json
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
@@ -48,13 +46,14 @@ def _thumbs() -> Path:
 
 
 def _cliphist(*args: str, data: bytes | None = None, cfg: dict[str, Any] | None = None) -> bytes:
-    if not shutil.which("cliphist"):
-        raise RuntimeError("cliphist no está instalado")
     cfg = cfg or settings.load()
     db = database(cfg)
     db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    done = subprocess.run(["cliphist", "-db-path", str(db), "-max-items", str(cfg["clipboard"]["maxItems"]), "-preview-width", "400", *args],
-                          input=data if data is not None else b"", capture_output=True, timeout=10, check=False)
+    try:
+        done = subprocess.run(["cliphist", "-db-path", str(db), "-max-items", str(cfg["clipboard"]["maxItems"]), "-preview-width", "400", *args],
+                              input=data if data is not None else b"", capture_output=True, timeout=10, check=False)
+    except FileNotFoundError:
+        raise RuntimeError("cliphist no está instalado") from None
     if db.exists():
         os.chmod(db, 0o600)
     if done.returncode:
@@ -120,18 +119,21 @@ def watch() -> int:
     except BlockingIOError:
         print("El portapapeles ya está en marcha", file=sys.stderr)
         return 0
-    if not shutil.which("wl-paste"):
-        print("wl-paste no está instalado", file=sys.stderr)
-        return 1
-    libc = ctypes.CDLL(None, use_errno=True)
+    from ctypes import CDLL
+
+    libc = CDLL(None, use_errno=True)
 
     def tie() -> None:
         libc.prctl(1, signal.SIGTERM)       # PR_SET_PDEATHSIG
 
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    me = [sys.executable, "-m", "plisse", "clip", "store"]
-    children = [subprocess.Popen(["wl-paste", "--type", kind, "--watch", *me, kind], preexec_fn=tie, stdin=subprocess.DEVNULL)
-                for kind in ("text", "image")]
+    me = [sys.executable, "-m", "plisse.clipboard", "store"]
+    try:
+        children = [subprocess.Popen(["wl-paste", "--type", kind, "--watch", *me, kind], preexec_fn=tie, stdin=subprocess.DEVNULL)
+                    for kind in ("text", "image")]
+    except FileNotFoundError:
+        print("wl-paste no está instalado", file=sys.stderr)
+        return 1
     try:
         os.wait()           # si uno termina (se cerró la sesión), no tiene sentido seguir
     finally:
@@ -223,8 +225,11 @@ def wipe() -> None:
     _erase(database())
     for file in _thumbs().iterdir():
         file.unlink(missing_ok=True)
-    if shutil.which("wl-copy") and os.environ.get("WAYLAND_DISPLAY"):
-        subprocess.run(["wl-copy", "--clear"], check=False, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if os.environ.get("WAYLAND_DISPLAY"):
+        try:
+            subprocess.run(["wl-copy", "--clear"], check=False, timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except FileNotFoundError:
+            pass
 
 
 def pause(on: bool | None = None) -> bool:
@@ -254,5 +259,48 @@ def status() -> dict[str, Any]:
     return {"paused": _pause_file().exists(), "persist": settings.get("clipboard.persist"), "entries": entries()}
 
 
-def dump(data: Any) -> str:
-    return json.dumps(data, ensure_ascii=False)
+# ---------------------------------------------------------------- orden
+
+VERBS = ("watch", "store", "list", "show", "copy", "paste", "delete", "wipe", "pause", "persist")
+
+
+def run(what: str, value: str = "") -> int:
+    match what:
+        case "watch":
+            return watch()
+        case "store":
+            store(value or "text")
+        case "list":
+            print(json.dumps(status(), ensure_ascii=False))
+        case "show":
+            print(json.dumps(show(value), ensure_ascii=False))
+        case "copy" | "paste":
+            copy(value, paste=what == "paste")
+        case "delete":
+            delete(value)
+        case "wipe":
+            wipe()
+            print("Portapapeles vacío")
+        case "pause":
+            on = pause({"on": True, "off": False}.get(value))
+            print("Modo privado activado" if on else "Modo privado desactivado")
+        case "persist":
+            persist(value or "session")
+    return 0
+
+
+def main(args: list[str]) -> int:
+    """Entrada directa, sin pasar por el resto de `plisse`: esto se ejecuta con cada cosa que copias."""
+    if len(args) not in (1, 2) or args[0] not in VERBS:
+        from .cli import main as full
+
+        return full(["clip", *args])
+    try:
+        return run(*args)
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+        print(f"plisse: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

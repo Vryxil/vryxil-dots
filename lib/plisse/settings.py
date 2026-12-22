@@ -110,8 +110,11 @@ def save(data: dict[str, Any]) -> None:
 
 
 def get(key: str) -> Any:
+    """Un ajuste («appearance.mode») o una sección entera («appearance»)."""
     section, _, name = key.partition(".")
-    return load()[section][name]
+    if section not in DEFAULTS or name and name not in DEFAULTS[section]:
+        raise KeyError(f"no existe el ajuste «{key}»")
+    return load()[section][name] if name else load()[section]
 
 
 def put(key: str, value: Any) -> dict[str, Any]:

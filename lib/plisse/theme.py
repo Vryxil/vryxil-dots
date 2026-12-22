@@ -7,7 +7,7 @@ import json
 from contextlib import contextmanager
 from typing import Any
 
-from . import library, paths, settings
+from . import VERSION, library, paths, settings
 from .color import palette, presets
 from .color.extract import Seed
 from .targets import TARGETS
@@ -41,7 +41,13 @@ def resolve(cfg: dict[str, Any]) -> tuple[Seed, str]:
 
 
 def house_palettes() -> list[dict[str, Any]]:
-    """Las paletas fijas tal como quedarían, para mostrarlas en Ajustes."""
+    """Las paletas fijas tal como quedarían, para mostrarlas en Ajustes. Solo cambian con la versión."""
+    try:
+        last = json.loads(palette_file().read_text(encoding="utf-8"))
+        if last["version"] == VERSION:
+            return last["presets"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     keys = ("ground", "paper", "ink", "accent", "bloom", "second")
     out = []
     for key, seed in presets.PRESETS.items():
@@ -59,7 +65,7 @@ def describe(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     both = {m: palette.build(seed, m, accent) for m in palette.MODES}
     return {"mode": mode, "source": cfg["appearance"]["source"], "swatches": seed.swatches(),
             "colors": both[mode], "dark": both["dark"], "light": both["light"],
-            "presets": house_palettes()}
+            "presets": house_palettes(), "version": VERSION}
 
 
 def apply() -> dict[str, Any]:

@@ -6,13 +6,11 @@ una sola familia: se elige una vez y la variante acompaña al modo claro u oscur
 
 from __future__ import annotations
 
-import hashlib
 import os
 import re
-from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from . import paths
 
@@ -25,8 +23,7 @@ SAMPLES = (("folder",), ("system-file-manager", "file-manager"), ("utilities-ter
            ("internet-web-browser", "web-browser", "firefox"), ("text-x-generic", "text-plain", "x-office-document"))
 
 
-@dataclass(frozen=True)
-class Theme:
+class Theme(NamedTuple):
     id: str
     name: str
     bases: tuple[Path, ...]             # un tema puede repartirse entre varias carpetas
@@ -35,11 +32,11 @@ class Theme:
     tinted: bool                        # sus SVG toman los colores del esquema de KDE
 
 
-@dataclass
 class Family:
-    id: str
-    name: str
-    members: dict[str, Theme] = field(default_factory=dict)     # «», «dark» y «light»
+    def __init__(self, ident: str, name: str) -> None:
+        self.id = ident
+        self.name = name
+        self.members: dict[str, Theme] = {}     # «», «dark» y «light»
 
     def pick(self, mode: str) -> Theme:
         return self.members.get(mode) or self.members.get("") or next(iter(self.members.values()))
@@ -187,7 +184,9 @@ def _tint(path: str, colors: dict[str, str]) -> str:
         ("Text", "ink"), ("Background", "ground"), ("Highlight", "bloom"), ("HighlightedText", "onBloom"), ("Accent", "bloom"),
         ("ButtonFocus", "accent"), ("ActiveText", "accent"), ("PositiveText", "good"), ("NeutralText", "warn"), ("NegativeText", "bad")))
     text = re.sub(r'(<style[^>]*id="current-color-scheme"[^>]*>).*?(</style>)', lambda m: m[1] + sheet + m[2], text, count=1, flags=re.S)
-    out = _tints() / (hashlib.sha1(f"{path}{sheet}".encode()).hexdigest()[:16] + ".svg")
+    from hashlib import sha1
+
+    out = _tints() / (sha1(f"{path}{sheet}".encode()).hexdigest()[:16] + ".svg")
     paths.write(out, text)
     return str(out)
 

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 from .oklch import LCH, hue_distance, lab_from_bytes, to_hex
 
@@ -13,17 +13,16 @@ GREY = 0.022        # por debajo de este croma un píxel se considera neutro
 ROSE = 18.0         # tono de la casa, para fondos sin color
 
 
-@dataclass
-class Seed:
+class Seed(NamedTuple):
     """Lo único que el resto del sistema necesita saber de un fondo."""
 
     light: float = 0.5              # luminosidad media, 0-1
     neutral_h: float = 60.0         # tono de los grises
     neutral_c: float = 0.008
-    accents: list[list[float]] = field(default_factory=list)   # [L, C, H, peso], de mejor a peor
+    accents: list[list[float]] = []    # [L, C, H, peso], de mejor a peor
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        return self._asdict()
 
     @classmethod
     def from_dict(cls, raw: dict) -> "Seed":

@@ -3,12 +3,8 @@
 from __future__ import annotations
 
 import os
-import pwd
 import re
-import tempfile
 from pathlib import Path
-
-from . import greeter_root
 
 APP = "plisse"
 
@@ -48,6 +44,8 @@ def runtime() -> Path:
     if base.startswith("/") and os.path.isdir(base):
         path = Path(base) / APP
     else:
+        import tempfile
+
         path = Path(tempfile.gettempdir()) / f"{APP}-{os.getuid()}"
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     if path.stat().st_uid != os.getuid():
@@ -58,6 +56,10 @@ def runtime() -> Path:
 def greeter() -> Path:
     """Donde la pantalla de entrada busca tu fondo y tu paleta: se abre antes que tu sesión y no puede
     leer tu carpeta personal. La crea el instalador. PLISSE_SYSROOT cambia la raíz para las pruebas."""
+    import pwd
+
+    from . import greeter_root
+
     return greeter_root.at(greeter_root.DATA) / pwd.getpwuid(os.getuid()).pw_name
 
 
@@ -99,6 +101,8 @@ def write(path: Path, text: str, mode: int = 0o644) -> bool:
             return False
     except (OSError, UnicodeDecodeError):
         pass
+    import tempfile
+
     # Si es un enlace simbólico (gestores de dotfiles), se respeta y se escribe en su destino.
     path = path.resolve() if path.is_symlink() else path
     path.parent.mkdir(parents=True, exist_ok=True)

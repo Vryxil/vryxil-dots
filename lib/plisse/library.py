@@ -6,12 +6,9 @@ trabaja con las imágenes nuevas o modificadas.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
-import random
 import re
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -88,11 +85,13 @@ class Passing(ValueError):
 
 def measure(path: Path, group: str) -> dict[str, Any]:
     """Abre la imagen, guarda su vista previa y calcula su semilla. Lanza ValueError si no sirve."""
+    from hashlib import sha1
+
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     stat = path.stat()
-    key = hashlib.sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}".encode()).hexdigest()[:20]
+    key = sha1(f"{path}|{stat.st_mtime_ns}|{stat.st_size}".encode()).hexdigest()[:20]
     folder = paths.cache() / "previews"
     folder.mkdir(parents=True, exist_ok=True)
     preview, full = folder / f"{key}.jpg", folder / f"{key}.full.jpg"
@@ -160,6 +159,8 @@ def scan(cfg: dict[str, Any] | None = None, force: bool = False) -> dict[str, An
             return None, {"path": paths.tilde(path), "reason": str(error), "mtime": stamp}
 
     if todo:
+        from concurrent.futures import ThreadPoolExecutor
+
         with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 2)) as pool:
             for good, no in pool.map(job, todo):
                 if good:
@@ -233,6 +234,8 @@ def step(where: str) -> Path:
     names = [i["path"] for i in items]
     here = current().get("path")
     if where == "random":
+        import random
+
         return Path(random.choice([n for n in names if n != here] or names))
     if here not in names:
         return Path(names[0])

@@ -9,7 +9,10 @@ Page {
     title: "Aplicaciones"
     lead: "Qué programa abre cada cosa. Vale en todo el escritorio, no solo en Plissé."
     property string unfolded: ""
-    Component.onCompleted: { Apps.watching = true; Apps.scan(); }
+    // La primera vez la lista llega con la página a medio abrir: las filas se ponen de dos en dos para no frenarla.
+    property int laid: 0
+    FrameAnimation { running: root.laid < Apps.roles.length; onTriggered: root.laid += 2 }
+    Component.onCompleted: { laid = Apps.roles.length; Apps.watching = true; Apps.scan(); }
     Component.onDestruction: Apps.watching = false
 
     T {
@@ -23,7 +26,7 @@ Page {
         Layout.topMargin: 4
         spacing: 8
         Repeater {
-            model: Apps.roles.length
+            model: Math.min(root.laid, Apps.roles.length)
             AppRole {
                 required property int index
                 info: Apps.roles[index]

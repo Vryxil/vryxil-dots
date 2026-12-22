@@ -69,6 +69,10 @@ En reposo no queda ningún temporizador que mida nada: Rendimiento lee `/proc` c
 
 Una animación continua obliga a redibujar la pantalla entera sesenta veces por segundo, por pequeña que sea. Por eso los farolillos no se animan a la frecuencia de la pantalla: con cada lectura avanzan en seis pasos y se paran, y las cifras de la interfaz y las del motor se piden a la vez para que compartan redibujado.
 
+Preparar una pantalla por primera vez (sombreadores, letras, texturas) cuesta más que un fotograma. Por eso `Overlay` la dibuja plegada durante tres fotogramas y solo entonces empieza a moverla: la penumbra responde a la tecla y el gesto sale entero, sin un tirón al principio. La galería carga sus hojas desde la elegida hacia fuera, y cada página de Ajustes se crea antes de que su hoja se abra.
+
+La orden `plisse` la usan los atajos, así que arranca con lo mínimo: carga solo los módulos del verbo pedido, y el portapapeles y las capturas entran directos a su módulo. El lote de paletas fijas se calcula una vez por versión y se guarda.
+
 El gesto de abrir un sobre sale de un solo valor, `lift`, de 0 a 1: posición, giro, solapa y carta son tramos suyos. Así se puede cambiar de sobre a medio abrir y todo vuelve por donde iba.
 
 ## Tecnologías

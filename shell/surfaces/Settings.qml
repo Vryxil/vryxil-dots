@@ -159,7 +159,7 @@ Overlay {
                                 strength: 0.6
                                 Loader {
                                     anchors.fill: parent
-                                    active: leaf.open > 0.001
+                                    active: leaf.on || leaf.open > 0.001     // la página se crea antes de que la hoja empiece a moverse
                                     focus: leaf.on
                                     sourceComponent: leaf.modelData.page
                                 }

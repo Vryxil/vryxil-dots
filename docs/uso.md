@@ -12,6 +12,8 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 
 **Ajustes › Pantalla** muestra tus monitores a escala; arrástralos para colocarlos. Solo ofrece los modos que declara cada monitor y las escalas que Hyprland acepta.
 
+![Pantallas](img/pantallas.jpg)
+
 *Probar cambios* los aplica durante **15 segundos**. Si no confirmas, todo vuelve a como estaba. Quien lo restaura es un proceso aparte: funciona aunque te quedes sin imagen o se cierre la interfaz. `Super` `⇧` `⌫` lo deshace al momento. Hasta que confirmas no se guarda nada.
 
 ## Conectividad
@@ -66,6 +68,8 @@ Cierra la sesión y vuelve a entrar. Para volver atrás, desactiva NetworkManage
 
 ## Portapapeles y privacidad
 
+![Portapapeles](img/portapapeles.jpg)
+
 `Super` `V` abre el historial. Escribe para buscar, `←` `→` filtran por tipo, `Intro` pega, `Supr` olvida un elemento.
 
 - Por defecto el historial vive en memoria y **desaparece al cerrar la sesión**. Puedes guardarlo en disco desde Ajustes.
@@ -81,6 +85,8 @@ Cierra la sesión y vuelve a entrar. Para volver atrás, desactiva NetworkManage
 | `ImprPant` | Toda la pantalla (con varios monitores, todos) |
 | `Super` `ImprPant` | La ventana activa |
 | `Super` `⇧` `S`, `Super` `C` o `⇧` `ImprPant` | Una zona: arrastra para dibujarla, o haz clic para tomar la ventana o el monitor que haya debajo. `Esc` cancela |
+
+![Captura de pantalla](img/captura.jpg)
 
 Se guardan en `~/Imágenes/Capturas` y se copian al portapapeles. Al terminar aparece en la esquina una copia en papel: un clic la abre, el icono de carpeta la muestra en tu gestor de archivos y el clic derecho la retira. Si algo falla, ahí mismo se dice qué ha pasado.
 
@@ -147,6 +153,8 @@ Se guardan los 40 últimos y se olvidan al cerrar la sesión.
 En las listas y en Ajustes la hoja va pegada a los dedos y sigue con inercia al soltarla. También se puede arrastrar la barra lateral, o pulsar en su carril para saltar. Con las animaciones en *Serenas* la inercia es más corta y con *Ninguna* desaparece.
 
 ## Reproductor
+
+![Reproductor](img/reproductor.jpg)
 
 `Super` `R`, o un clic en la música de la barra. Maneja lo que **ya esté sonando** en cualquier aplicación que se anuncie al sistema (MPRIS): Spotify, Firefox, Chromium, VLC, Elisa… mpv necesita el paquete `mpv-mpris`.
 
@@ -247,7 +255,7 @@ Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % de
 | `plisse perf` | Uso del equipo, en texto |
 | `plisse brightness up` · `down` | Brillo de la pantalla integrada |
 | `plisse library [--force]` | Actualiza la biblioteca |
-| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `performance` · `session` · `settings [sección]` | Abre una pantalla |
+| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `notifications` · `performance` · `session` · `settings [sección]` | Abre una pantalla |
 | `plisse media toggle` · `next` · `previous` · `stop` · `status` | Lo que esté sonando |
 | `plisse media sources` · `source NOMBRE` · `source auto` | Fuentes del reproductor |
 | `plisse clip wipe` · `pause on` · `pause off` | Portapapeles |

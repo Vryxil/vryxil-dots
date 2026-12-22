@@ -33,14 +33,32 @@ Scope {
         active: root.alive
         PanelWindow {
             id: win
+            // En los primeros fotogramas se preparan sombreadores, letras y texturas. El gesto espera a que
+            // pasen, con todo ya puesto pero plegado: así sale entero, sin un tirón nada más empezar.
+            // El temporizador es por si la pantalla no pide fotogramas (apagada, por ejemplo).
+            readonly property bool primed: warm.frames > 2
+            onPrimedChanged: if (root.open) run()
+            Connections {
+                id: warm
+                property int frames: Motion.none ? 3 : 0
+                target: win.primed ? null : scope.Window.window
+                function onFrameSwapped(): void { frames++; scope.Window.window?.update(); }
+            }
+            Timer { running: !win.primed; interval: 160; onTriggered: warm.frames = 3 }
+
             function run(): void {
                 anim.stop();
+                if (root.open && !primed) {
+                    root.progress = 0.0012;
+                    return;
+                }
                 anim.to = root.open ? 1 : 0;
                 anim.duration = Motion.d(root.open ? root.openMs : root.closeMs);
                 anim.easing.bezierCurve = root.linear ? [0, 0, 1, 1, 1, 1] : root.open ? Motion.unfold : Motion.fold;
                 anim.start();
             }
-            Component.onCompleted: { root.progress = 0; run(); }
+            property bool awake: false
+            Component.onCompleted: { awake = true; run(); }
 
             screen: Ui.screen
             color: "transparent"
@@ -61,7 +79,10 @@ Scope {
                 anchors.fill: parent
                 visible: root.veil
                 color: Theme.shadow
-                opacity: (Theme.dark ? 0.5 : 0.3) * Math.min(1, root.progress * 1.4)
+                // La penumbra no espera a nadie: es la respuesta inmediata a la tecla.
+                property real dusk: win.awake && root.open ? 1 : 0
+                Behavior on dusk { Move { ms: root.open ? 300 : root.closeMs; curve: root.open ? Motion.glide : Motion.fold } }
+                opacity: (Theme.dark ? 0.5 : 0.3) * dusk
             }
             MouseArea {
                 anchors.fill: parent
@@ -69,6 +90,7 @@ Scope {
                 onClicked: Ui.hide()
             }
             FocusScope {
+                id: scope
                 anchors.fill: parent
                 focus: true
                 Keys.onEscapePressed: Ui.hide()

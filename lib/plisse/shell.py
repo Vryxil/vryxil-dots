@@ -3,15 +3,11 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import time
 from pathlib import Path
 
-from . import link, paths
-
-SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "performance", "notifications", "session")
-SECTIONS = ("display", "network", "bluetooth", "sound", "wallpapers", "appearance", "apps", "clipboard", "keys", "about")
+from . import paths
 
 
 def root() -> Path:
@@ -22,9 +18,10 @@ def root() -> Path:
 
 
 def _qs(*args: str, **kwargs) -> subprocess.CompletedProcess:
-    if not shutil.which("quickshell"):
-        raise RuntimeError("Quickshell no está instalado")
-    return subprocess.run(["quickshell", *args], capture_output=True, text=True, timeout=10, check=False, **kwargs)
+    try:
+        return subprocess.run(["quickshell", *args], capture_output=True, text=True, timeout=10, check=False, **kwargs)
+    except FileNotFoundError:
+        raise RuntimeError("Quickshell no está instalado") from None
 
 
 def running() -> bool:
@@ -45,6 +42,8 @@ def call(target: str, function: str, *args: str) -> str:
 def start() -> None:
     if not (root() / "shell.qml").exists():
         raise RuntimeError(f"Falta la interfaz en {paths.tilde(root())}")
+    from . import link
+
     link.wake_bluetooth()
     # -n: si ya hay una instancia de esta configuración, sale sin duplicarla.
     done = _qs("-p", str(root()), "-n", "-d")

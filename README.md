@@ -10,11 +10,28 @@ Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles
 
 | | |
 |---|---|
-| ![Oscuro](docs/img/escritorio-oscuro.jpg) | ![Claro](docs/img/escritorio-claro.jpg) |
-| ![Portapapeles](docs/img/portapapeles.jpg) | ![Ajustes](docs/img/ajustes.jpg) |
-| ![Reproductor](docs/img/reproductor.jpg) | ![Pantalla de entrada](docs/img/entrada.jpg) |
+| ![Kitty y Dolphin en oscuro](docs/img/escritorio-oscuro.jpg) | ![Kitty y Dolphin en claro](docs/img/escritorio-claro.jpg) |
+| **Oscuro.** Kitty y Dolphin toman los colores del fondo | **Claro.** Su propia paleta, no una inversión |
 | ![Notificaciones](docs/img/notificaciones.jpg) | ![Rendimiento](docs/img/rendimiento.jpg) |
-| ![Tocador](docs/img/tocador.jpg) | ![Sonido](docs/img/sonido.jpg) |
+| **Notificaciones.** Un sobre por aplicación, con su carta dentro | **Rendimiento.** Cuanto más trabaja, más se despliega el farolillo |
+| ![Reproductor](docs/img/reproductor.jpg) | ![Portapapeles](docs/img/portapapeles.jpg) |
+| **Reproductor.** El borde plisado mide la canción | **Portapapeles.** Texto, imágenes, enlaces y colores |
+| ![Lanzador](docs/img/lanzador.jpg) | ![Tocador](docs/img/tocador.jpg) |
+| **Aplicaciones.** Escribe y abre | **Tocador.** Calendario, interruptores, sonido y micrófono |
+| ![Sesión](docs/img/sesion.jpg) | ![Captura de pantalla](docs/img/captura.jpg) |
+| **Sesión.** Cinco puertas; se abre la elegida | **Capturas.** Una copia en papel, lista para abrir |
+| ![Pantalla de entrada](docs/img/entrada.jpg) | ![Bloqueo](docs/img/bloqueo.jpg) |
+| **Entrada (SDDM).** Con tu fondo y tu paleta | **Bloqueo.** La misma puerta, cerrada |
+
+### Ajustes
+
+Nueve secciones en un acordeón: pantalla, conectividad, sonido, fondos, apariencia, aplicaciones, portapapeles, atajos y acerca de.
+
+| | |
+|---|---|
+| ![Apariencia](docs/img/ajustes.jpg) | ![Pantalla](docs/img/pantallas.jpg) |
+| ![Conectividad](docs/img/conectividad.jpg) | ![Sonido](docs/img/sonido.jpg) |
+| ![Aplicaciones predeterminadas](docs/img/aplicaciones.jpg) | ![Acerca de](docs/img/acerca.jpg) |
 
 ## Instalar
 

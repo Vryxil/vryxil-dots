@@ -1,7 +1,9 @@
 #!/bin/sh
 # Lanzador de Plissé. Busca la biblioteca junto al propio script (repositorio)
 # o en XDG_DATA_HOME (instalación).
-here=$(dirname "$(readlink -f "$0")")
+PLISSE_BIN=$(readlink -f "$0")
+export PLISSE_BIN
+here=${PLISSE_BIN%/*}
 if [ -d "$here/../lib/plisse" ]; then
     lib="$here/../lib"
 else
@@ -12,10 +14,9 @@ if [ "${1:-}" = brightness ]; then
     exec sh "$lib/plisse/brightness.sh" "$@"
 fi
 export PYTHONPATH="$lib${PYTHONPATH:+:$PYTHONPATH}"
-PLISSE_BIN=$(readlink -f "$0")
-export PLISSE_BIN
-if [ "${1:-}" = capture ]; then
-    shift
-    exec python3 -m plisse.capture "$@"
-fi
+# Lo que se usa a cada momento entra por su propia puerta: así no carga el resto.
+case "${1:-}" in
+    capture) shift; exec python3 -m plisse.capture "$@" ;;
+    clip)    shift; exec python3 -m plisse.clipboard "$@" ;;
+esac
 exec python3 -m plisse "$@"

@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, clipboard, display, icons, library, link, perf, settings, sound
+from plisse import apps, capture, cli, clipboard, display, icons, library, link, perf, settings, sound, theme
 from plisse.color import extract, palette, presets
 from plisse.targets import gtk, ini, kde
 
@@ -98,6 +98,39 @@ def screen(name="DP-1", **over):
     modes = [{"width": 2560, "height": 1440, "hz": 144.0}, {"width": 1920, "height": 1080, "hz": 60.0}]
     return {"output": name, "enabled": True, "width": 2560, "height": 1440, "hz": 144.0, "x": 0, "y": 0, "scale": 1.0, "transform": 0,
             "vrr": 0, "bitdepth": 8, "mirror": "", "modes": modes, **over}
+
+
+class Startup(Home):
+    """El arranque ligero no puede cambiar lo que hace la orden."""
+
+    def test_every_command_is_known_to_the_short_path(self) -> None:
+        full = next(a for a in cli.parser("")._actions if a.dest == "cmd").choices
+        self.assertEqual(set(full), set(cli.COMMANDS))
+        for name in cli.COMMANDS:
+            alone = next(a for a in cli.parser(name)._actions if a.dest == "cmd").choices
+            self.assertEqual(alone[name].format_help(), full[name].format_help(), name)
+
+    def test_clipboard_direct_entry_matches_the_long_one(self) -> None:
+        for call in (lambda *a: clipboard.main(list(a)), lambda *a: cli.main(["clip", *a])):
+            with mock.patch.object(clipboard, "run", return_value=0) as run:
+                self.assertEqual(call("copy", "7"), 0)
+                run.assert_called_once_with("copy", "7")
+
+    def test_fixed_palettes_are_built_once_per_version(self) -> None:
+        first = theme.describe(settings.load())
+        theme.palette_file().parent.mkdir(parents=True, exist_ok=True)
+        theme.palette_file().write_text(json.dumps(first))
+        with mock.patch.object(theme.palette, "build", side_effect=AssertionError("no debía recalcular")):
+            self.assertEqual(theme.house_palettes(), first["presets"])
+        theme.palette_file().write_text(json.dumps({**first, "version": "0.0.1", "presets": []}))
+        self.assertEqual(theme.house_palettes(), first["presets"])
+
+    def test_reading_settings(self) -> None:
+        self.assertEqual(settings.get("appearance.motion"), "full")
+        self.assertEqual(settings.get("appearance")["motion"], "full")
+        for wrong in ("nada", "nada.nada", "appearance.nada"):
+            with self.assertRaisesRegex(KeyError, "no existe el ajuste"):
+                settings.get(wrong)
 
 
 class Display(Home):

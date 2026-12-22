@@ -1,4 +1,8 @@
 """Plissé: un escritorio de papel y tela plisada para Arch Linux + Hyprland."""
 
 NAME = "Plissé"
-VERSION = "1.8.0"
+VERSION = "1.9.0"
+
+# Lo que sabe abrir `plisse open`: las pantallas y, dentro de Ajustes, sus secciones.
+SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "performance", "notifications", "session")
+SECTIONS = ("display", "network", "bluetooth", "sound", "wallpapers", "appearance", "apps", "clipboard", "keys", "about")
