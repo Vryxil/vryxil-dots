@@ -1,0 +1,83 @@
+-- Atajos. Las pantallas de Plissé se abren por atajo global (sin lanzar procesos),
+-- así que responden al instante.
+
+local mod = "SUPER"
+
+local function bind(keys, action, description, flags)
+    flags = flags or {}
+    flags.description = description
+    hl.bind(keys, action, flags)
+end
+
+local function open(name) return hl.dsp.global("plisse:" .. name) end
+local function run(args) return hl.dsp.exec_cmd(plisse.bin .. " " .. args) end
+-- Se evalúa al pulsar, para respetar lo que diga user.lua.
+local function app(key) return function() hl.dispatch(hl.dsp.exec_cmd(plisse[key])) end end
+
+-- Plissé
+bind(mod .. " + W",             open("gallery"),    "Galería de fondos")
+bind(mod .. " + V",             open("clipboard"),  "Portapapeles")
+bind(mod .. " + space",         open("launcher"),   "Aplicaciones")
+bind(mod .. " + comma",         open("settings"),   "Ajustes")
+bind(mod .. " + A",             open("control"),    "Tocador: calendario, sonido y avisos")
+bind(mod .. " + Escape",        open("session"),    "Salir, suspender o apagar")
+bind(mod .. " + L",             run("lock"),        "Bloquear")
+bind(mod .. " + SHIFT + W",     run("wallpaper random"), "Fondo al azar")
+bind(mod .. " + SHIFT + T",     run("theme toggle"),     "Cambiar entre claro y oscuro")
+bind(mod .. " + SHIFT + BackSpace", run("display revert"), "Deshacer una prueba de pantalla", { locked = true })
+bind(mod .. " + SHIFT + R",     hl.dsp.exec_cmd("hyprctl reload; " .. plisse.bin .. " shell restart"), "Recargar el escritorio")
+
+-- Aplicaciones
+bind(mod .. " + Return",        app("terminal"),    "Terminal")
+bind(mod .. " + E",             app("files"),       "Archivos")
+
+-- Ventanas
+bind(mod .. " + Q",             hl.dsp.window.close(),                              "Cerrar ventana")
+bind(mod .. " + F",             hl.dsp.window.fullscreen({ mode = "fullscreen" }),  "Pantalla completa")
+bind(mod .. " + M",             hl.dsp.window.fullscreen({ mode = "maximized" }),   "Maximizar")
+bind(mod .. " + T",             hl.dsp.window.float({ action = "toggle" }),         "Flotar o encajar")
+bind(mod .. " + P",             hl.dsp.window.pin(),                                "Fijar en todos los escritorios")
+bind(mod .. " + J",             hl.dsp.layout("togglesplit"),                       "Cambiar el sentido de la división")
+bind(mod .. " + G",             hl.dsp.group.toggle(),                              "Agrupar ventanas")
+bind(mod .. " + Tab",           hl.dsp.group.next(),                                "Siguiente del grupo")
+
+local arrows = { left = "a la izquierda", right = "a la derecha", up = "arriba", down = "abajo" }
+local grow = { left = { -48, 0 }, right = { 48, 0 }, up = { 0, -48 }, down = { 0, 48 } }
+for key, where in pairs(arrows) do
+    bind(mod .. " + " .. key,             hl.dsp.focus({ direction = key }),       "Foco " .. where)
+    bind(mod .. " + SHIFT + " .. key,     hl.dsp.window.move({ direction = key }), "Mover " .. where)
+    bind(mod .. " + CTRL + " .. key,      hl.dsp.window.resize({ x = grow[key][1], y = grow[key][2], relative = true }),
+         "Redimensionar " .. where, { repeating = true })
+end
+bind(mod .. " + mouse:272", hl.dsp.window.drag(),   "Arrastrar ventana",     { mouse = true })
+bind(mod .. " + mouse:273", hl.dsp.window.resize(), "Redimensionar ventana", { mouse = true })
+
+-- Escritorios
+for i = 1, 10 do
+    local key = i % 10
+    bind(mod .. " + " .. key,         hl.dsp.focus({ workspace = i }),       "Escritorio " .. i)
+    bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), "Enviar al escritorio " .. i)
+end
+bind(mod .. " + mouse_down",   hl.dsp.focus({ workspace = "e+1" }), "Escritorio siguiente")
+bind(mod .. " + mouse_up",     hl.dsp.focus({ workspace = "e-1" }), "Escritorio anterior")
+bind(mod .. " + S",            hl.dsp.workspace.toggle_special("cajon"),              "Cajón")
+bind(mod .. " + SHIFT + S",    hl.dsp.window.move({ workspace = "special:cajon" }),   "Guardar en el cajón")
+
+-- Capturas: al portapapeles y a la carpeta de imágenes
+local shot = [[f="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Capturas/$(date +%Y-%m-%d_%H-%M-%S).png"; mkdir -p "$(dirname "$f")"; ]]
+bind("Print",         hl.dsp.exec_cmd(shot .. [[grim "$f" && wl-copy -t image/png < "$f"]]),                       "Capturar todo")
+bind("SHIFT + Print", hl.dsp.exec_cmd(shot .. [[g="$(slurp)" && grim -g "$g" "$f" && wl-copy -t image/png < "$f"]]), "Capturar una zona")
+
+-- Teclas multimedia (la interfaz muestra el indicador al detectar el cambio)
+local held, locked = { locked = true, repeating = true }, { locked = true }
+local function media(key, command, description, flags) bind(key, hl.dsp.exec_cmd(command), description, { locked = true, repeating = flags.repeating }) end
+media("XF86AudioRaiseVolume",  "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 4%+",   "Subir volumen",     held)
+media("XF86AudioLowerVolume",  "wpctl set-volume @DEFAULT_AUDIO_SINK@ 4%-",        "Bajar volumen",     held)
+media("XF86AudioMute",         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",       "Silenciar",         locked)
+media("XF86AudioMicMute",      "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
+media("XF86MonBrightnessUp",   "brightnessctl -e4 -n2 set 5%+",                    "Subir brillo",      held)
+media("XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%-",                    "Bajar brillo",      held)
+media("XF86AudioPlay",         "playerctl play-pause",                             "Reproducir o pausar", locked)
+media("XF86AudioPause",        "playerctl play-pause",                             "Reproducir o pausar", locked)
+media("XF86AudioNext",         "playerctl next",                                   "Pista siguiente",   locked)
+media("XF86AudioPrev",         "playerctl previous",                               "Pista anterior",    locked)
