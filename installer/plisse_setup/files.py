@@ -279,6 +279,9 @@ def undo_all(record: dict[str, Any], todo: Removal, generated: list[Path]) -> Pa
     for original, path in todo.restore:
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(original, path, follow_symlinks=False)
+    # Python deja aquí su caché al usar la orden; es solo código compilado de Plissé.
+    for cache in [*(paths.data() / "lib").rglob("__pycache__"), *(paths.data() / "installer").rglob("__pycache__")]:
+        shutil.rmtree(cache, ignore_errors=True)
     # Solo carpetas creadas por la instalación y que hayan quedado vacías.
     made = {*record["folders"], *(str(p.parent) for p in generated), str(paths.data_home() / "color-schemes")}
     for name in sorted(made, key=len, reverse=True):

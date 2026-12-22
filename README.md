@@ -17,19 +17,19 @@ Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles
 ## Instalar
 
 ```bash
-git clone https://github.com/Vryxil/vryxil-dots.git ~/plisse && ~/plisse/install.sh
-```
-
-El instalador enseña primero **todo** lo que va a hacer y espera tu respuesta. Para ver el plan sin tocar nada:
-
-```bash
-~/plisse/install.sh --dry-run
-```
-
-Si el repositorio es público, también vale sin clonar:
-
-```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh)
+```
+
+El instalador enseña primero **todo** lo que va a hacer y espera tu respuesta. Para ver el plan sin instalar nada:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh) --dry-run
+```
+
+Si prefieres leer el código antes:
+
+```bash
+git clone https://github.com/Vryxil/vryxil-dots.git ~/plisse && ~/plisse/install.sh
 ```
 
 Necesita Arch Linux (o derivada) y Hyprland 0.55 o posterior; si Hyprland no está, lo instala. Todos los paquetes salen de los repositorios oficiales. Si tienes `paru` o `yay`, los usa.

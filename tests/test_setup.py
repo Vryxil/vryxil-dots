@@ -112,6 +112,10 @@ class Installer(unittest.TestCase):
 
     def test_clean_home_ends_clean(self):
         self.install()
+        # Un uso normal de la orden: Python guarda su caché junto al motor.
+        env = {k: v for k, v in self.env.items() if not k.startswith("PYTHON")}
+        subprocess.run([self.home / ".local/bin/plisse", "library"], env=env, check=True, capture_output=True, timeout=60)
+        self.assertTrue(list((self.home / ".local/share/plisse/lib").rglob("__pycache__")))
         self.run_setup("uninstall", "--yes", "--purge")
         left = [str(p.relative_to(self.home)) for p in self.home.rglob("*")]
         left = [n for n in left if not n.startswith((".cache", "run", "Pictures"))]
