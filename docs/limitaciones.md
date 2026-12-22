@@ -1,3 +1,5 @@
+**Español** · [English](en/limitations.md)
+
 # Limitaciones
 
 Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
@@ -52,4 +54,4 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **SVG como fondo** no se admite: se omite y se indica.
 
-**Idioma.** La interfaz está solo en español. Dolphin usa el idioma del sistema.
+**Idioma.** La interfaz, el instalador y los mensajes de la orden están solo en español; la documentación está en español e inglés. Dolphin usa el idioma del sistema.

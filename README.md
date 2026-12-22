@@ -1,3 +1,5 @@
+**Español** · [English](README.en.md)
+
 # Plissé
 
 **Un escritorio de papel y tela plisada para Arch Linux y Hyprland.**

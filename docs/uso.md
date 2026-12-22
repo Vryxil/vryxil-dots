@@ -1,3 +1,5 @@
+**Español** · [English](en/usage.md)
+
 # Uso
 
 ## Galería de fondos

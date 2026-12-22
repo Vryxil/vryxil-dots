@@ -1,0 +1,48 @@
+[Español](../diseno.md) · **English**
+
+# Design
+
+## The idea
+
+A single material: matte paper and pleated fabric under grazing light. And a single rule: **what is active unfolds; everything else stays folded.** Almost everything follows from that. The gallery is an accordion book with one leaf open. The settings are book spines; the chosen one opens. In the clipboard, the selected item extends and the others are a crease. A switch is a door and a volume control, a row of folds. In the player, a fan surrounds the cover and takes color fold by fold: it is the time bar. On pause it gathers up. In Performance the material is the mark itself: nested arches that rise according to how hard the machine works. The login screen is a door in the middle of your wallpaper: it opens ajar while the password is checked and returns to its frame if it does not match.
+
+## The shape
+
+- **The arch.** The mark is nested arches. It reappears in the Performance niches, the switches, today's date in the calendar, the session doors, the player cover, the login and the lock screen.
+- **The petal.** Each leaf has three discreet corners and one, bottom right, very rounded. It grows when the element is chosen: selection shows in the shape, not only in the color.
+- **The fold.** Alternating bands of light and shadow. It is in Dolphin's folders, on the spines and in the transitions.
+
+Surfaces are opaque. Depth comes from shadow, edge and perspective, not from transparency or blur.
+
+## The type
+
+| | |
+|---|---|
+| **Newsreader** | Titles, numbers and names. Italic marks what is chosen. |
+| **Hanken Grotesk** | Interface and Dolphin |
+| **DM Mono** | Terminal |
+
+## The motion
+
+Four curves for everything (`shell/core/Motion.qml`):
+
+| Curve | When |
+|---|---|
+| `unfold` | Arriving: fast and well settled |
+| `fold` | Leaving: gathers momentum |
+| `glide` | Going from one place to another |
+| `swing` | Overshooting a little and coming back |
+
+The folds are real geometry: a vertex shader bends a mesh in perspective and another computes the light of each face from its angle (`shell/shaders`). Animations happen only in response to something. At rest the interface does not draw: 0% CPU measured over 15 seconds.
+
+## The color
+
+The palette is computed in OKLCH, where lightness is perceptual.
+
+1. The image is scaled down and its pixels grouped by hue, weighing area, chroma and light.
+2. That yields a seed: the hue of the neutrals and several accents.
+3. Light and dark are built **separately** from the seed, with their own lightness and chroma scales. It is not an inversion: in dark, depth rises with light; in light, with shadow.
+4. Strident tones are damped so that a loud wallpaper does not turn the desktop into neon.
+5. Every text and background pair has a guaranteed minimum contrast (4.5:1 for normal text). If it falls short, lightness is moved until it gets there. The tests verify this with hundreds of random seeds.
+
+A wallpaper without color gets the house neutrals, with a very muted rose.

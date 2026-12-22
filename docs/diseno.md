@@ -1,3 +1,5 @@
+**Español** · [English](en/design.md)
+
 # Diseño
 
 ## La idea
