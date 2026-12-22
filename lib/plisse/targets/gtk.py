@@ -23,6 +23,20 @@ def _gsettings(*args: str) -> str:
     return done.stdout.strip()
 
 
+def heard() -> str:
+    """Qué modo ven los navegadores. No miran gsettings: preguntan al portal, y en Hyprland solo
+    responde si está xdg-desktop-portal-gtk. Devuelve "dark", "light" o "" si nadie contesta."""
+    if not shutil.which("gdbus"):
+        return ""
+    try:
+        said = subprocess.run(["gdbus", "call", "--session", "--timeout", "5", "--dest", "org.freedesktop.portal.Desktop",
+                               "--object-path", "/org/freedesktop/portal/desktop", "--method", "org.freedesktop.portal.Settings.ReadOne",
+                               "org.freedesktop.appearance", "color-scheme"], capture_output=True, text=True, timeout=8, check=False).stdout
+    except subprocess.TimeoutExpired:
+        return ""
+    return "dark" if "uint32 1" in said else "light" if "uint32 2" in said else ""
+
+
 def _memory():
     return paths.state() / "gtk-before"
 

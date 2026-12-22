@@ -62,6 +62,20 @@ ColumnLayout {
         trailing: T { role: "label"; text: "Abrir"; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter }
     }
 
+    // ------------------------------------------------ cable
+    Heading { visible: root.ready && cables.count > 0; text: "Cable" }
+    Repeater {
+        id: cables
+        model: ScriptModel { values: Net.devices.filter(d => d.type === DeviceType.Wired) }
+        WiredRow {
+            required property var modelData
+            device: modelData
+            open: root.unfolded === modelData.name
+            onUnfold: root.unfold(modelData.name)
+            onSettled: root.page.reveal(this)
+        }
+    }
+
     // ------------------------------------------------ Wi-Fi
     Heading {
         visible: root.ready
@@ -141,20 +155,6 @@ ColumnLayout {
         }
     }
     HiddenJob { id: hiddenJob; onDone: { ssid.text = ""; secret.text = ""; root.unfold(" otra"); } }
-
-    // ------------------------------------------------ cable
-    Heading { visible: root.ready && cables.count > 0; text: "Cable" }
-    Repeater {
-        id: cables
-        model: ScriptModel { values: Net.devices.filter(d => d.type === DeviceType.Wired) }
-        WiredRow {
-            required property var modelData
-            device: modelData
-            open: root.unfolded === modelData.name
-            onUnfold: root.unfold(modelData.name)
-            onSettled: root.page.reveal(this)
-        }
-    }
 
     // ------------------------------------------------ VPN
     Heading { visible: Link.vpn.length > 0; text: "VPN" }

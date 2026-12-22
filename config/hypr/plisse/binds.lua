@@ -21,6 +21,7 @@ bind(mod .. " + space",         open("launcher"),   "Aplicaciones")
 bind(mod .. " + comma",         open("settings"),   "Ajustes")
 bind(mod .. " + A",             open("control"),    "Tocador: calendario, sonido y avisos")
 bind(mod .. " + R",             open("player"),     "Reproductor")
+bind(mod .. " + P",             open("performance"), "Rendimiento del equipo")
 bind(mod .. " + Escape",        open("session"),    "Salir, suspender o apagar")
 bind(mod .. " + L",             run("lock"),        "Bloquear")
 bind(mod .. " + SHIFT + W",     run("wallpaper random"), "Fondo al azar")
@@ -37,7 +38,7 @@ bind(mod .. " + Q",             hl.dsp.window.close(),                          
 bind(mod .. " + F",             hl.dsp.window.fullscreen({ mode = "fullscreen" }),  "Pantalla completa")
 bind(mod .. " + M",             hl.dsp.window.fullscreen({ mode = "maximized" }),   "Maximizar")
 bind(mod .. " + T",             hl.dsp.window.float({ action = "toggle" }),         "Flotar o encajar")
-bind(mod .. " + P",             hl.dsp.window.pin(),                                "Fijar en todos los escritorios")
+bind(mod .. " + SHIFT + P",     hl.dsp.window.pin(),                                "Fijar en todos los escritorios")
 bind(mod .. " + J",             hl.dsp.layout("togglesplit"),                       "Cambiar el sentido de la división")
 bind(mod .. " + G",             hl.dsp.group.toggle(),                              "Agrupar ventanas")
 bind(mod .. " + Tab",           hl.dsp.group.next(),                                "Siguiente del grupo")
@@ -82,14 +83,22 @@ bind(mod .. " + SHIFT + S", capture("area"), "Capturar una zona")
 -- Teclas multimedia (la interfaz muestra el indicador al detectar el cambio)
 local held, locked = { locked = true, repeating = true }, { locked = true }
 local function media(key, command, description, flags) bind(key, hl.dsp.exec_cmd(command), description, { locked = true, repeating = flags.repeating }) end
-media("XF86AudioRaiseVolume",  "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 4%+",   "Subir volumen",     held)
-media("XF86AudioLowerVolume",  "wpctl set-volume @DEFAULT_AUDIO_SINK@ 4%-",        "Bajar volumen",     held)
-media("XF86AudioMute",         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",       "Silenciar",         locked)
+-- El sonido lo mueve la interfaz, que conserva el equilibrio entre izquierda y derecha: `wpctl` iguala los
+-- dos lados. Si la interfaz no está en marcha, se usa `wpctl`, para que las teclas nunca se queden mudas.
+local function sound(key, name, command, description, flags)
+    bind(key, function()
+        local up = #hl.get_layers({ namespace = "plisse-bar" }) > 0
+        hl.dispatch(up and open("audio-" .. name) or hl.dsp.exec_cmd("wpctl " .. command))
+    end, description, { locked = true, repeating = flags.repeating })
+end
+sound("XF86AudioRaiseVolume",  "up",   "set-volume -l 1 @DEFAULT_AUDIO_SINK@ 4%+", "Subir volumen", held)
+sound("XF86AudioLowerVolume",  "down", "set-volume @DEFAULT_AUDIO_SINK@ 4%-",      "Bajar volumen", held)
+sound("XF86AudioMute",         "mute", "set-mute @DEFAULT_AUDIO_SINK@ toggle",     "Silenciar",     locked)
 -- El micrófono, con las mismas teclas y Mayús.
-media("SHIFT + XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 4%+", "Subir micrófono", held)
-media("SHIFT + XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 4%-",      "Bajar micrófono", held)
-media("SHIFT + XF86AudioMute",        "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
-media("XF86AudioMicMute",      "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
+sound("SHIFT + XF86AudioRaiseVolume", "mic-up",   "set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 4%+", "Subir micrófono", held)
+sound("SHIFT + XF86AudioLowerVolume", "mic-down", "set-volume @DEFAULT_AUDIO_SOURCE@ 4%-",      "Bajar micrófono", held)
+sound("SHIFT + XF86AudioMute",        "mic-mute", "set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
+sound("XF86AudioMicMute",             "mic-mute", "set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
 media("XF86MonBrightnessUp",   plisse.bin .. " brightness up",                     "Subir brillo",      held)
 media("XF86MonBrightnessDown", plisse.bin .. " brightness down",                   "Bajar brillo",      held)
 -- Las de reproducción van a la interfaz: actúan sobre lo mismo que muestra el reproductor.

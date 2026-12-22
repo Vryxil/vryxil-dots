@@ -16,6 +16,7 @@ Overlay {
         readonly property var sections: [
             { id: "display", name: "Pantalla", icon: "display", page: display },
             { id: "network", name: "Conectividad", icon: "wifi", page: network },
+            { id: "sound", name: "Sonido", icon: "volume", page: sound },
             { id: "wallpapers", name: "Fondos", icon: "gallery", page: wallpapers },
             { id: "appearance", name: "Apariencia", icon: "palette", page: appearance },
             { id: "apps", name: "Aplicaciones", icon: "apps", page: programs },
@@ -27,6 +28,7 @@ Overlay {
         function go(d: int): void { Ui.section = sections[(active + d + sections.length) % sections.length].id; }
 
         Component { id: display; DisplayPage {} }
+        Component { id: sound; SoundPage {} }
         Component { id: wallpapers; WallpapersPage {} }
         Component { id: appearance; AppearancePage {} }
         Component { id: network; NetworkPage {} }
@@ -64,7 +66,7 @@ Overlay {
         Pleat {
             id: book
             anchors.centerIn: parent
-            width: Math.min(1272, root.width - 60)
+            width: Math.min(1328, root.width - 60)
             height: Math.min(740, root.height - 110)
             progress: overlay.progress
             vertical: false

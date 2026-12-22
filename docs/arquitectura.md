@@ -9,13 +9,14 @@ lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
   targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK, SDDM
   library · display · clipboard · theme · icons · apps · settings · doctor · cli
   link · pairing              radios, redes ocultas, VPN y códigos de Bluetooth; las listas las da Quickshell
+  sound · perf                tarjetas, conectores y pruebas de sonido; sensores, gráfica y aplicaciones que más gastan
   brightness.sh               brillo con un mínimo visible; es un guion para que la tecla responda al instante
   greeter_root                lo único que se ejecuta como administrador (SDDM)
 shell/                      interfaz en QML para Quickshell
   core/                       estado: tema, ajustes, movimiento, audio, música, avisos…
   design/                     sistema de diseño: Sheet, Pleat, Button, Toggle…
   surfaces/                   pantallas: Gallery, Settings, Clipboard, Player, Bar…
-  shaders/                    pliegue, hoja, escenario (GLSL y .qsb compilado)
+  shaders/                    pliegue, hoja, escenario, sierra (GLSL y .qsb compilado)
 config/                     hypr/, kitty/, dolphin/, sddm/
 share/                      fondos, tipografías e iconos propios
 tools/                      generadores de iconos y fondos
@@ -62,7 +63,11 @@ El tema no tiene una segunda copia del diseño: el instalador lo monta con las p
 
 ## Procesos
 
-En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Hyprland los lanza una vez por sesión, no en cada recarga.
+En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Lo mismo hacen `plisse sound watch` y `plisse perf watch`, que miden solo mientras se mira **Sonido** o **Rendimiento**. Hyprland lanza los fijos una vez por sesión, no en cada recarga.
+
+Para que Rendimiento tenga historia al abrirlo, la interfaz lee cuatro archivos de `/proc` cada dos segundos. Todo Plissé en reposo, con eso incluido, gasta alrededor del 0,1 % de un núcleo.
+
+En esa pantalla todas las piezas pasan por una sola función, `plane()`, que coloca un plano en el espacio y devuelve su matriz: página, fondo, sierras, sombras y rótulos comparten cámara, y por eso el ratón también acierta sobre el papel inclinado.
 
 ## Tecnologías
 

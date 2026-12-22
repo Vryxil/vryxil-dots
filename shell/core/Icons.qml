@@ -35,6 +35,15 @@ Singleton {
         const p = Quickshell.iconPath(name, true);
         return p.startsWith("image://icon/") && !p.includes("?") ? `${p}?fallback=plisse-${stamp}` : p;
     }
+    // El icono de una aplicación, por cualquiera de los nombres con que se presenta.
+    function app(names: var): string {
+        for (const n of names.filter(n => n)) {
+            const found = (DesktopEntries.byId(n) ?? DesktopEntries.heuristicLookup(n))?.icon || n;
+            const p = path(found) || path(found.toLowerCase());
+            if (p) return p;
+        }
+        return "";
+    }
     readonly property string face: [chosen, Config.appearance.pleatedFolders ?? false, Theme.mode].join()
     onFaceChanged: stale = true
     property bool stale: false

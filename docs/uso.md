@@ -25,7 +25,7 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 - Pulsa una red para conectarte. Si pide contraseña, la fila se despliega para escribirla; si no es correcta, lo dice y puedes corregirla ahí mismo.
 - La red en uso enseña dirección, puerta de enlace, DNS, banda y velocidad. Desde ella puedes desconectarte, olvidarla o decidir si se conecta sola.
 - **Otra red** es para las que ocultan su nombre. Las guardadas que no están cerca se pueden olvidar en su propia fila.
-- El cable y las VPN que tengas en NetworkManager aparecen debajo.
+- El cable aparece arriba, y las VPN que tengas en NetworkManager, debajo. En el tocador, el cable tiene su propio arco: púlsalo para desconectarlo o volver a conectarlo.
 
 **Bluetooth**
 
@@ -96,6 +96,27 @@ El Tocador (`Super` `A`) tiene un control plisado para el sonido y otro para el 
 - Mover el nivel de un micrófono silenciado no lo activa: eso solo lo hacen su botón y sus teclas de silencio.
 - El control y el icono aparecen solo si hay un micrófono conectado.
 
+![Sonido](img/sonido.jpg)
+
+**Ajustes › Sonido** guarda lo demás:
+
+- **Salida**: por dónde suena, el nivel y el equilibrio entre izquierda y derecha. Pulsa la **I** o la **D** para oír solo ese altavoz. El equilibrio se conserva al subir o bajar el volumen.
+- **Micrófono**: con qué te oyen, un medidor en vivo y **Grabar y oírme**, que graba cuatro segundos, te los devuelve y borra la grabación.
+- **Aplicaciones**: el volumen de cada una, y a qué salida va. *Automática* sigue a la salida en uso.
+- Despliega un dispositivo para cambiar su conector (altavoces, auriculares, línea) o el modo de la tarjeta (HDMI, analógico, manos libres…), si los tiene.
+
+## Rendimiento
+
+`Super` `P`, o el botón de las cumbres en el tocador. Es un libro desplegable: cada recurso es una sierra de papel con los dos últimos minutos recortados en la cresta, y la elegida pasa delante.
+
+![Rendimiento](img/rendimiento.jpg)
+
+- `←` `→` cambian de sierra; `1` a `5` van directas; `Esc` cierra. También puedes pulsar una sierra, su nombre o su ficha.
+- Con el cursor sobre la sierra elegida, la cifra grande dice cuánto marcaba en ese momento.
+- El sol es la temperatura: sube con ella y se vuelve ámbar cuando aprieta. Muestra la del procesador, o la de la gráfica si es la elegida.
+- La ficha enseña el uso de cada hilo y las aplicaciones que más trabajan o más memoria ocupan, sumando todos sus procesos; la memoria de vídeo; el espacio de cada disco, y lo que baja y sube.
+- Disco y red usan una escala que comprime lo grande: si no, un vídeo no se vería al lado de una copia de archivos.
+
 ## Touchpad
 
 En las listas y en Ajustes la hoja va pegada a los dedos y sigue con inercia al soltarla. También se puede arrastrar la barra lateral, o pulsar en su carril para saltar. Con las animaciones en *Serenas* la inercia es más corta y con *Ninguna* desaparece.
@@ -111,7 +132,10 @@ En las listas y en Ajustes la hoja va pegada a los dedos y sigue con inercia al 
 | `⇧` `←` `→` | Canción anterior o siguiente |
 | `↑` `↓` · `M` | Volumen · silencio |
 | `S` · `R` | Aleatorio · repetir |
-| `Re Pág` `Av Pág` | Otra aplicación, si suenan varias |
+| `Re Pág` `Av Pág` | Otra fuente |
+| `1` … `9` · `0` | Una fuente concreta · automática |
+
+**Elegir la fuente.** Cuando hay varias aplicaciones con música, aparecen plegadas bajo la portada con su icono. Pulsa una y el reproductor, la barra y las teclas multimedia trabajan solo con ella, aunque otra empiece a sonar después. *Lo que suene* vuelve a seguir a la última. Debajo se lee por qué salida suena; púlsalo para cambiarla.
 
 El borde plisado mide la canción: pulsa o arrastra sobre él para moverte. Las teclas multimedia funcionan siempre, también con el reproductor cerrado. En la barra, el clic central pausa y la rueda cambia el volumen; se oculta en **Ajustes › Apariencia**.
 
@@ -133,7 +157,7 @@ sddm-greeter-qt6 --test-mode --theme /usr/share/sddm/themes/plisse
 ## Color
 
 - **Del fondo**: la paleta sale de los colores de la imagen. **Paleta fija**: una de las seis de la casa.
-- **Oscuro**, **Claro** o **Según el fondo** (claro si la imagen es luminosa).
+- **Oscuro**, **Claro** o **Según el fondo** (claro si la imagen es luminosa). Firefox y los demás navegadores lo siguen al momento si su tema está en *Automático*, que es lo normal.
 - **Acento**: automático, uno de los colores del fondo o el tuyo en hexadecimal. Si no contrasta, se ajusta su luminosidad.
 
 ## Iconos
@@ -193,10 +217,14 @@ Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % de
 | `plisse link hidden NOMBRE` | Conecta con una red oculta; pide la contraseña |
 | `plisse open settings bluetooth` | Abre directamente esa pestaña |
 | `plisse link status` | Estado de red y radios |
+| `plisse sound status` · `mode` · `port` · `move` | Tarjetas, conectores y salida de cada aplicación |
+| `plisse sound test left` · `right` · `both` | Prueba los altavoces |
+| `plisse perf` | Uso del equipo, en texto |
 | `plisse brightness up` · `down` | Brillo de la pantalla integrada |
 | `plisse library [--force]` | Actualiza la biblioteca |
-| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `session` · `settings [sección]` | Abre una pantalla |
+| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `performance` · `session` · `settings [sección]` | Abre una pantalla |
 | `plisse media toggle` · `next` · `previous` · `stop` · `status` | Lo que esté sonando |
+| `plisse media sources` · `source NOMBRE` · `source auto` | Fuentes del reproductor |
 | `plisse clip wipe` · `pause on` · `pause off` | Portapapeles |
 | `plisse display confirm` · `revert` | Prueba de pantalla en curso |
 | `plisse config [clave] [valor]` | Lee o cambia un ajuste |

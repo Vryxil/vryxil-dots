@@ -17,9 +17,9 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, clipboard, display, icons, library, link, settings
+from plisse import apps, capture, clipboard, display, icons, library, link, perf, settings, sound
 from plisse.color import extract, palette, presets
-from plisse.targets import ini, kde
+from plisse.targets import gtk, ini, kde
 
 
 class Home(unittest.TestCase):
@@ -539,6 +539,154 @@ class Link(Home):
             link.forget("b")
         link.forget("a")
         self.assertEqual([c for c in self.calls if "delete" in c], ["nmcli connection delete a"], "solo se olvidan redes Wi-Fi")
+
+
+class Sound(Home):
+    """Sonido, con un volcado de PipeWire inventado: una tarjeta con dos modos, dos salidas y una aplicación."""
+
+    def setUp(self):
+        super().setUp()
+        thing = lambda id, kind, props, **params: {"id": id, "type": f"PipeWire:Interface:{kind}", "info": {"props": props, "params": params}}
+        self.dump = [
+            thing(40, "Device", {"media.class": "Audio/Device", "device.description": "Tarjeta interna", "device.api": "alsa"},
+                  Profile=[{"index": 1}],
+                  EnumProfile=[{"index": 0, "name": "off", "description": "Off"}, {"index": 1, "name": "hifi", "description": "Altavoces"}, {"index": 2, "name": "hdmi", "description": "HDMI", "available": "no"}],
+                  Route=[{"index": 1, "direction": "Output", "device": 3}],
+                  EnumRoute=[{"index": 1, "direction": "Output", "devices": [3], "description": "Altavoces"}, {"index": 2, "direction": "Output", "devices": [3], "description": "Auriculares", "available": "no"},
+                             {"index": 4, "direction": "Input", "devices": [5], "description": "Micrófono"}]),
+            thing(50, "Node", {"media.class": "Audio/Sink", "node.name": "salida.interna", "object.serial": 500, "device.id": 40, "card.profile.device": 3}),
+            thing(51, "Node", {"media.class": "Audio/Sink", "node.name": "salida.usb", "object.serial": 510}),
+            thing(60, "Node", {"media.class": "Stream/Output/Audio", "node.name": "Firefox", "object.serial": 600}),
+            {"id": 31, "type": "PipeWire:Interface:Metadata", "props": {"metadata.name": "default"}, "metadata": [{"subject": 60, "key": "target.object", "type": "Spa:Id", "value": 510}]}]
+        self.calls = []
+        patch = mock.patch.object(sound, "_run", self.answer)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def answer(self, *args, timeout=8):
+        self.calls.append(" ".join(args))
+        return subprocess.CompletedProcess(args, 0, json.dumps(self.dump) if args[0] == "pw-dump" else "", "")
+
+    def test_status_lists_what_can_be_chosen(self):
+        now = sound.status()
+        self.assertEqual([(m["name"], m["off"]) for m in now["cards"][0]["modes"]], [("Off", True), ("Altavoces", False)])     # HDMI, sin cable, no
+        self.assertEqual(now["nodes"]["50"], {"card": 40, "port": 1, "ports": [{"index": 1, "name": "Altavoces", "plugged": True}, {"index": 2, "name": "Auriculares", "plugged": False}]})
+        self.assertEqual(now["nodes"]["60"], {"target": "salida.usb"})
+
+    def test_monitor_splits_updates_without_separator(self):
+        text = json.dumps([{"id": 1, "x": ["]"]}], indent=2) + "\n" + json.dumps([{"id": 2}], indent=2) + "\n"
+        self.assertEqual([[i["id"] for i in batch] for batch in sound.updates(io.StringIO(text))], [[1], [2]])
+
+    def test_only_offered_changes_reach_the_card(self):
+        sound.mode(40, 0)
+        sound.port(50, 2)
+        self.assertEqual([c for c in self.calls if c.startswith("wpctl")], ["wpctl set-profile 40 0", "wpctl set-route 50 2"])
+        for wrong in (lambda: sound.mode(40, 2), lambda: sound.mode(9, 0), lambda: sound.port(50, 4), lambda: sound.port(51, 1)):
+            self.assertRaises(ValueError, wrong)
+
+    def test_an_application_moves_and_comes_back(self):
+        sound.move(60, "salida.interna")
+        sound.move(60, "auto")
+        self.assertEqual([c for c in self.calls if c.startswith("pw-metadata")], ["pw-metadata 60 target.object 500 Spa:Id", "pw-metadata -d 60 target.object", "pw-metadata -d 60 target.node"])
+        self.assertRaises(ValueError, sound.move, 60, "no.existe")
+
+    def test_each_speaker_is_tested_alone(self):
+        left, right = sound.tone("left"), sound.tone("right")
+        channel = lambda raw, n: {raw[i + n * 2:i + n * 2 + 2] for i in range(0, len(raw), 4)}
+        self.assertEqual(channel(left, 1), {b"\0\0"})
+        self.assertEqual(channel(right, 0), {b"\0\0"})
+        self.assertGreater(len(channel(left, 0)), 1000)
+
+
+class Performance(Home):
+    """Rendimiento, con un /proc y un /sys inventados."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.home / "raiz"
+        os.environ["PLISSE_SYSROOT"] = str(self.root)
+
+    def put(self, path, text):
+        file = self.root / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(f"{text}\n")
+
+    def test_processor_names_lose_the_noise(self):
+        for raw, clean in {"12th Gen Intel(R) Core(TM) i7-1260P CPU @ 2.10GHz": "Intel Core i7-1260P", "AMD Ryzen 7 5800X 8-Core Processor": "AMD Ryzen 7 5800X",
+                           "AMD Ryzen 7 7840U w/ Radeon 780M Graphics": "AMD Ryzen 7 7840U"}.items():
+            self.assertEqual(perf.tidy(raw), clean)
+
+    def test_cores_and_threads_are_told_apart(self):
+        self.put("proc/cpuinfo", "\n\n".join(f"processor\t: {n}\nmodel name\t: Prueba\nphysical id\t: 0\ncore id\t\t: {n // 2}" for n in range(8)))
+        facts = perf.cpu_facts()
+        self.assertEqual((facts["name"], facts["cores"], facts["threads"]), ("Prueba", 4, 8))
+
+    def test_temperature_prefers_the_processor_sensor(self):
+        self.assertIsNone(perf.temperature())
+        self.put("sys/class/thermal/thermal_zone0/type", "acpitz")
+        self.put("sys/class/thermal/thermal_zone0/temp", 41000)
+        self.assertEqual(perf.temperature(), 41)
+        self.put("sys/class/hwmon/hwmon0/name", "nvme")
+        self.put("sys/class/hwmon/hwmon0/temp1_input", 33000)
+        self.put("sys/class/hwmon/hwmon1/name", "coretemp")
+        for n, (label, value) in enumerate((("Core 0", 52000), ("Package id 0", 58000)), 1):
+            self.put(f"sys/class/hwmon/hwmon1/temp{n}_label", label)
+            self.put(f"sys/class/hwmon/hwmon1/temp{n}_input", value)
+        self.assertEqual(perf.temperature(), 58)
+
+    def test_a_sleeping_graphics_card_is_left_alone(self):
+        for card, status in (("card0", "suspended"), ("card1", "active")):
+            self.put(f"sys/class/drm/{card}/device/vendor", "0x1002")
+            self.put(f"sys/class/drm/{card}/device/power/runtime_status", status)
+            self.put(f"sys/class/drm/{card}/device/gpu_busy_percent", 37)
+        self.put("sys/class/drm/card1-HDMI-A-1/status", "connected")
+        self.assertEqual([(g["asleep"], g["use"]) for g in perf.Graphics().read()], [(False, 37), (True, None)])
+
+    def test_intel_use_comes_from_the_time_awake(self):
+        self.put("sys/class/drm/card0/device/vendor", "0x8086")
+        self.put("sys/class/drm/card0/gt/gt0/rc6_residency_ms", 1000)
+        cards = perf.Graphics()
+        with mock.patch.object(perf.time, "monotonic", side_effect=[10.0, 12.0]):
+            self.assertIsNone(cards.read()[0]["use"])           # con una sola lectura no se sabe
+            self.put("sys/class/drm/card0/gt/gt0/rc6_residency_ms", 2500)
+            self.assertEqual(cards.read()[0]["use"], 25)
+
+    def test_no_graphics_reading_is_not_zero(self):
+        self.put("sys/class/drm/card0/device/vendor", "0x1af4")
+        self.assertIsNone(perf.Graphics().read()[0]["use"])
+
+    def test_processes_of_one_application_add_up(self):
+        def process(pid, comm, exe, ticks, pages, parent=1):
+            self.put(f"proc/{pid}/stat", f"{pid} ({comm}) S {parent} " + "0 " * 9 + f"{ticks} 0 " + "0 " * 6 + f"{pid} 0 0")
+            self.put(f"proc/{pid}/statm", f"9000 {pages} 1000 0 0 0 0")
+            (self.root / f"proc/{pid}/exe").is_symlink() or (self.root / f"proc/{pid}/exe").symlink_to(exe)
+        self.put("proc/stat", "cpu 1000 0 0 0 0 0 0 0 0 0")
+        process(10, "firefox", "/usr/lib/firefox/firefox", 100, 3000)
+        process(11, "Web Content) x", "/usr/lib/firefox/firefox", 50, 2000)
+        process(12, "kitty", "/usr/bin/kitty", 5, 1500)
+        process(13, "kworker/0:1", "/nada", 900, 0, parent=2)
+        programs = perf.Programs()
+        self.assertEqual(programs.read()["cpu"], [])
+        self.put("proc/stat", "cpu 1200 0 0 0 0 0 0 0 0 0")
+        process(10, "firefox", "/usr/lib/firefox/firefox", 130, 3000)
+        process(11, "Web Content) x", "/usr/lib/firefox/firefox", 80, 2000)
+        process(12, "kitty", "/usr/bin/kitty", 15, 1500)
+        process(13, "kworker/0:1", "/nada", 990, 0, parent=2)
+        now = programs.read()
+        self.assertEqual(now["cpu"], [{"name": "firefox", "value": 30.0}, {"name": "kitty", "value": 5.0}])
+        self.assertEqual([p["name"] for p in now["memory"]], ["firefox", "kitty"])
+        self.assertEqual(now["memory"][0]["value"], 3000 * os.sysconf("SC_PAGE_SIZE"))
+
+    def test_each_disk_counts_once(self):
+        self.put("proc/self/mounts", "/dev/sda2 /home btrfs rw 0 0\n/dev/sda2 / btrfs rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n/dev/loop0 /snap squashfs ro 0 0")
+        self.assertEqual([p["path"] for p in perf.places()], ["/"])
+
+
+class Browsers(Home):
+    def test_the_portal_tells_what_browsers_see(self):
+        for said, mode in {"(<<uint32 1>>,)": "dark", "(<<uint32 2>>,)": "light", "": ""}.items():
+            with mock.patch.object(gtk.shutil, "which", return_value="/usr/bin/gdbus"), mock.patch.object(gtk.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, said, "")):
+                self.assertEqual(gtk.heard(), mode)
 
 
 class Library(Home):

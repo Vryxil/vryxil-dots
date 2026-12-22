@@ -86,7 +86,7 @@ Overlay {
             id: panel
             anchors.horizontalCenter: parent.horizontalCenter
             y: 0
-            width: Math.min(780, root.width - 40)
+            width: Math.min(doors.visibleChildren.length > 5 ? 900 : 780, root.width - 40)
             height: Math.min(root.height - 80, content.implicitHeight + 104)
             progress: overlay.progress
             folds: 5
@@ -160,13 +160,22 @@ Overlay {
                     Layout.alignment: Qt.AlignTop
                     spacing: 14
                     Row {
+                        id: doors
                         Layout.fillWidth: true
                         spacing: (parent.width - 76 * visibleChildren.length) / Math.max(1, visibleChildren.length - 1)
+                        // Cable y Wi-Fi son dos puertas: cada una enciende y apaga lo suyo.
                         Door {
-                            visible: Net.hasWifi || Net.wired
-                            icon: Net.icon; name: Net.wired ? "Red" : "Wi-Fi"; state: Net.name
-                            on: Net.wired !== null || Net.wifiOn
-                            onToggled: if (Net.hasWifi) Net.toggle()
+                            visible: Net.cord !== null || (Net.cords.length > 0 && !Net.hasWifi)
+                            icon: on || Net.cord ? "ethernet" : "ethernet-off"; name: "Cable"; on: Net.wired !== null
+                            state: Net.wiring ? (on ? "Desconectando…" : "Conectando…") : on ? "Conectado" : Net.cord ? "Desconectado" : "Sin enchufar"
+                            onToggled: Net.cord ? Net.toggleCord() : more()
+                            more: () => Ui.settings("network", "net")
+                        }
+                        Door {
+                            visible: Net.hasWifi
+                            icon: Net.wifiOn ? "wifi" : "wifi-off"; name: "Wi-Fi"; on: Net.wifiOn
+                            state: Net.blocked ? "Bloqueado" : !on ? "Apagado" : Net.network?.name ?? "Sin conexión"
+                            onToggled: Net.toggle()
                             more: () => Ui.settings("network", "net")
                         }
                         Door {
@@ -236,6 +245,7 @@ Overlay {
                         Layout.topMargin: 2
                         T { role: "serif"; size: 20; font.italic: true; text: Notifs.history.length ? "Avisos" : "Sin avisos"; color: Notifs.history.length ? Theme.ink : Theme.ink3; Layout.fillWidth: true }
                         Button { visible: Notifs.history.length > 0; kind: "quiet"; text: "Borrar"; implicitHeight: 28; onClicked: Notifs.clear() }
+                        Button { kind: "quiet"; icon: "peaks"; implicitHeight: 28; onClicked: Ui.show("performance") }
                         Button { kind: "quiet"; icon: "sliders"; implicitHeight: 28; onClicked: Ui.settings(Ui.section) }
                         Button { kind: "quiet"; icon: "power"; implicitHeight: 28; onClicked: Ui.show("session") }
                     }

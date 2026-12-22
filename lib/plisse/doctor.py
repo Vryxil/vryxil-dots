@@ -10,6 +10,7 @@ import subprocess
 from dataclasses import dataclass
 
 from . import apps, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
+from .targets import gtk
 
 TOOLS = {
     "Hyprland": ("hyprland", "compositor"), "quickshell": ("quickshell", "interfaz"), "kitty": ("kitty", "terminal"),
@@ -60,6 +61,16 @@ def _links() -> list[Check]:
     return out
 
 
+def _browsers(cfg: dict) -> list[Check]:
+    """Firefox y los demás preguntan el modo al portal del escritorio, no a los ajustes de GTK."""
+    if not cfg["appearance"]["syncApps"] or not os.environ.get("WAYLAND_DISPLAY"):
+        return []
+    wanted, seen = theme.resolve(cfg)[1], gtk.heard()
+    names = {"dark": "oscuro", "light": "claro", "": "nadie les responde"}
+    return [Check(seen == wanted, "Modo claro/oscuro en navegadores", names[seen],
+                  "sudo pacman -S --needed xdg-desktop-portal-gtk, y vuelve a entrar en la sesión" if not seen else "plisse theme apply")]
+
+
 def run() -> list[Check]:
     out = []
     for tool, (package, role) in TOOLS.items():
@@ -95,6 +106,7 @@ def run() -> list[Check]:
             out.append(Check(row["ok"], f"Tema · {name}", row["detail"], "plisse theme apply"))
     except (OSError, ValueError):
         out.append(Check(False, "Tema", "aún no se ha aplicado", "plisse theme apply"))
+    out += _browsers(cfg)
     if paths.greeter().is_dir():
         used, manager = greeter_root.current(), greeter_root.manager()
         out.append(Check(used == "plisse", "SDDM usa el tema de Plissé", used or "ninguno elegido", "vuelve a ejecutar install.sh"))

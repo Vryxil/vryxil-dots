@@ -44,7 +44,10 @@ Overlay {
             case Qt.Key_R: Media.loop(); break;
             case Qt.Key_PageDown: Media.step(1); break;
             case Qt.Key_PageUp: Media.step(-1); break;
-            default: e.accepted = false;
+            case Qt.Key_0: case Qt.Key_A: Media.pick(null); break;
+            default:
+                if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9 && Media.players[e.key - Qt.Key_1]) Media.pick(Media.players[e.key - Qt.Key_1]);
+                else e.accepted = false;
             }
         }
 
@@ -172,33 +175,34 @@ Overlay {
                         }
                     }
 
-                    // De dónde viene. Con varias aplicaciones, se elige.
+                    // Con qué fuente se trabaja: lo que suene, o una fija.
+                    SourcePicker { visible: Media.active; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 20; room: 564 }
+                    // Cómo cambiar de fuente, y por dónde sale todo ello.
                     Row {
-                        visible: Media.active
+                        visible: Media.active || Audio.ready
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.topMargin: 18
+                        Layout.topMargin: 14
                         spacing: 20
-                        Repeater {
-                            model: Media.players
-                            T {
-                                id: origin
-                                required property var modelData
-                                readonly property bool on: modelData === Media.player
-                                role: "serif"; size: 17
-                                font.italic: on
-                                text: modelData.identity
-                                color: on ? Theme.ink : from.hovered ? Theme.ink2 : Theme.ink3
-                                Behavior on color { Tint {} }
-                                Tap {
-                                    id: from
-                                    onClicked: {
-                                        if (!origin.on) Media.pick(origin.modelData);
-                                        else if (origin.modelData.canRaise) { origin.modelData.raise(); Ui.hide(); }
-                                    }
-                                }
+                        Kbd { visible: Media.players.length > 1; anchors.verticalCenter: parent.verticalCenter; keys: "AvPág"; does: "Otra fuente" }
+                        Item {
+                            id: way
+                            visible: Audio.ready
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: said.width; height: said.height
+                            activeFocusOnTab: true
+                            Keys.onReturnPressed: Ui.settings("sound", "out")
+                            Keys.onSpacePressed: Ui.settings("sound", "out")
+                            readonly property bool hot: out.hovered || activeFocus
+                            Row {
+                                id: said
+                                spacing: 8
+                                Glyph { anchors.verticalCenter: parent.verticalCenter; name: Audio.silent ? "mute" : Sound.icon(Audio.sink); size: 15; color: way.hot ? Theme.ink2 : Theme.ink3 }
+                                T { anchors.verticalCenter: parent.verticalCenter; role: "caption"; width: Math.min(implicitWidth, 300); text: `Suena por ${Sound.name(Audio.sink)}`; color: way.hot ? Theme.ink : Theme.ink3; Behavior on color { Tint {} } }
+                                Glyph { anchors.verticalCenter: parent.verticalCenter; name: "right"; size: 10; color: Theme.ink3 }
                             }
+                            Ring { on: way.activeFocus; petal: 12 }
+                            Tap { id: out; anchors.margins: -6; onClicked: Ui.settings("sound", "out") }
                         }
-                        Kbd { visible: Media.players.length > 1; anchors.verticalCenter: parent.verticalCenter; keys: "AvPág" }
                     }
 
                     Row {

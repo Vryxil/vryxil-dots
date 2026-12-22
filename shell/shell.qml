@@ -21,6 +21,7 @@ ShellRoot {
     Settings {}
     Control {}
     Player {}
+    Performance {}
     Session {}
     Trial {}
     Osd {}
@@ -34,6 +35,7 @@ ShellRoot {
         settings: "Ajustes",
         control: "Tocador",
         player: "Reproductor",
+        performance: "Rendimiento",
         session: "Salir, suspender o apagar"
     })
     IpcHandler {
@@ -57,12 +59,40 @@ ShellRoot {
             onPressed: root.controls[modelData].run()
         }
     }
+    // Teclas de volumen: pasan por aquí para conservar el equilibrio entre los dos lados.
+    readonly property var levels: ({
+        "up": { text: "Subir volumen", run: () => Audio.nudge(1) },
+        "down": { text: "Bajar volumen", run: () => Audio.nudge(-1) },
+        "mute": { text: "Silenciar", run: () => Audio.toggle() },
+        "mic-up": { text: "Subir micrófono", run: () => Audio.nudgeMic(1) },
+        "mic-down": { text: "Bajar micrófono", run: () => Audio.nudgeMic(-1) },
+        "mic-mute": { text: "Silenciar micrófono", run: () => Audio.toggleMic() }
+    })
+    Instantiator {
+        model: Object.keys(root.levels)
+        GlobalShortcut {
+            required property string modelData
+            appid: "plisse"
+            name: "audio-" + modelData
+            description: root.levels[modelData].text
+            onPressed: root.levels[modelData].run()
+        }
+    }
     IpcHandler {
         target: "media"
         function run(what: string): string {
             if (!Media.active)
                 return "Nada sonando";
             root.controls[what].run();
+            return "";
+        }
+        // Fuentes: «auto» sigue a lo que suene; con un nombre, se queda en esa.
+        function sources(): string { return JSON.stringify({ automatic: Media.automatic, items: Media.players.map(p => ({ id: Media.app(p), name: p.identity, playing: p.isPlaying, current: p === Media.player })) }); }
+        function source(what: string): string {
+            const low = what.toLowerCase();
+            const found = Media.players.find(p => [Media.app(p), p.identity].some(n => n.toLowerCase() === low)) ?? Media.players.find(p => p.identity.toLowerCase().includes(low));
+            if (what !== "auto" && !found) return `No hay ninguna fuente «${what}»`;
+            Media.pick(what === "auto" ? null : found);
             return "";
         }
         function status(): string {

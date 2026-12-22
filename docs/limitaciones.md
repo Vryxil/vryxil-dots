@@ -26,11 +26,19 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Reproductor.** Maneja lo que suena en otras aplicaciones; no abre archivos ni guarda una biblioteca. Portada, aleatorio, repetir y posición dependen de lo que ofrezca cada aplicación: lo que no ofrece se desactiva. Una emisión en directo no tiene duración, así que el abanico no se puede mover.
 
+**Fuentes del reproductor.** Cada aplicación cuenta como una fuente. Un navegador suele anunciar solo la pestaña que suena, así que no se puede elegir entre dos pestañas.
+
 **Spectacle no funciona en Hyprland.** Pide las capturas a KWin, el compositor de Plasma, y sin él muestra un error. No estorba a las teclas de Plissé; puedes conservarlo si también usas Plasma.
 
 **Teclas de captura de algunos portátiles.** Las hay que no envían `ImprPant` sino `Super` `⇧` `S`, como en Windows: en ellas la tecla captura una zona y no la pantalla entera.
 
-**Micrófonos virtuales.** Quickshell no muestra las fuentes virtuales, como la de EasyEffects. Si la predeterminada es una de ellas, el Tocador y la barra manejan el micrófono físico; las teclas, la predeterminada.
+**Micrófonos virtuales.** Quickshell no muestra las fuentes virtuales, como la de EasyEffects. Si la predeterminada es una de ellas, el Tocador, la barra y las teclas manejan el micrófono físico.
+
+**Sonido.** Los modos y conectores son los que declara cada tarjeta, con el nombre que le da su controlador, a menudo en inglés. El equilibrio solo aparece en dispositivos estéreo. Una aplicación puede reclamar su propia salida y no hacer caso de la elegida.
+
+**Rendimiento.** Lo que se ve depende de lo que publique el equipo. El uso de una gráfica AMD se lee del controlador; el de NVIDIA necesita `nvidia-smi` (paquete `nvidia-utils`); Intel no lo publica, así que se calcula con el tiempo que pasa despierta, y es aproximado. A una gráfica dormida no se le pregunta, porque contestar la despertaría. Su historia solo se guarda con la pantalla abierta. Sin sensor de temperatura no hay sol. No cierra procesos ni cambia perfiles de energía.
+
+**Modo claro y oscuro en navegadores.** En Hyprland no miran los ajustes de GTK: preguntan a un servicio que da `xdg-desktop-portal-gtk`, y el instalador lo añade. Si en Firefox elegiste un tema a mano, manda ese.
 
 **Pantalla de entrada.** SDDM cierra su ventana en cuanto acepta la contraseña, así que la puerta se entreabre al comprobarla y no llega a abrirse del todo. Con varios monitores, la puerta aparece en el principal y los demás muestran el fondo. El archivo de teclado solo vale si SDDM usa Xorg, que es lo normal en Arch; con `DisplayServer=wayland` hay que indicárselo a su compositor.
 

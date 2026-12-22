@@ -18,7 +18,8 @@ REQUIRED = {
     "plasma-integration": "tema de Dolphin", "breeze": "estilo de Dolphin", "breeze-icons": "iconos base",
     "archlinux-xdg-menu": "«Abrir con» en Dolphin", "qt6-wayland": "Qt en Wayland", "qt6-svg": "iconos",
     "qt6-imageformats": "fondos WEBP", "wireplumber": "volumen", "hyprpolkitagent": "permisos de administrador",
-    "xdg-desktop-portal-hyprland": "compartir pantalla", "xdg-user-dirs": "carpetas personales", "xdg-utils": "abrir enlaces",
+    "xdg-desktop-portal-hyprland": "compartir pantalla", "xdg-desktop-portal-gtk": "modo claro/oscuro en Firefox y otros navegadores",
+    "xdg-user-dirs": "carpetas personales", "xdg-utils": "abrir enlaces",
 }
 # Recomendados: cada uno añade algo concreto y se pueden rechazar en bloque.
 OPTIONAL = {

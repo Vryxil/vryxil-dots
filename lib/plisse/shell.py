@@ -10,8 +10,8 @@ from pathlib import Path
 
 from . import link, paths
 
-SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "session")
-SECTIONS = ("display", "network", "bluetooth", "wallpapers", "appearance", "apps", "clipboard", "keys", "about")
+SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "performance", "session")
+SECTIONS = ("display", "network", "bluetooth", "sound", "wallpapers", "appearance", "apps", "clipboard", "keys", "about")
 
 
 def root() -> Path:

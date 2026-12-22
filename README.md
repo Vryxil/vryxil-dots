@@ -6,13 +6,14 @@
 
 ![Galería de fondos](docs/img/galeria.jpg)
 
-Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, reproductor, lanzador, avisos, calendario, sesión y bloqueo, con Kitty, Dolphin y la pantalla de entrada (SDDM) vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
+Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, reproductor, rendimiento, lanzador, avisos, calendario, sesión y bloqueo, con Kitty, Dolphin y la pantalla de entrada (SDDM) vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
 
 | | |
 |---|---|
 | ![Oscuro](docs/img/escritorio-oscuro.jpg) | ![Claro](docs/img/escritorio-claro.jpg) |
 | ![Portapapeles](docs/img/portapapeles.jpg) | ![Ajustes](docs/img/ajustes.jpg) |
 | ![Reproductor](docs/img/reproductor.jpg) | ![Pantalla de entrada](docs/img/entrada.jpg) |
+| ![Rendimiento](docs/img/rendimiento.jpg) | ![Sonido](docs/img/sonido.jpg) |
 | ![Tocador](docs/img/tocador.jpg) | ![Sesión](docs/img/sesion.jpg) |
 
 ## Instalar
@@ -68,6 +69,7 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `W` | Galería de fondos |
 | `Super` `V` | Portapapeles |
 | `Super` `R` | Reproductor |
+| `Super` `P` | Rendimiento del equipo |
 | `Super` `Espacio` | Aplicaciones |
 | `Super` `A` | Tocador: calendario, sonido, micrófono y avisos |
 | `Super` `,` | Ajustes |
@@ -75,6 +77,7 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `⇧` `S`, `Super` `C` o `⇧` `ImprPant` | Capturar una zona |
 | `Super` `S` · `Super` `Alt` `S` | Abrir el cajón · guardar en él la ventana |
 | `⇧` + teclas de volumen | Subir, bajar o silenciar el micrófono |
+| `Super` `⇧` `P` | Fijar la ventana encima en todos los escritorios |
 | `Super` `Esc` | Salir, suspender o apagar |
 | `Super` `L` | Bloquear |
 | `Super` `⇧` `T` | Claro u oscuro |
@@ -94,6 +97,7 @@ Van en `~/Imágenes/Wallpapers` (la carpeta de imágenes de tu sistema). Cada su
 
 - Lo visual, en **Ajustes**.
 - Wi-Fi, cable, VPN y Bluetooth, en **Ajustes › Conectividad**.
+- Salida, micrófono, equilibrio y volumen de cada aplicación, en **Ajustes › Sonido**.
 - Qué programa abre cada cosa, en **Ajustes › Aplicaciones**.
 - Hyprland, en `~/.config/hypr/user.lua`: se carga al final y siempre manda.
 - Kitty, en `~/.config/kitty/kitty.conf`, entre los dos bloques de Plissé.
@@ -107,7 +111,7 @@ plisse doctor
 
 ## Documentación
 
-- [Uso](docs/uso.md): ajustes, pantallas, conectividad, portapapeles, privacidad y orden `plisse`.
+- [Uso](docs/uso.md): ajustes, pantallas, conectividad, sonido, rendimiento, portapapeles, privacidad y orden `plisse`.
 - [Diseño](docs/diseno.md): la idea, la forma, el movimiento y el color.
 - [Arquitectura](docs/arquitectura.md): piezas, flujo, tecnologías elegidas y descartadas, desarrollo.
 - [Limitaciones](docs/limitaciones.md): lo que no se puede hacer, y qué se hace en su lugar.

@@ -1,4 +1,4 @@
 """Plissé: un escritorio de papel y tela plisada para Arch Linux + Hyprland."""
 
 NAME = "Plissé"
-VERSION = "1.6.0"
+VERSION = "1.7.0"

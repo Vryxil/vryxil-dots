@@ -11,8 +11,14 @@ Singleton {
 
     // playerctld repite a otro reproductor con distinto nombre: contarlo sería verlo dos veces.
     readonly property var players: Mpris.players.values.filter(p => !p.dbusName.endsWith(".playerctld"))
-    property string chosen: ""              // el último que empezó a sonar, o el elegido a mano
-    readonly property var player: players.find(p => p.dbusName === chosen) ?? players.find(p => p.isPlaying) ?? players[0] ?? null
+    // Qué se maneja. En automático, lo último que empezó a sonar. Si se elige una fuente a mano, esa y solo esa,
+    // aunque suene otra; si se cierra, se vuelve al automático y, si regresa, se la retoma.
+    property string latest: ""
+    property var held: null                 // { bus, app } de la elegida a mano
+    readonly property var kept: held ? players.find(p => p.dbusName === held.bus) ?? players.find(p => app(p) === held.app) ?? null : null
+    readonly property var player: kept ?? players.find(p => p.dbusName === latest) ?? players.find(p => p.isPlaying) ?? players[0] ?? null
+    readonly property bool automatic: kept === null
+    function app(p: var): string { return p.desktopEntry || p.identity; }
 
     readonly property bool active: player !== null
     readonly property bool playing: player?.isPlaying ?? false
@@ -56,10 +62,12 @@ Singleton {
     readonly property bool shuffled: player?.shuffleSupported ? player.shuffle : false
     readonly property bool looping: player?.loopSupported ? player.loopState !== MprisLoopState.None : false
     readonly property bool loopingOne: player?.loopSupported ? player.loopState === MprisLoopState.Track : false
-    function pick(p: var): void { chosen = p.dbusName; }
+    function pick(p: var): void { held = p ? { bus: p.dbusName, app: app(p) } : null; }
+    // Recorre las fuentes; antes de la primera está el automático.
     function step(d: int): void {
-        if (players.length > 1)
-            pick(players[(players.indexOf(player) + d + players.length) % players.length]);
+        if (!players.length) return;
+        const n = players.length + 1, at = automatic ? 0 : players.indexOf(player) + 1;
+        pick(players[(at + d + n) % n - 1] ?? null);
     }
     function clock(seconds: real): string {
         const s = Math.max(0, Math.floor(seconds)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
@@ -71,7 +79,7 @@ Singleton {
         Connections {
             required property var modelData
             target: modelData
-            function onIsPlayingChanged(): void { if (modelData.isPlaying) root.pick(modelData); }
+            function onIsPlayingChanged(): void { if (modelData.isPlaying) root.latest = modelData.dbusName; }
             Component.onCompleted: onIsPlayingChanged()
         }
     }

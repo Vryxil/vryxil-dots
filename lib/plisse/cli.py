@@ -220,6 +220,65 @@ def connectivity(a: argparse.Namespace) -> int:
     return 0
 
 
+def audio(a: argparse.Namespace) -> int:
+    from . import sound
+
+    def need(n: int, usage: str) -> list[str]:
+        if len(a.value) < n:
+            raise ValueError(f"uso: plisse sound {usage}")
+        return a.value
+
+    if a.what == "watch":
+        sound.watch()
+    elif a.what == "mode":
+        card, index = need(2, "mode <tarjeta> <modo>")[:2]
+        sound.mode(int(card), int(index))
+    elif a.what == "port":
+        node, index = need(2, "port <dispositivo> <conector>")[:2]
+        sound.port(int(node), int(index))
+    elif a.what == "move":
+        stream, target = need(2, "move <aplicación> <salida|auto>")[:2]
+        sound.move(int(stream), target)
+    elif a.what == "test":
+        sound.test(*need(1, "test left|right|both [salida]")[:2])
+    elif a.what == "echo":
+        sound.echo(*a.value[:1])
+    else:
+        now = sound.status()
+        if a.json:
+            _out(now)
+            return 0
+        for card in now["cards"]:
+            print(f"{card['id']:>4}  {card['name']}")
+            for m in card["modes"]:
+                print(f"      {'●' if m['index'] == card['mode'] else ' '} {m['index']}  {m['name']}")
+            for node, info in now["nodes"].items():
+                if info.get("card") == card["id"]:
+                    print(f"      dispositivo {node}: " + " · ".join(("● " if q["index"] == info["port"] else "") + f"{q['name']} ({q['index']})" + ("" if q["plugged"] else ", sin enchufar") for q in info["ports"]))
+    return 0
+
+
+def performance(a: argparse.Namespace) -> int:
+    from . import perf
+
+    if a.what == "watch":
+        perf.watch()
+        return 0
+    now = perf.once()
+    if a.json:
+        _out(now)
+        return 0
+    cpu, size = now["cpu"], lambda b: f"{b / 1073741824:.1f} GB"
+    print(f"{cpu['name']} · {cpu['cores']} núcleos" + (f" · {cpu['temperature']}°" if cpu["temperature"] is not None else "") + (f" · {cpu['frequency'] / 1000:.1f} GHz" if cpu["frequency"] else ""))
+    for g in now["graphics"]:
+        print(g["name"] + (" · dormida" if g["asleep"] else f" · {g['use']:.0f} %" if g["use"] is not None else " · sin lectura de uso"))
+    for place in now["places"]:
+        print(f"{place['path']}: {size(place['used'])} de {size(place['total'])}")
+    print("Más procesador: " + ", ".join(f"{p['name']} {p['value']:.1f} %" for p in now["programs"]["cpu"]))
+    print("Más memoria: " + ", ".join(f"{p['name']} {size(p['value'])}" for p in now["programs"]["memory"]))
+    return 0
+
+
 def media(a: argparse.Namespace) -> int:
     if a.what == "status":
         now = json.loads(shell.call("media", "status"))
@@ -229,6 +288,22 @@ def media(a: argparse.Namespace) -> int:
             print(("▶ " if now["playing"] else "⏸ ") + " · ".join(filter(None, (now["title"], now["artist"], now["source"]))))
         else:
             print("Nada sonando")
+        return 0
+    if a.what == "sources":
+        book = json.loads(shell.call("media", "sources"))
+        if a.json:
+            _out(book)
+            return 0
+        print(("●" if book["automatic"] else " ") + " auto  (sigue a lo que suene)")
+        for p in book["items"]:
+            print(("●" if p["current"] and not book["automatic"] else " ") + f" {p['name']}" + ("  ▶" if p["playing"] else ""))
+        return 0
+    if a.what == "source":
+        if not a.value:
+            raise ValueError("uso: plisse media source auto|NOMBRE")
+        message = shell.call("media", "source", a.value)
+        if message:
+            raise ValueError(message)
         return 0
     message = shell.call("media", "run", a.what)
     if message:
@@ -358,6 +433,14 @@ def parser() -> argparse.ArgumentParser:
     s = cmd("link", connectivity, "red, Bluetooth y modo avión")
     s.add_argument("what", choices=["status", "bluetooth", "airplane", "details", "hidden", "forget", "vpn", "agent"], help="bluetooth on|off · airplane on|off · details INTERFAZ · hidden NOMBRE · forget UUID · vpn UUID on|off")
     s.add_argument("value", nargs="*")
+    s = cmd("sound", audio, "salidas, micrófonos y a dónde va cada aplicación")
+    s.add_argument("what", nargs="?", default="status", choices=["status", "watch", "mode", "port", "move", "test", "echo"],
+                   help="mode TARJETA MODO · port DISPOSITIVO CONECTOR · move APLICACIÓN SALIDA|auto · test left|right|both [SALIDA] · echo [MICRÓFONO]")
+    s.add_argument("value", nargs="*")
+    s.add_argument("--json", action="store_true")
+    s = cmd("perf", performance, "uso del equipo: procesador, memoria, gráfica y discos")
+    s.add_argument("what", nargs="?", default="status", choices=["status", "watch"])
+    s.add_argument("--json", action="store_true")
     s = cmd("display", displays, "pantallas, con reversión automática")
     s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard"])
     s.add_argument("value", nargs="?")
@@ -368,8 +451,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("what", choices=shell.SURFACES)
     s.add_argument("section", nargs="?", choices=shell.SECTIONS, help="sección, solo para settings")
     s = cmd("media", media, "maneja lo que esté sonando en cualquier aplicación")
-    s.add_argument("what", choices=["toggle", "next", "previous", "stop", "status"])
-    s.add_argument("--json", action="store_true", help="solo para status")
+    s.add_argument("what", choices=["toggle", "next", "previous", "stop", "status", "sources", "source"], help="source auto|NOMBRE elige con qué aplicación se trabaja")
+    s.add_argument("value", nargs="?")
+    s.add_argument("--json", action="store_true", help="solo para status y sources")
     # La orden real es brightness.sh, a la que `bin/plisse` llama sin pasar por aquí.
     s = cmd("brightness", brightness, "brillo de la pantalla integrada, sin llegar a apagarla")
     s.add_argument("what", choices=["up", "down", "dim", "restore"])
