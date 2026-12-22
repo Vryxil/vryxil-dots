@@ -18,6 +18,12 @@ ShellRoot {
     Gallery {}
     Launcher {}
     Clipboard {}
+    Settings {}
+    Control {}
+    Session {}
+    Trial {}
+    Osd {}
+    Toasts {}
 
     readonly property var surfaces: ({
         gallery: "Galería de fondos",
@@ -27,6 +33,10 @@ ShellRoot {
         control: "Tocador",
         session: "Salir, suspender o apagar"
     })
+    IpcHandler {
+        target: "ui"
+        function settings(section: string): void { Ui.settings(section); }
+    }
     // Cada pantalla se abre con un atajo global (Hyprland) o con `plisse open <nombre>`.
     Instantiator {
         model: Object.keys(root.surfaces)

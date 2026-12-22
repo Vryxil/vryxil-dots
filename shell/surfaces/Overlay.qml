@@ -48,7 +48,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: root.namespace
-            WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: root.open && !Ui.trial ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             NumberAnimation {
                 id: anim

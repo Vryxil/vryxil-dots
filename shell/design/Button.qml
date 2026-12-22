@@ -12,7 +12,7 @@ Item {
     signal clicked()
     readonly property bool hot: tap.hovered || activeFocus
     readonly property bool strong: kind === "solid" || current
-    readonly property color fg: !enabled ? Theme.ink3 : strong ? Theme.accentInk : kind === "danger" ? (hot ? Theme.badInk : Theme.bad) : hot ? Theme.ink : Theme.ink2
+    readonly property color fg: strong ? Theme.accentInk : !enabled ? Theme.ink3 : kind === "danger" ? (hot ? Theme.badInk : Theme.bad) : hot ? Theme.ink : Theme.ink2
 
     implicitHeight: 38
     implicitWidth: Math.max(implicitHeight, row.implicitWidth + (text ? 32 : 18))

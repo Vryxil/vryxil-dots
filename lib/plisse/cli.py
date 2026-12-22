@@ -126,7 +126,12 @@ def shells(a: argparse.Namespace) -> int:
 
 
 def openit(a: argparse.Namespace) -> int:
-    shell.call(a.what, "toggle")
+    if a.section and a.what != "settings":
+        raise ValueError("Solo los ajustes tienen secciones")
+    if a.section:
+        shell.call("ui", "settings", a.section)
+    else:
+        shell.call(a.what, "toggle")
     return 0
 
 
@@ -180,6 +185,13 @@ def doctor(_: argparse.Namespace) -> int:
     return 1 if bad else 0
 
 
+def about(_: argparse.Namespace) -> int:
+    from . import about as card
+
+    _out(card.info())
+    return 0
+
+
 def uninstall(a: argparse.Namespace) -> int:
     script = paths.data() / "installer" / "uninstall.sh"
     if not script.exists():
@@ -216,6 +228,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("value", nargs="?")
     s = cmd("open", openit, "abre o cierra una pantalla de la interfaz")
     s.add_argument("what", choices=shell.SURFACES)
+    s.add_argument("section", nargs="?", choices=shell.SECTIONS, help="sección, solo para settings")
     s = cmd("shell", shells, "proceso de la interfaz")
     s.add_argument("what", choices=["start", "stop", "restart", "status"])
     s = cmd("config", config, "lee o cambia un ajuste")
@@ -224,6 +237,7 @@ def parser() -> argparse.ArgumentParser:
     cmd("lock", lock, "bloquea la sesión")
     cmd("session", session, "prepara la sesión (lo llama Hyprland al iniciar)")
     cmd("doctor", doctor, "revisa la instalación")
+    cmd("about", about, "versión y ficha del equipo (JSON)")
     s = cmd("uninstall", uninstall, "desinstala Plissé y restaura las copias")
     s.add_argument("rest", nargs=argparse.REMAINDER)
     return p

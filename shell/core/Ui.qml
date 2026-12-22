@@ -10,10 +10,19 @@ Singleton {
     property string open: ""
     property string section: "display"      // sección de Ajustes
     property var screen: null               // pantalla donde se abre
+    property bool trial: false              // hay una prueba de pantalla en curso
 
     function focusedScreen(): var {
         const name = Hyprland.focusedMonitor?.name;
         return Quickshell.screens.find(s => s.name === name) ?? Quickshell.screens[0] ?? null;
+    }
+    // Si la pantalla en uso desaparece (se apagó o se desconectó), se pasa a otra.
+    Connections {
+        target: Quickshell
+        function onScreensChanged(): void {
+            if (root.open && !Quickshell.screens.includes(root.screen))
+                root.screen = root.focusedScreen();
+        }
     }
     function show(name: string): void {
         screen = focusedScreen();

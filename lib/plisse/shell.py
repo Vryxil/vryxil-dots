@@ -11,6 +11,7 @@ from pathlib import Path
 from . import paths
 
 SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "session")
+SECTIONS = ("display", "wallpapers", "appearance", "clipboard", "keys", "about")
 
 
 def root() -> Path:

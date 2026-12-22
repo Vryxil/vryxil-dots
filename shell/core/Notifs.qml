@@ -9,6 +9,9 @@ Singleton {
     id: root
     property bool quiet: false              // no molestar
     property var popups: []                 // avisos visibles ahora
+    property bool lingering: false          // deja terminar el último gesto antes de cerrar la ventana
+    onPopupsChanged: { lingering = true; rest.restart(); }
+    Timer { id: rest; interval: 900; onTriggered: root.lingering = false }
     readonly property var history: server.trackedNotifications.values
 
     function dismissPopup(n: var): void { popups = popups.filter(p => p !== n); }
