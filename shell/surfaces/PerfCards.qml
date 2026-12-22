@@ -40,9 +40,11 @@ Item {
         property string kind
         property string title
         readonly property var items: Perf.details?.programs?.[kind] ?? []
+        property string empty
         readonly property real most: Math.max(kind === "cpu" ? 4 : 1, ...items.map(i => i.value))
         spacing: 5
         T { role: "caption"; text: programs.title }
+        T { visible: text !== "" && !programs.items.length; role: "body"; color: Theme.ink2; text: programs.empty; topPadding: 3 }
         Repeater {
             model: 4
             Item {
@@ -53,8 +55,8 @@ Item {
                 width: programs.width; height: 21
                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; radius: 1; color: Theme.sunken }
                 Rectangle { anchors.bottom: parent.bottom; width: Math.max(3, parent.width * (line.item?.value ?? 0) / programs.most); height: 2; radius: 1; color: line.index ? Theme.mix(Theme.accent, Theme.raised, 0.4) : Theme.accent }
-                T { width: parent.width - 74; role: "label"; size: 12; text: line.item?.name ?? "" }
-                T { anchors.right: parent.right; role: "mono"; size: 12; color: Theme.ink2; text: !line.item ? "" : programs.kind === "cpu" ? Perf.num(line.item.value, line.item.value < 10 ? 1 : 0) + " %" : Perf.ram(line.item.value) }
+                T { width: parent.width - 74; role: "label"; size: 12; font.italic: line.item?.name === ""; text: line.item ? line.item.name || "el sistema" : "" }
+                T { anchors.right: parent.right; role: "mono"; size: 12; color: Theme.ink2; text: !line.item ? "" : programs.kind === "cpu" ? Perf.num(line.item.value, line.item.value < 10 ? 1 : 0) + " %" : programs.kind === "disk" ? Perf.amount(line.item.value) : Perf.ram(line.item.value) }
             }
         }
     }
@@ -167,9 +169,10 @@ Item {
         id: disk
         Item {
             Rate { name: "Lee"; icon: "up"; figure: Perf.speed(Perf.disk.read) }
-            Rate { x: 196; name: "Escribe"; icon: "down"; figure: Perf.speed(Perf.disk.write) }
+            Rate { y: 58; name: "Escribe"; icon: "down"; figure: Perf.speed(Perf.disk.write) }
+            Programs { anchors.right: parent.right; width: root.third; kind: "disk"; title: "Quién lo usa, desde que abriste"; empty: "Nadie lo ha usado." }
             Grid {
-                anchors.right: parent.right; width: parent.width - 420; columns: count > 2 ? 2 : 1; columnSpacing: 34; rowSpacing: 16
+                x: root.third + root.gap; width: root.middle; columns: count > 2 ? 2 : 1; columnSpacing: 34; rowSpacing: 16; topPadding: 4
                 readonly property int count: Perf.details?.places?.length ?? 0
                 Repeater {
                     model: Perf.details?.places ?? []

@@ -165,7 +165,8 @@ Se guardan los 40 últimos y se olvidan al cerrar la sesión.
 ![Rendimiento](img/rendimiento.jpg)
 
 - `←` `→` cambian de nicho; `1` a `5` van directas; `Esc` cierra. También puedes pulsarlos.
-- La ficha enseña el uso de cada hilo, la temperatura y las aplicaciones que más trabajan o más memoria ocupan, sumando todos sus procesos; la memoria de vídeo; el espacio de cada disco, y lo que baja y sube.
+- La ficha enseña el uso de cada hilo, la temperatura y las aplicaciones que más trabajan o más memoria ocupan, sumando todos sus procesos; la memoria de vídeo; el espacio de cada disco y quién lo usa, y lo que baja y sube.
+- El disco se usa a ráfagas, así que su lista suma lo que ha leído y escrito cada aplicación **desde que abriste el menú**. Si ves actividad y no sabes de quién es, elige Disco y déjalo abierto un minuto. «El sistema» es todo lo que no es una aplicación tuya: servicios, registros y el propio sistema de archivos.
 - En disco y red un arco no es un 10 %: usan una escala que comprime lo grande, porque si no un vídeo no se vería al lado de una copia de archivos. La cifra sí es exacta.
 - Solo mide mientras está a la vista. Cerrado no gasta nada, y por eso no guarda historia.
 

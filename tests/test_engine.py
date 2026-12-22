@@ -5,6 +5,7 @@ import json
 import os
 import random
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -1012,6 +1013,28 @@ class Performance(Home):
         self.assertEqual(now["cpu"], [{"name": "firefox", "value": 30.0}, {"name": "kitty", "value": 5.0}])
         self.assertEqual([p["name"] for p in now["memory"]], ["firefox", "kitty"])
         self.assertEqual(now["memory"][0]["value"], 3000 * os.sysconf("SC_PAGE_SIZE"))
+
+    def test_the_disk_remembers_who_used_it(self):
+        def process(pid, name, read, written, cancelled=0):
+            self.put(f"proc/{pid}/stat", f"{pid} ({name}) S 1 " + "0 " * 9 + "0 0 " + "0 " * 6 + f"{pid} 0 0")
+            self.put(f"proc/{pid}/statm", "9000 3000 1000 0 0 0 0")
+            self.put(f"proc/{pid}/io", f"rchar: 9\nwchar: 9\nread_bytes: {read}\nwrite_bytes: {written}\ncancelled_write_bytes: {cancelled}")
+
+        def disk(sectors):
+            # La partición y la capa cifrada repiten lo del disco: no se suman.
+            self.put("proc/diskstats", "\n".join(f"259 {n} {name} 1 0 {sectors} 0 1 0 0 0" for n, name in enumerate(("nvme0n1", "nvme0n1p2", "dm-0"))))
+        self.put("proc/stat", "cpu 1000 0 0 0 0 0 0 0 0 0")
+        process(10, "firefox", 900_000_000, 0)
+        disk(1_000_000)
+        programs = perf.Programs()
+        self.assertEqual(programs.read()["disk"], [])            # lo de antes de abrir no cuenta
+        process(10, "firefox", 902_000_000, 1_000_000)
+        process(11, "tar", 0, 6_000_000, 1_000_000)
+        disk(1_000_000 + 20_000)
+        seen = [{"name": "tar", "value": 5_000_000}, {"name": "firefox", "value": 3_000_000}, {"name": "", "value": 2_240_000}]
+        self.assertEqual(programs.read()["disk"], seen)
+        shutil.rmtree(self.root / "proc/11")
+        self.assertEqual(programs.read()["disk"], seen)          # aunque ya haya terminado
 
     def test_each_disk_counts_once(self):
         self.put("proc/self/mounts", "/dev/sda2 /home btrfs rw 0 0\n/dev/sda2 / btrfs rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n/dev/loop0 /snap squashfs ro 0 0")

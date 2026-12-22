@@ -18,6 +18,7 @@ from collections.abc import Callable
 from typing import Any
 
 EVERY = 2.0
+DRIVES = re.compile(r"(sd[a-z]+|nvme\d+n\d+|vd[a-z]+|hd[a-z]+|mmcblk\d+)$")       # discos enteros, como en Perf.qml
 RUNTIMES = re.compile(r"^(python|node|electron|java|perl|ruby|bash|zsh|fish|sh|dash|wine|mono|bwrap)[\d.]*(-preloader)?$")
 
 
@@ -214,13 +215,26 @@ def interface() -> str:
     return ways[0][1] if ways else ""
 
 
+def carried() -> int:
+    """Todo lo leído y escrito en los discos desde el arranque, en bytes."""
+    rows = [line.split() for line in text(root("proc/diskstats")).splitlines()]
+    return sum((int(r[5]) + int(r[9])) * 512 for r in rows if len(r) > 9 and DRIVES.match(r[2]))
+
+
 # ---------------------------------------------------------------- aplicaciones
 class Programs:
-    """Suma los procesos de cada aplicación: un navegador son veinte procesos, pero se cierra uno."""
+    """Suma los procesos de cada aplicación: un navegador son veinte procesos, pero se cierra uno.
+
+    Procesador y memoria son los de ahora. El disco se acumula desde la primera lectura: suele usarse a ráfagas, y
+    quien escribió hace diez segundos ya no estaría en la lista cuando se mira.
+    """
 
     def __init__(self) -> None:
         self.names: dict[tuple[int, str], str] = {}
         self.before: dict[tuple[int, str], int] = {}
+        self.asked: dict[tuple[int, str], int] = {}
+        self.moved: dict[str, int] = {}
+        self.disk = carried()
         self.clock = 0
         self.page = os.sysconf("SC_PAGE_SIZE")
 
@@ -242,10 +256,27 @@ class Programs:
         script = next((w for w in words if w and not w.startswith("-")), "")
         return os.path.splitext(os.path.basename(script))[0] or comm
 
+    @staticmethod
+    def _asked(folder: str) -> int:
+        """Lo que un proceso ha pedido al disco. El núcleo solo lo cuenta de los propios."""
+        try:
+            with open(f"{folder}/io") as f:
+                io = dict(line.split(": ") for line in f.read().splitlines())
+            return int(io["read_bytes"]) + max(0, int(io["write_bytes"]) - int(io["cancelled_write_bytes"]))
+        except (OSError, KeyError, ValueError):
+            return 0
+
+    def _drive(self) -> list[dict[str, Any]]:
+        # Lo que no es de nadie conocido es del sistema: servicios, registros y el propio sistema de archivos.
+        rest = carried() - self.disk - sum(self.moved.values())
+        book = sorted((self.moved | {"": rest}).items(), key=lambda i: -i[1])
+        return [{"name": n, "value": v} for n, v in book[:4] if v >= 100_000]
+
     def read(self) -> dict[str, list[dict[str, Any]]]:
         folder = str(root("proc"))
         total = sum(map(int, text(root("proc/stat")).split("\n", 1)[0].split()[1:9]))
-        spent, held, now, names = {}, {}, {}, {}
+        spent, held, now, names, asked = {}, {}, {}, {}, {}
+        fresh = not self.before
         for pid in os.listdir(folder):
             if not pid.isdigit():
                 continue
@@ -264,12 +295,14 @@ class Programs:
             name = names[key] = self.names.get(key) or self._name(f"{folder}/{pid}", raw[raw.find("(") + 1:cut])
             now[key] = int(row[11]) + int(row[12])
             spent[name] = spent.get(name, 0) + max(0, now[key] - self.before.get(key, now[key]))
+            asked[key] = self._asked(f"{folder}/{pid}")
+            if (more := asked[key] - self.asked.get(key, asked[key] if fresh else 0)) > 0:
+                self.moved[name] = self.moved.get(name, 0) + more
             held[name] = held.get(name, 0) + (int(pages[1]) - int(pages[2])) * self.page        # sin lo compartido
         passed = max(1, total - self.clock)
-        fresh = not self.before
-        self.names, self.before, self.clock = names, now, total
+        self.names, self.before, self.asked, self.clock = names, now, asked, total
         first = lambda book, scale: [{"name": n, "value": round(v * scale, 2)} for n, v in sorted(book.items(), key=lambda i: -i[1])[:4] if v]
-        return {"cpu": [] if fresh else first(spent, 100 / passed), "memory": first(held, 1)}
+        return {"cpu": [] if fresh else first(spent, 100 / passed), "memory": first(held, 1), "disk": self._drive()}
 
 
 # ---------------------------------------------------------------- lectura
