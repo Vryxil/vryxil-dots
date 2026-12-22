@@ -159,9 +159,22 @@ def config(a: argparse.Namespace) -> int:
 
 
 def session(_: argparse.Namespace) -> int:
-    """Primer arranque de la sesión: fondo, tema e interfaz, en ese orden."""
+    """Arranque de la sesión. La interfaz va primero: ya tiene la paleta y el fondo de la última vez."""
+    if not settings.file().exists():
+        settings.save(settings.load())
+
+    def restore() -> None:
+        try:
+            wallpaper(argparse.Namespace(what="restore"))
+        except Exception:
+            theme.apply()           # sin fondo utilizable, al menos los colores
+            raise
+
+    steps = [shell.start, library.scan, restore]
+    if not theme.palette_file().exists():
+        steps = [library.scan, restore, shell.start]
     failed = 0
-    for step in (lambda: library.scan(), lambda: wallpaper(argparse.Namespace(what="restore")), theme.apply, shell.start):
+    for step in steps:
         try:
             step()
         except Exception as error:  # noqa: BLE001 - la sesión debe arrancar aunque falle un paso

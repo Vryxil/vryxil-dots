@@ -377,6 +377,8 @@ Overlay {
                 spacing: 6
                 T {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, head.width - 330)
+                    elide: Text.ElideRight
                     rightPadding: 12
                     role: "caption"
                     color: Wallpapers.error ? Theme.bad : Theme.ink3
@@ -461,6 +463,8 @@ Overlay {
                     anchors.verticalCenter: parent.verticalCenter
                     role: "caption"; size: 13
                     color: Theme.ink2
+                    width: Math.min(implicitWidth, foot.width - 140)
+                    elide: Text.ElideRight
                     text: root.item ? `${root.item.width} × ${root.item.height}` + (root.item.collection ? `   ${root.item.collection}` : "") + (root.inUse ? "   En uso" : "") : ""
                 }
             }
@@ -470,7 +474,7 @@ Overlay {
                 spacing: 14
                 Item {
                     width: 40; height: 40
-                    y: 14
+                    y: Math.min(14, title.implicitHeight - 50)
                     Glyph {
                         anchors.centerIn: parent
                         name: "heart"; size: 24

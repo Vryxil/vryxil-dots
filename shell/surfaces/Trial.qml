@@ -27,8 +27,8 @@ Scope {
         Quickshell.execDetached([Config.bin, "display", keep ? "confirm" : "revert"]);
     }
 
-    // Quickshell no vigila archivos que aún no existen: se vigila la carpeta a través de `watch`,
-    // que la propia orden `plisse display` toca al empezar y al terminar.
+    // Quickshell no vigila archivos que aún no existen, así que `plisse display` avisa por IPC
+    // al empezar y al terminar cada prueba.
     FileView {
         id: file
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/plisse/display-trial.json"
@@ -64,8 +64,8 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "plisse-trial"
-            readonly property bool main: Ui.focusedScreen() === screen
-            WlrLayershell.keyboardFocus: main ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // Todas las copias aceptan Intro y Escape: al cambiar la disposición el foco puede saltar de monitor.
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             property real progress: 0
             Component.onCompleted: progress = 1
             Behavior on progress { Move { ms: 620 } }

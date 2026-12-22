@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import hypr, paths
+from . import hypr, paths, shell
 
 TIMEOUT = 15
 
@@ -148,6 +148,14 @@ def trial() -> dict[str, Any] | None:
     return data
 
 
+def _announce() -> None:
+    """Pide a la interfaz que muestre u oculte la cuenta atrás. Sin interfaz, el guardián basta."""
+    try:
+        shell.call("trial", "refresh")
+    except (RuntimeError, subprocess.TimeoutExpired):
+        pass
+
+
 def attempt(wanted: list[dict[str, Any]], timeout: int = TIMEOUT) -> dict[str, Any]:
     """Aplica en vivo y deja armado el guardián. No guarda nada todavía."""
     if trial():
@@ -167,6 +175,7 @@ def attempt(wanted: list[dict[str, Any]], timeout: int = TIMEOUT) -> dict[str, A
     except hypr.HyprError:
         revert()
         raise
+    _announce()
     return {"timeout": timeout}
 
 
@@ -175,8 +184,9 @@ def guard(timeout: int) -> None:
     before = json.loads(sys.stdin.read())
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     time.sleep(timeout)
-    _push(before)
     _trial_file().unlink(missing_ok=True)
+    _push(before)
+    _announce()
 
 
 def _disarm() -> dict[str, Any]:
@@ -190,10 +200,12 @@ def _disarm() -> dict[str, Any]:
 
 def confirm() -> None:
     save(_disarm()["wanted"])
+    _announce()
 
 
 def revert() -> None:
     _push(_disarm()["before"])
+    _announce()
 
 
 def save(monitors: list[dict[str, Any]]) -> None:
