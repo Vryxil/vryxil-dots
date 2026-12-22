@@ -318,6 +318,7 @@ Overlay {
             asynchronous: true
             cache: false
             mipmap: true
+            autoTransform: true         // fotos de móvil con orientación EXIF
             source: path
             sourceSize.width: root.width * (Screen.devicePixelRatio || 1)
         }
@@ -383,8 +384,8 @@ Overlay {
                     role: "caption"
                     color: Wallpapers.error ? Theme.bad : Theme.ink3
                     text: Wallpapers.error || (Wallpapers.scanning ? "Buscando imágenes nuevas…"
-                        : Wallpapers.rejected.length === 1 ? "1 archivo omitido por su formato"
-                        : Wallpapers.rejected.length ? `${Wallpapers.rejected.length} archivos omitidos por su formato` : "")
+                        : Wallpapers.rejected.length === 1 ? "1 archivo no se ha podido leer"
+                        : Wallpapers.rejected.length ? `${Wallpapers.rejected.length} archivos no se han podido leer` : "")
                 }
                 Button { kind: "quiet"; icon: "refresh"; focusable: false; onClicked: Wallpapers.rescan() }
                 Button { kind: "quiet"; icon: "folder"; focusable: false; onClicked: Ui.settings("wallpapers") }

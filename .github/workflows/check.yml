@@ -1,0 +1,19 @@
+name: Comprobaciones
+on:
+  push: { branches: [main] }
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    strategy:
+      fail-fast: false
+      matrix: { group: [engine, setup, lint, hyprland] }
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python python-pillow shellcheck qt6-declarative hyprland fontconfig ttf-dejavu
+      - uses: actions/checkout@v4
+      # Como usuario normal: el instalador se niega a funcionar como root.
+      - run: |
+          useradd -m prueba
+          chown -R prueba .
+          su prueba -c "tests/check.sh ${{ matrix.group }}"

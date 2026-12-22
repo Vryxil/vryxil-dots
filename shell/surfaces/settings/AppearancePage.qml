@@ -45,8 +45,8 @@ Page {
             radius: 11
             petal: room.on ? 34 : 18
             color: Theme.raised
-            border: room.on || room.activeFocus ? Theme.accent : Theme.line
-            borderOpacity: room.on || room.activeFocus ? 1 : 0.8
+            border: room.on ? Theme.accent : Theme.line
+            borderOpacity: room.on ? 1 : 0.8
             elevation: room.on ? 0.3 : 0
             Behavior on petal { Move { ms: 420; curve: Motion.swing } }
         }
@@ -75,7 +75,8 @@ Page {
             }
         }
         T { y: 128; anchors.horizontalCenter: parent.horizontalCenter; role: "serif"; size: 18; font.italic: room.on; text: room.label; color: room.on ? Theme.ink : Theme.ink2 }
-        Tap { onClicked: { room.forceActiveFocus(); room.pick(); } }
+        Ring { anchors.bottomMargin: 36; on: room.activeFocus; petal: room.on ? 38 : 22 }
+        Tap { onClicked: room.pick() }
     }
     Flow {
         Layout.fillWidth: true
@@ -110,7 +111,7 @@ Page {
                 activeFocusOnTab: true
                 Keys.onSpacePressed: Config.set("appearance", "preset", modelData.id)
                 Keys.onReturnPressed: Config.set("appearance", "preset", modelData.id)
-                Sheet { anchors.fill: parent; radius: 10; petal: preset.on ? 34 : 16; color: preset.c.paper; border: preset.on || preset.activeFocus ? preset.c.accent : Theme.line; borderOpacity: 1; Behavior on petal { Move { ms: 420; curve: Motion.swing } } }
+                Sheet { anchors.fill: parent; radius: 10; petal: preset.on ? 34 : 16; color: preset.c.paper; border: preset.on ? preset.c.accent : Theme.line; borderOpacity: 1; Behavior on petal { Move { ms: 420; curve: Motion.swing } } }
                 T { x: 14; y: 12; role: "serif"; size: 19; font.italic: preset.on; text: preset.modelData.name; color: preset.c.ink }
                 Row {
                     x: 14; y: 46; spacing: -4
@@ -119,6 +120,7 @@ Page {
                         Rectangle { required property var modelData; width: 24; height: 15; radius: 8; bottomRightRadius: 3; color: modelData; border.color: preset.c.paper }
                     }
                 }
+                Ring { on: preset.activeFocus; petal: preset.on ? 38 : 20 }
                 Tap { onClicked: Config.set("appearance", "preset", preset.modelData.id) }
             }
         }
@@ -144,10 +146,11 @@ Page {
                         width: 26; height: dot.on ? 32 : 24
                         radii: Qt.vector4d(13, 13, 4, 4)
                         color: dot.modelData
-                        border: dot.on || dot.activeFocus ? Theme.ink : dot.modelData
+                        border: dot.on ? Theme.ink : dot.modelData
                         borderOpacity: 1
                         Behavior on height { Move { ms: 420; curve: Motion.swing } }
                     }
+                    Ring { on: dot.activeFocus; anchors.margins: -2; radius: 15; petal: 6 }
                     Tap { onClicked: Config.set("appearance", "accent", String(dot.index)) }
                 }
             }

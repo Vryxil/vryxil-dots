@@ -114,6 +114,8 @@ def measure(path: Path, group: str) -> dict[str, Any]:
         raise ValueError(f"No es una imagen {path.suffix.lstrip('.').upper()} que se pueda leer") from None
     except Image.DecompressionBombError:
         raise ValueError("La imagen es demasiado grande") from None
+    except PermissionError as error:
+        raise ValueError(f"Sin permiso para usar {paths.tilde(error.filename or path)}") from None
     except (OSError, SyntaxError) as error:
         raise ValueError(f"Archivo dañado o ilegible ({error})") from None
     return {

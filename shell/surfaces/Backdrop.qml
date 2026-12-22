@@ -96,6 +96,7 @@ Variants {
                     y: (win.height - height) / 2
                     source: slide.path
                     fillMode: win.cover ? Image.PreserveAspectCrop : Image.PreserveAspectFit
+                    autoTransform: true
                     asynchronous: true
                     cache: false
                     // Nunca se decodifica más de lo que la pantalla puede mostrar.
