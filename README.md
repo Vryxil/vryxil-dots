@@ -71,7 +71,8 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `A` | Tocador: calendario, sonido, micrófono y avisos |
 | `Super` `,` | Ajustes |
 | `ImprPant` · `Super` `ImprPant` | Capturar la pantalla · la ventana activa |
-| `⇧` `ImprPant` o `Super` `C` | Capturar una zona |
+| `Super` `⇧` `S`, `Super` `C` o `⇧` `ImprPant` | Capturar una zona |
+| `Super` `S` · `Super` `Alt` `S` | Abrir el cajón · guardar en él la ventana |
 | `⇧` + teclas de volumen | Subir, bajar o silenciar el micrófono |
 | `Super` `Esc` | Salir, suspender o apagar |
 | `Super` `L` | Bloquear |

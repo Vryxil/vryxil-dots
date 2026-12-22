@@ -22,7 +22,7 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Spectacle no funciona en Hyprland.** Pide las capturas a KWin, el compositor de Plasma, y sin él muestra un error. No estorba a las teclas de Plissé; puedes conservarlo si también usas Plasma.
 
-**Teclas de captura de algunos portátiles.** Las hay que no envían `ImprPant` sino `Super` `⇧` `S`, como en Windows, y en Plissé eso guarda la ventana en el cajón. Usa `Super` `C`, o cambia el atajo en `user.lua`.
+**Teclas de captura de algunos portátiles.** Las hay que no envían `ImprPant` sino `Super` `⇧` `S`, como en Windows: en ellas la tecla captura una zona y no la pantalla entera.
 
 **Micrófonos virtuales.** Quickshell no muestra las fuentes virtuales, como la de EasyEffects. Si la predeterminada es una de ellas, el Tocador y la barra manejan el micrófono físico; las teclas, la predeterminada.
 

@@ -62,7 +62,7 @@ end
 bind(mod .. " + mouse_down",   hl.dsp.focus({ workspace = "e+1" }), "Escritorio siguiente")
 bind(mod .. " + mouse_up",     hl.dsp.focus({ workspace = "e-1" }), "Escritorio anterior")
 bind(mod .. " + S",            hl.dsp.workspace.toggle_special("cajon"),              "Cajón")
-bind(mod .. " + SHIFT + S",    hl.dsp.window.move({ workspace = "special:cajon" }),   "Guardar en el cajón")
+bind(mod .. " + ALT + S",      hl.dsp.window.move({ workspace = "special:cajon" }),   "Guardar en el cajón")
 
 -- Capturas: a la carpeta de imágenes y al portapapeles. Primero se retira la copia
 -- de la anterior, que si no saldría en la foto.
@@ -76,6 +76,8 @@ bind("Print",          capture("screen"), "Capturar toda la pantalla")
 bind("SHIFT + Print",  capture("area"),   "Capturar una zona")
 bind(mod .. " + Print", capture("window"), "Capturar la ventana activa")
 bind(mod .. " + C",    capture("area"),   "Capturar una zona")
+-- Lo que envía la tecla de captura de muchos portátiles.
+bind(mod .. " + SHIFT + S", capture("area"), "Capturar una zona")
 
 -- Teclas multimedia (la interfaz muestra el indicador al detectar el cambio)
 local held, locked = { locked = true, repeating = true }, { locked = true }

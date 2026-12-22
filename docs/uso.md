@@ -30,7 +30,7 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 |---|---|
 | `ImprPant` | Toda la pantalla (con varios monitores, todos) |
 | `Super` `ImprPant` | La ventana activa |
-| `⇧` `ImprPant` o `Super` `C` | Una zona: arrastra para dibujarla, o haz clic para tomar la ventana o el monitor que haya debajo. `Esc` cancela |
+| `Super` `⇧` `S`, `Super` `C` o `⇧` `ImprPant` | Una zona: arrastra para dibujarla, o haz clic para tomar la ventana o el monitor que haya debajo. `Esc` cancela |
 
 Se guardan en `~/Imágenes/Capturas` y se copian al portapapeles. Al terminar aparece en la esquina una copia en papel: un clic la abre, el icono de carpeta la muestra en Dolphin y el clic derecho la retira. Si algo falla, ahí mismo se dice qué ha pasado.
 
