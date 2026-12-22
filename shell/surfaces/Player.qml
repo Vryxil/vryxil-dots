@@ -58,7 +58,7 @@ Overlay {
             y: (root.height - height * root.k) * 0.46
             scale: root.k
             transformOrigin: Item.Top
-            MouseArea { anchors.fill: parent; onWheel: e => Audio.set(Audio.volume + (e.angleDelta.y > 0 ? 0.04 : -0.04)) }
+            MouseArea { anchors.fill: parent; readonly property Steps wheel: Steps {}; onWheel: e => Audio.nudge(wheel.take(e)) }
 
             // ------------------------------------------------ hoja
             Pleat {

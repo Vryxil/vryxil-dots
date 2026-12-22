@@ -118,7 +118,11 @@ Variants {
                     width: Math.min(implicitWidth, win.width * 0.22)
                 }
             }
-            WheelHandler { onWheel: e => win.go(Math.max(1, strip.active + (e.angleDelta.y < 0 ? 1 : -1))) }
+            WheelHandler {
+                readonly property Steps steps: Steps { travel: 36; level: false }
+                acceptedDevices: PointerDevice.AllDevices
+                onWheel: e => { const n = steps.take(e); if (n) win.go(Math.max(1, strip.active - n)); }
+            }
         }
         function go(n: int): void {
             Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ workspace = ${n} })` : `workspace ${n}`);
@@ -187,7 +191,8 @@ Variants {
                 id: tuneTap
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                 onClicked: e => e.button === Qt.MiddleButton ? Media.toggle() : Ui.toggle("player")
-                onWheel: e => Audio.set(Audio.volume + (e.angleDelta.y > 0 ? 0.04 : -0.04))
+                readonly property Steps wheel: Steps {}
+                onWheel: e => Audio.nudge(wheel.take(e))
             }
             Item {
                 x: 14; y: 4
@@ -286,6 +291,13 @@ Variants {
                     color: Audio.muted ? Theme.ink3 : Theme.ink2
                     anchors.verticalCenter: parent.verticalCenter
                 }
+                Glyph {
+                    id: micGlyph
+                    visible: Audio.micReady
+                    name: Audio.micMuted ? "mic-off" : "mic"; size: 17
+                    color: Audio.micMuted ? Theme.ink3 : Theme.ink2
+                    anchors.verticalCenter: parent.verticalCenter
+                }
                 Row {
                     visible: UPower.displayDevice?.isLaptopBattery ?? false
                     anchors.verticalCenter: parent.verticalCenter
@@ -300,7 +312,14 @@ Variants {
                     T { role: "label"; size: 12; color: Theme.ink2; text: Math.round(parent.level * 100) }
                 }
             }
-            Tap { z: -1; onClicked: Ui.toggle("control"); onWheel: e => Audio.set(Audio.volume + (e.angleDelta.y > 0 ? 0.04 : -0.04)) }
+            Tap {
+                z: -1
+                readonly property Steps wheel: Steps {}
+                // Con el cursor sobre el micrófono, la rueda ajusta el micrófono.
+                readonly property bool onMic: micGlyph.visible && mouseX >= mapFromItem(micGlyph, 0, 0).x - 6 && mouseX <= mapFromItem(micGlyph, micGlyph.width, 0).x + 6
+                onClicked: Ui.toggle("control")
+                onWheel: e => { const n = wheel.take(e); onMic ? Audio.nudgeMic(n) : Audio.nudge(n); }
+            }
         }
     }
 }

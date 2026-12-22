@@ -75,6 +75,10 @@ local function media(key, command, description, flags) bind(key, hl.dsp.exec_cmd
 media("XF86AudioRaiseVolume",  "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 4%+",   "Subir volumen",     held)
 media("XF86AudioLowerVolume",  "wpctl set-volume @DEFAULT_AUDIO_SINK@ 4%-",        "Bajar volumen",     held)
 media("XF86AudioMute",         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",       "Silenciar",         locked)
+-- El micrófono, con las mismas teclas y Mayús.
+media("SHIFT + XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SOURCE@ 4%+", "Subir micrófono", held)
+media("SHIFT + XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 4%-",      "Bajar micrófono", held)
+media("SHIFT + XF86AudioMute",        "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
 media("XF86AudioMicMute",      "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
 media("XF86MonBrightnessUp",   plisse.bin .. " brightness up",                     "Subir brillo",      held)
 media("XF86MonBrightnessDown", plisse.bin .. " brightness down",                   "Bajar brillo",      held)

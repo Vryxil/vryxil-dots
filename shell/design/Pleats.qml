@@ -52,6 +52,7 @@ Item {
         function at(x: real): void { root.moved(Math.max(0, Math.min(1, x / width))); }
         onPressed: e => { root.forceActiveFocus(); at(e.x); }
         onPositionChanged: e => { if (pressed) at(e.x); }
-        onWheel: e => root.nudge(e.angleDelta.y > 0 ? root.step : -root.step)
+        readonly property Steps wheel: Steps {}
+        onWheel: e => { const n = wheel.take(e); if (n) root.nudge(n * root.step); }
     }
 }

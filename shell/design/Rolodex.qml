@@ -26,6 +26,7 @@ ListView {
     reuseItems: false
     currentIndex: 0
 
+    Glide { view: root }
     function step(d: int): void { currentIndex = Math.max(0, Math.min(count - 1, currentIndex + d)); }
 
     delegate: Item {

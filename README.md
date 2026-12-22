@@ -68,8 +68,9 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `V` | Portapapeles |
 | `Super` `R` | Reproductor |
 | `Super` `Espacio` | Aplicaciones |
-| `Super` `A` | Tocador: calendario, sonido y avisos |
+| `Super` `A` | Tocador: calendario, sonido, micrófono y avisos |
 | `Super` `,` | Ajustes |
+| `⇧` + teclas de volumen | Subir, bajar o silenciar el micrófono |
 | `Super` `Esc` | Salir, suspender o apagar |
 | `Super` `L` | Bloquear |
 | `Super` `⇧` `T` | Claro u oscuro |

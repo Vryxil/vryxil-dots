@@ -175,14 +175,21 @@ Overlay {
                         spacing: 14
                         Button { kind: "quiet"; icon: Audio.muted ? "mute" : "volume"; onClicked: Audio.toggle() }
                         Pleats { Layout.fillWidth: true; count: 30; value: Audio.volume; color: Audio.muted ? Theme.ink3 : Theme.accent; onMoved: v => Audio.set(v) }
-                        T { Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Audio.volume * 100) }
+                        T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Audio.volume * 100) }
+                    }
+                    RowLayout {
+                        visible: Audio.micReady
+                        spacing: 14
+                        Button { kind: "quiet"; icon: Audio.micMuted ? "mic-off" : "mic"; onClicked: Audio.toggleMic() }
+                        Pleats { Layout.fillWidth: true; count: 30; value: Audio.micVolume; color: Audio.micMuted ? Theme.ink3 : Theme.accent; onMoved: v => Audio.setMic(v) }
+                        T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Audio.micVolume * 100) }
                     }
                     RowLayout {
                         visible: Brightness.available
                         spacing: 14
                         Button { kind: "quiet"; icon: "sun"; focusable: false }
                         Pleats { Layout.fillWidth: true; count: 30; step: Brightness.step; value: Brightness.value; onMoved: v => Brightness.set(v) }
-                        T { Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Brightness.value * 100) }
+                        T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Brightness.value * 100) }
                     }
                     // Música: un resumen; al pulsarla se abre el reproductor.
                     Item {

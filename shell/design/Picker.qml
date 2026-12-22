@@ -68,6 +68,7 @@ Item {
                 model: root.options
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: Motion.d(200)
+                Glide { view: list }
                 Keys.onReturnPressed: { root.picked(root.options[currentIndex].value); popup.close(); }
                 Keys.onSpacePressed: { root.picked(root.options[currentIndex].value); popup.close(); }
                 highlight: Rectangle { color: Theme.bloom; radius: 6; bottomRightRadius: 13 }

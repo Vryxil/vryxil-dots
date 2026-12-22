@@ -27,7 +27,8 @@ Scope {
         target: Audio
         function onVolumeChanged(): void { root.show(Audio.muted ? "mute" : "volume", Audio.volume, Audio.muted); }
         function onMutedChanged(): void { root.show(Audio.muted ? "mute" : "volume", Audio.volume, Audio.muted); }
-        function onMicMutedChanged(): void { root.show(Audio.micMuted ? "mic-off" : "mic", Audio.micMuted ? 0 : 1, Audio.micMuted); }
+        function onMicVolumeChanged(): void { root.show(Audio.micMuted ? "mic-off" : "mic", Audio.micVolume, Audio.micMuted); }
+        function onMicMutedChanged(): void { root.show(Audio.micMuted ? "mic-off" : "mic", Audio.micVolume, Audio.micMuted); }
     }
     Connections { target: Brightness; function onValueChanged(): void { root.show("sun", Brightness.value, false); } }
 
@@ -65,8 +66,8 @@ Scope {
                     anchors.centerIn: parent
                     spacing: 16
                     Glyph { name: root.icon; size: 21; color: root.dimmed ? Theme.ink3 : Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                    Pleats { width: 170; height: 26; count: 22; interactive: false; value: root.value; color: root.dimmed ? Theme.ink3 : Theme.accent; anchors.verticalCenter: parent.verticalCenter }
-                    T { width: 28; role: "serif"; size: 19; text: Math.round(root.value * 100); anchors.verticalCenter: parent.verticalCenter }
+                    Pleats { width: 164; height: 26; count: 22; interactive: false; value: root.value; color: root.dimmed ? Theme.ink3 : Theme.accent; anchors.verticalCenter: parent.verticalCenter }
+                    T { width: 34; role: "serif"; size: 19; text: Math.round(root.value * 100); anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }

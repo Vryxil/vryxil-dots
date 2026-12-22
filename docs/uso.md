@@ -24,6 +24,19 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 - El botón de la papelera vacía el historial y elimina las miniaturas.
 - La ventana del historial sale en negro en capturas y al compartir pantalla.
 
+## Sonido y micrófono
+
+El Tocador (`Super` `A`) tiene un control plisado para el sonido y otro para el micrófono. El botón de su izquierda silencia.
+
+- En el teclado, las teclas de volumen mueven el sonido, y con `⇧` el micrófono.
+- En la barra, la rueda o dos dedos sobre los iconos cambian el sonido; sobre el icono del micrófono, el micrófono.
+- Mover el nivel de un micrófono silenciado no lo activa: eso solo lo hacen su botón y sus teclas de silencio.
+- El control y el icono aparecen solo si hay un micrófono conectado.
+
+## Touchpad
+
+En las listas y en Ajustes la hoja va pegada a los dedos y sigue con inercia al soltarla. También se puede arrastrar la barra lateral, o pulsar en su carril para saltar. Con las animaciones en *Serenas* la inercia es más corta y con *Ninguna* desaparece.
+
 ## Reproductor
 
 `Super` `R`, o un clic en la música de la barra. Maneja lo que **ya esté sonando** en cualquier aplicación que se anuncie al sistema (MPRIS): Spotify, Firefox, Chromium, VLC, Elisa… mpv necesita el paquete `mpv-mpris`.

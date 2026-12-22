@@ -205,14 +205,8 @@ Overlay {
                     root.lookY = (e.y / height - 0.5) * 2;
                 }
             }
-            property real wheel: 0
-            onWheel: e => {
-                wheel += e.angleDelta.y || -e.angleDelta.x;
-                if (Math.abs(wheel) >= 100) {
-                    root.go(root.index + (wheel < 0 ? 1 : -1));
-                    wheel = 0;
-                }
-            }
+            readonly property Steps wheel: Steps { travel: 36; level: false }
+            onWheel: e => { const n = wheel.take(e); if (n) root.go(root.index - n); }
             onClicked: e => {
                 const hit = root.leafAt(e.x, e.y);
                 if (hit === root.index)
