@@ -101,4 +101,12 @@ plisse doctor
 
 ## Créditos
 
-Desarrollado por [Vryxil](https://github.com/Vryxil). Construido sobre [Hyprland](https://hypr.land), [Quickshell](https://quickshell.org), [cliphist](https://github.com/sentriz/cliphist), [Kitty](https://sw.kovidgoyal.net/kitty/) y [Dolphin](https://apps.kde.org/dolphin/). Tipografías Newsreader (Production Type), Hanken Grotesk (Alfredo Marco Pradil) y DM Mono (Colophon Foundry), bajo licencia SIL OFL. Los fondos incluidos y los iconos son propios.
+Desarrollado por [Vryxil](https://github.com/Vryxil). Construido sobre [Hyprland](https://hypr.land), [Quickshell](https://quickshell.org), [cliphist](https://github.com/sentriz/cliphist), [Kitty](https://sw.kovidgoyal.net/kitty/) y [Dolphin](https://apps.kde.org/dolphin/). Tipografías Newsreader (Production Type), Hanken Grotesk (Alfredo Marco Pradil) y DM Mono (Colophon Foundry). Los fondos incluidos y los iconos son propios.
+
+## Licencia
+
+Copyright © 2026 Vryxil.
+
+Plissé es software libre bajo la [GNU General Public License, versión 3](LICENSE) (GPL-3.0). Puedes usarlo, estudiarlo, modificarlo y compartirlo; si distribuyes una versión modificada, debe llevar esta misma licencia e incluir su código. Se ofrece sin ninguna garantía.
+
+La licencia cubre el código, los iconos y los fondos. Las tipografías de `share/fonts` conservan la suya, SIL Open Font License 1.1, incluida junto a ellas.

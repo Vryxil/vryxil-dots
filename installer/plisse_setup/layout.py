@@ -28,6 +28,7 @@ def build(repo: Path, layout: str, variant: str) -> Plan:
         *_tree(repo / "shell", data / "shell", "Interfaz", skip=(".frag", ".vert", ".glsl")),
         *_tree(repo / "lib", data / "lib", "Motor"),
         *_tree(repo / "installer", data / "installer", "Motor"),
+        Copy(data / "LICENSE", repo / "LICENSE", group="Motor"),
         Copy(data / "installer/uninstall.sh", repo / "uninstall.sh", executable=True, group="Motor"),
         Copy(Path.home() / ".local/bin/plisse", repo / "bin/plisse", executable=True, group="Orden plisse"),
         *_tree(repo / "share/wallpapers", data / "wallpapers", "Fondos"),

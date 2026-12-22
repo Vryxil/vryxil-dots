@@ -72,6 +72,7 @@ FocusScope {
             Key { text: "Construido con" } Value { text: (root.facts.stack ?? []).join(", ") }
             Key { text: "Tipografía" } Value { text: "Newsreader (Production Type), Hanken Grotesk (Alfredo Marco Pradil) y DM Mono (Colophon Foundry), bajo licencia SIL OFL" }
             Key { text: "Fondos" } Value { text: "Generados para Plissé con un trazador de rayos propio" }
+            Key { text: "Licencia" } Value { text: "GPL-3.0. Software libre, sin garantía" }
             Key { text: "Este equipo" } Value { text: (root.facts.system ?? []).join(", ") }
         }
         Item { Layout.fillHeight: true }
