@@ -1,9 +1,7 @@
 // La barra: tres etiquetas de papel colgadas del canto superior, y una cuarta cuando hay música.
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Hyprland
-import Quickshell.Networking
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Wayland
@@ -22,11 +20,14 @@ Variants {
         exclusiveZone: 38
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "plisse-bar"
+        // Solo responden los papeles, no el hueco entre ellos. Se dan medidas y no `item`: Quickshell mide el elemento
+        // con su desplazamiento, y durante la entrada está fuera de la pantalla; la barra se quedaba sin clics.
+        component Zone: Region { property Item of; x: of.x; width: of.visible ? of.width : 0; height: of.visible ? of.height : 0 }
         mask: Region {
-            Region { item: left }
-            Region { item: centre }
-            Region { item: tune.visible ? tune : null }
-            Region { item: right }
+            Zone { of: left }
+            Zone { of: centre }
+            Zone { of: tune }
+            Zone { of: right }
         }
 
         readonly property var monitor: Hyprland.monitorFor(screen)
@@ -275,16 +276,29 @@ Variants {
                     name: "private"; size: 17; color: Theme.accent
                     anchors.verticalCenter: parent.verticalCenter
                 }
+                // Estos dos llevan a su sección; el resto del estado abre el tocador. Con el botón central se encienden y apagan.
                 Glyph {
-                    visible: Bluetooth.defaultAdapter?.enabled ?? false
-                    name: "bluetooth"; size: 17
-                    color: (Bluetooth.devices?.values ?? []).some(d => d.connected) ? Theme.accent : Theme.ink2
+                    visible: Blue.card
+                    name: Blue.icon; size: 17
+                    color: blueTap.hovered ? Theme.ink : Blue.linked.length ? Theme.accent : Blue.on ? Theme.ink2 : Theme.ink3
                     anchors.verticalCenter: parent.verticalCenter
+                    Tap {
+                        id: blueTap
+                        anchors.margins: -6
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        onClicked: e => e.button === Qt.MiddleButton ? Blue.toggle() : Ui.settings("network", "bluetooth")
+                    }
                 }
                 Glyph {
                     name: Net.icon; size: 17
-                    color: Net.connected ? Theme.ink2 : Theme.ink3
+                    color: netTap.hovered ? Theme.ink : Net.connected ? Theme.ink2 : Theme.ink3
                     anchors.verticalCenter: parent.verticalCenter
+                    Tap {
+                        id: netTap
+                        anchors.margins: -6
+                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                        onClicked: e => e.button === Qt.MiddleButton && Net.hasWifi ? Net.toggle() : Ui.settings("network", "net")
+                    }
                 }
                 Glyph {
                     name: Audio.icon; size: 17

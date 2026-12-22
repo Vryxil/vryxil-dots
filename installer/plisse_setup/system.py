@@ -70,6 +70,8 @@ def optional() -> dict[str, str]:
     extra = dict(OPTIONAL)
     if any(Path("/sys/class/backlight").glob("*")):
         extra["brightnessctl"] = "brillo de la pantalla"
+    if any(Path("/sys/class/bluetooth").glob("hci*")) or any(p.read_text().strip() == "bluetooth" for p in Path("/sys/class/rfkill").glob("*/type")):
+        extra |= {"bluez": "Bluetooth", "python-gobject": "códigos al emparejar por Bluetooth"}
     return extra
 
 

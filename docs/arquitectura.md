@@ -8,6 +8,7 @@ lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
   color/                      OKLCH, extracción, paleta y paletas fijas
   targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK, SDDM
   library · display · clipboard · theme · icons · apps · settings · doctor · cli
+  link · pairing              radios, redes ocultas, VPN y códigos de Bluetooth; las listas las da Quickshell
   brightness.sh               brillo con un mínimo visible; es un guion para que la tecla responda al instante
   greeter_root                lo único que se ejecuta como administrador (SDDM)
 shell/                      interfaz en QML para Quickshell
@@ -61,7 +62,7 @@ El tema no tiene una segunda copia del diseño: el instalador lo monta con las p
 
 ## Procesos
 
-En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. Hyprland los lanza una vez por sesión, no en cada recarga.
+En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Hyprland los lanza una vez por sesión, no en cada recarga.
 
 ## Tecnologías
 
@@ -70,6 +71,7 @@ En una sesión hay **una** instancia de Quickshell, un vigilante del portapapele
 | **Quickshell** (QML) | Sombreadores, mallas con perspectiva, capas de Wayland, atajos globales, avisos, PipeWire y bandeja en un solo proceso. Está en los repositorios oficiales. | Rofi, Waybar y similares: no permiten perspectiva ni una misma coreografía. AGS: GTK, sin control fino del dibujo. |
 | **Fondo dibujado por la interfaz** | La galería se convierte en el fondo sin corte. | hyprpaper, awww: otro proceso y sin esa continuidad. |
 | **Motor de color propio** | Garantiza contraste en ambos modos y tiene carácter propio. | matugen y pywal: dan el aspecto Material o paletas sin contraste garantizado. |
+| **NetworkManager y BlueZ, por Quickshell** | Son los que usa casi todo el mundo y avisan de cada cambio sin preguntarles cada poco. NetworkManager no se instala solo: cambiar quién lleva la red es decisión tuya. | nm-applet y blueman: otras ventanas con otro diseño. |
 | **cliphist + wl-clipboard** | Fiables, pequeños, con texto e imágenes. | Un historial propio: más código sin ventaja. |
 | **plasma-integration + Breeze** | Dolphin lee el esquema de KDE y se repinta en vivo, sin perder funciones. | Kvantum y qt6ct: rompen parte de la integración de KDE. |
 | **Configuración en Lua** | Es el formato actual de Hyprland. | `hyprland.conf`: formato anterior. |

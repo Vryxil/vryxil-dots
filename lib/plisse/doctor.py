@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from . import apps, greeter_root, hypr, icons, library, paths, settings, shell, theme
+from . import apps, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
 
 TOOLS = {
     "Hyprland": ("hyprland", "compositor"), "quickshell": ("quickshell", "interfaz"), "kitty": ("kitty", "terminal"),
@@ -44,6 +44,20 @@ def _programs() -> list[Check]:
     gone = [Check(False, f"Aplicación predeterminada · {r['name']}", f"«{r['missing']}» no está instalada", "Elige otra en Ajustes › Aplicaciones") for r in book if r["missing"]]
     chosen = [f"{r['name']}: {next(i['name'] for i in r['items'] if i['id'] == r['current'])}" for r in book if r["current"]]
     return gone or [Check(True, "Aplicaciones predeterminadas", " · ".join(chosen) or "sin elegir")]
+
+
+def _links() -> list[Check]:
+    """Red y Bluetooth. Que otro programa lleve la red, o que una radio esté apagada, es una elección: se cuenta, no se suspende."""
+    now, out = link.status(), []
+    net, blue = now["network"], now["bluetooth"]
+    out.append(Check(True, "Red", "NetworkManager" if net["ready"] else f"la lleva {net['other']}; Ajustes no puede elegir redes" if net["other"]
+                     else "NetworkManager no está en marcha; Ajustes no puede elegir redes"))
+    if blue["card"]:
+        lost = "" if blue["installed"] else "falta el paquete bluez"
+        out.append(Check(not lost, "Bluetooth", lost or ("en marcha" if blue["ready"] else "servicio parado; se activa al encenderlo")
+                         + {"hard": " · apagado con una tecla o interruptor", "soft": " · bloqueado; se desbloquea al encenderlo"}.get(blue["blocked"], "")
+                         + ("" if blue["agent"] else " · sin python-gobject no se puede emparejar con código"), "sudo pacman -S --needed bluez python-gobject"))
+    return out
 
 
 def run() -> list[Check]:
@@ -87,6 +101,7 @@ def run() -> list[Check]:
         # Entrar desde la consola es una elección, no un fallo.
         out.append(Check(manager in ("sddm", ""), "SDDM al encender", {"sddm": "activado", "": "sin activar (sudo systemctl enable sddm.service)"}.get(manager, f"arranca {manager}"),
                          "sudo systemctl enable --force sddm.service"))
+    out += _links()
     if hypr.available():
         errors = [e for e in hypr.query("configerrors") if e]
         out.append(Check(not errors, "Configuración de Hyprland", "sin errores" if not errors else " · ".join(map(str, errors))[:300], "hyprctl configerrors"))

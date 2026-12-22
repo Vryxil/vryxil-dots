@@ -14,6 +14,56 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 
 *Probar cambios* los aplica durante **15 segundos**. Si no confirmas, todo vuelve a como estaba. Quien lo restaura es un proceso aparte: funciona aunque te quedes sin imagen o se cierre la interfaz. `Super` `⇧` `⌫` lo deshace al momento. Hasta que confirmas no se guarda nada.
 
+## Conectividad
+
+**Ajustes › Conectividad** reúne redes y Bluetooth. También se abre pulsando el icono de red o el de Bluetooth de la barra, o el nombre bajo su arco en el tocador. El botón central sobre esos iconos enciende o apaga la radio.
+
+![Conectividad](img/conectividad.jpg)
+
+**Redes**
+
+- Pulsa una red para conectarte. Si pide contraseña, la fila se despliega para escribirla; si no es correcta, lo dice y puedes corregirla ahí mismo.
+- La red en uso enseña dirección, puerta de enlace, DNS, banda y velocidad. Desde ella puedes desconectarte, olvidarla o decidir si se conecta sola.
+- **Otra red** es para las que ocultan su nombre. Las guardadas que no están cerca se pueden olvidar en su propia fila.
+- El cable y las VPN que tengas en NetworkManager aparecen debajo.
+
+**Bluetooth**
+
+- Al abrir la pestaña busca durante 40 segundos, salvo que haya algo conectado: buscar entrecorta el sonido de unos auriculares. **Buscar** lo hace en cualquier momento.
+- Pulsa un dispositivo para emparejarlo. Si usa un código, se muestra o se pide en la propia fila.
+- **Visible para otros** permite emparejar desde un teléfono durante 3 minutos. Solo se aceptan peticiones con la pestaña abierta, y siempre se pregunta.
+- Encenderlo quita también el bloqueo del sistema y, si el servicio está parado, lo activa. Esto último pide la contraseña de administrador una vez.
+
+El **modo avión** apaga todas las radios. Después puedes encender solo el Bluetooth o el Wi-Fi.
+
+### Si la red la lleva otro programa
+
+Elegir redes desde aquí necesita NetworkManager. Si usas iwd, systemd-networkd, dhcpcd o netctl, tu conexión sigue funcionando, pero la lista no aparece. Cambiar corta la red un momento y hay que volver a escribir la contraseña del Wi-Fi, así que Plissé no lo hace por ti.
+
+Instálalo mientras tengas conexión:
+
+```bash
+sudo pacman -S --needed networkmanager
+```
+
+Mira cuál está activo:
+
+```bash
+systemctl list-unit-files --state=enabled | grep -E 'iwd|networkd|dhcpcd|netctl'
+```
+
+Desactiva los que salgan (aquí, iwd y systemd-networkd) y activa NetworkManager:
+
+```bash
+sudo systemctl disable --now iwd.service systemd-networkd.service
+```
+
+```bash
+sudo systemctl enable --now NetworkManager.service
+```
+
+Cierra la sesión y vuelve a entrar. Para volver atrás, desactiva NetworkManager y activa los que tenías.
+
 ## Portapapeles y privacidad
 
 `Super` `V` abre el historial. Escribe para buscar, `←` `→` filtran por tipo, `Intro` pega, `Supr` olvida un elemento.
@@ -138,6 +188,11 @@ Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % de
 | `plisse icons list` · `set NOMBRE` | Temas de iconos |
 | `plisse apps list` · `set PAPEL NOMBRE` | Aplicaciones predeterminadas |
 | `plisse apps run -- PROGRAMA` | Abre un programa en la terminal elegida |
+| `plisse link bluetooth on` · `off` | Bluetooth; al encenderlo quita el bloqueo |
+| `plisse link airplane on` · `off` | Modo avión |
+| `plisse link hidden NOMBRE` | Conecta con una red oculta; pide la contraseña |
+| `plisse open settings bluetooth` | Abre directamente esa pestaña |
+| `plisse link status` | Estado de red y radios |
 | `plisse brightness up` · `down` | Brillo de la pantalla integrada |
 | `plisse library [--force]` | Actualiza la biblioteca |
 | `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `session` · `settings [sección]` | Abre una pantalla |

@@ -30,8 +30,10 @@ Singleton {
     }
     function toggle(name: string): void { open === name ? hide() : show(name); }
     function hide(): void { open = ""; }
-    function settings(where: string): void {
+    property string part: ""                // pestaña dentro de la sección, si las tiene
+    function settings(where: string, inside: var): void {
         section = where;
+        part = inside ?? "";
         show("settings");
     }
 }

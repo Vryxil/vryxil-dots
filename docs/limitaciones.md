@@ -14,6 +14,10 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Iconos.** El tema elegido viste las aplicaciones. Los iconos de la propia interfaz (barra, ajustes, botones) son dibujos de Plissé y no cambian. Una aplicación que traiga su icono fuera de cualquier tema lo conserva.
 
+**Redes.** Elegir redes necesita NetworkManager; con iwd, systemd-networkd u otros, la sección lo dice y [los pasos para cambiar](uso.md#si-la-red-la-lleva-otro-programa) son manuales. Las redes de empresa o universidad, que piden usuario o certificado, se añaden con `nm-connection-editor` y después se usan desde aquí. Una VPN debe tener guardada su contraseña. No se puede compartir la conexión ni cambiar la IP o el DNS a mano.
+
+**Bluetooth.** Sin `python-gobject` solo se emparejan los dispositivos que no usan código. No se envían ni reciben archivos. BlueZ apenas explica por qué falla una conexión, así que el aviso es genérico. Si el servicio se activa con la sesión ya abierta, la interfaz se reinicia una vez para verlo.
+
 **Aplicaciones predeterminadas.** Cada programa puede ignorarlas: algunos preguntan o traen su propia lista. Los colores de Plissé solo visten a Kitty y Dolphin; si eliges otra terminal u otro gestor de archivos, conservan los suyos. Una aplicación GTK que abra un programa de consola usa la terminal que ella conozca, no la elegida.
 
 **Portapapeles.** Un texto que copias a mano de una web no lleva ninguna marca de secreto. Si es una contraseña normal, Plissé no puede distinguirla: usa el modo privado. Las exclusiones por aplicación miran la ventana activa en el momento de copiar.

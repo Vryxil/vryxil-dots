@@ -8,10 +8,10 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import paths
+from . import link, paths
 
 SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "session")
-SECTIONS = ("display", "wallpapers", "appearance", "apps", "clipboard", "keys", "about")
+SECTIONS = ("display", "network", "bluetooth", "wallpapers", "appearance", "apps", "clipboard", "keys", "about")
 
 
 def root() -> Path:
@@ -45,6 +45,7 @@ def call(target: str, function: str, *args: str) -> str:
 def start() -> None:
     if not (root() / "shell.qml").exists():
         raise RuntimeError(f"Falta la interfaz en {paths.tilde(root())}")
+    link.wake_bluetooth()
     # -n: si ya hay una instancia de esta configuración, sale sin duplicarla.
     done = _qs("-p", str(root()), "-n", "-d")
     if done.returncode:

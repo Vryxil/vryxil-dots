@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, clipboard, display, icons, library, settings
+from plisse import apps, capture, clipboard, display, icons, library, link, settings
 from plisse.color import extract, palette, presets
 from plisse.targets import ini, kde
 
@@ -433,6 +433,112 @@ class Icons(Home):
         self.assertEqual(kde._twin(base, first, True), base)
         self.assertEqual(kde._twin(base, first, False), first)
         self.assertEqual(kde._twin(base, "1,2,3", False), base)
+
+
+class Link(Home):
+    """Red y Bluetooth, con un equipo de mentira: su /sys y las órdenes del sistema."""
+
+    NAMES = 'as 3 "org.freedesktop.DBus" ":1.4" "{}"'
+
+    def setUp(self):
+        super().setUp()
+        self.sys = self.home / "raiz/sys/class"
+        self.sys.mkdir(parents=True)
+        os.environ["PLISSE_SYSROOT"] = str(self.home / "raiz")
+        self.calls, self.inputs, self.answers = [], [], {}
+        patch = mock.patch.object(link, "_run", self.answer)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def answer(self, *args, timeout=15, text=None):
+        self.calls.append(" ".join(args))
+        self.inputs.append(text)
+        code, out, err = next((v() if callable(v) else v for k, v in self.answers.items() if k in self.calls[-1]), (0, "", ""))
+        return subprocess.CompletedProcess(args, code, out, err)
+
+    def switch(self, name, kind, soft=0, hard=0):
+        folder = self.sys / "rfkill" / name
+        folder.mkdir(parents=True, exist_ok=True)
+        for key, value in {"type": kind, "soft": soft, "hard": hard}.items():
+            (folder / key).write_text(f"{value}\n")
+
+    def adapter(self):
+        (self.sys / "bluetooth/hci0").mkdir(parents=True)
+        (self.sys / "bluetooth/hci0:11").mkdir()        # una conexión, no un adaptador
+
+    def test_colons_inside_a_name_survive(self):
+        self.assertEqual(link.fields(r"yes:Casa\: ático\\:5180 MHz"), ["yes", "Casa: ático\\", "5180 MHz"])
+
+    def test_status_tells_why_there_is_no_radio(self):
+        self.switch("rfkill0", "bluetooth", soft=1)
+        self.switch("rfkill1", "wlan", hard=1)
+        self.answers["ListNames"] = (0, self.NAMES.format("net.connman.iwd"), "")
+        now = link.status()
+        self.assertEqual((now["network"]["ready"], now["network"]["other"]), (False, "iwd"))
+        self.assertEqual((now["wifi"]["blocked"], now["bluetooth"]["blocked"], now["airplane"]), ("hard", "soft", True))
+        self.assertTrue(now["bluetooth"]["card"], "bloqueado, el adaptador puede desaparecer: basta su interruptor")
+
+    def test_a_computer_without_radios(self):
+        now = link.status()
+        self.assertEqual((now["wifi"]["card"], now["bluetooth"]["card"], now["airplane"], now["vpn"]), (False, False, False, []))
+
+    def test_bluetooth_is_unblocked_and_powered(self):
+        """El fallo original: bloqueado, la interfaz pedía encenderlo y nadie contestaba."""
+        self.adapter()
+        self.switch("rfkill0", "bluetooth", soft=1)
+        self.answers["ListNames"] = (0, self.NAMES.format(link.BLUEZ), "")
+        link.bluetooth(True)
+        self.assertIn("rfkill unblock bluetooth", self.calls)
+        self.assertFalse([c for c in self.calls if "systemctl" in c], "si ya está en marcha no se pide permiso")
+        self.assertTrue(self.calls[-1].endswith("/org/bluez/hci0 org.bluez.Adapter1 Powered b true"))
+
+    def test_bluetooth_physical_switch_is_explained(self):
+        self.adapter()
+        self.switch("rfkill0", "bluetooth", hard=1)
+        with self.assertRaisesRegex(RuntimeError, "interruptor o una tecla"):
+            link.bluetooth(True)
+        self.assertEqual(self.calls, [])
+
+    def test_bluetooth_service_is_enabled_once(self):
+        self.adapter()
+        self.answers["ListNames"] = (0, self.NAMES.format("org.otro"), "")
+        self.answers["systemctl"] = (1, "", "sin permiso")
+        with mock.patch.object(link.Path, "exists", return_value=True), self.assertRaisesRegex(RuntimeError, "no se ha dado permiso"):
+            link.bluetooth(True)
+        self.assertEqual([c for c in self.calls if "systemctl" in c], ["systemctl enable --now bluetooth.service"])
+
+    def test_shell_start_leaves_other_computers_alone(self):
+        link.wake_bluetooth()
+        self.assertEqual(self.calls, [])
+        self.adapter()
+        link.wake_bluetooth()
+        self.assertEqual(len(self.calls), 1)
+
+    def test_hidden_network_keeps_the_password_out_of_sight(self):
+        tries = iter([(4, "", "Error: Secrets were required"), (0, "", "")])
+        made = iter(["u-1", "u-2"])
+        self.answers = {"connection add": lambda: (0, f"Connection 'Secreta' ({next(made)}) successfully added.", ""), "connection up": lambda: next(tries)}
+        link.hidden("Secreta", "escondida99")
+        self.assertFalse([c for c in self.calls if "escondida99" in c])
+        self.assertIn("802-11-wireless-security.psk:escondida99\n", self.inputs)
+        self.assertEqual([c for c in self.calls if "delete" in c], ["nmcli connection delete u-1"], "el intento fallido no se queda guardado")
+        self.assertIn("sae", [c for c in self.calls if "connection add" in c][1])
+
+    def test_hidden_network_that_is_not_there(self):
+        self.answers = {"connection add": (0, "Connection 'X' (u-9) successfully added.", ""), "connection up": (4, "", "The Wi-Fi network could not be found")}
+        with self.assertRaisesRegex(RuntimeError, "No se ha encontrado"):
+            link.hidden("X", "")
+        self.assertIn("nmcli connection delete u-9", self.calls)
+
+    def test_profiles_are_told_apart(self):
+        self.answers["connection show"] = (0, "a:802-11-wireless:yes:Casa\nb:wireguard:no:Oficina\\: norte\nc:vpn:yes:Uni\n", "")
+        found = link.profiles()
+        self.assertEqual(found["vpn"], [{"id": "b", "name": "Oficina: norte", "on": False}, {"id": "c", "name": "Uni", "on": True}])
+        self.assertEqual(found["saved"], [{"id": "a", "name": "Casa"}])
+        with self.assertRaises(ValueError):
+            link.forget("b")
+        link.forget("a")
+        self.assertEqual([c for c in self.calls if "delete" in c], ["nmcli connection delete a"], "solo se olvidan redes Wi-Fi")
 
 
 class Library(Home):

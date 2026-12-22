@@ -15,6 +15,7 @@ Overlay {
         focus: true
         readonly property var sections: [
             { id: "display", name: "Pantalla", icon: "display", page: display },
+            { id: "network", name: "Conectividad", icon: "wifi", page: network },
             { id: "wallpapers", name: "Fondos", icon: "gallery", page: wallpapers },
             { id: "appearance", name: "Apariencia", icon: "palette", page: appearance },
             { id: "apps", name: "Aplicaciones", icon: "apps", page: programs },
@@ -28,6 +29,7 @@ Overlay {
         Component { id: display; DisplayPage {} }
         Component { id: wallpapers; WallpapersPage {} }
         Component { id: appearance; AppearancePage {} }
+        Component { id: network; NetworkPage {} }
         Component { id: programs; AppsPage {} }
         Component { id: clipboard; ClipboardPage {} }
         Component { id: keys; KeysPage {} }
@@ -62,7 +64,7 @@ Overlay {
         Pleat {
             id: book
             anchors.centerIn: parent
-            width: Math.min(1216, root.width - 60)
+            width: Math.min(1272, root.width - 60)
             height: Math.min(740, root.height - 110)
             progress: overlay.progress
             vertical: false

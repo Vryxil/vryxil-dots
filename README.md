@@ -93,6 +93,7 @@ Van en `~/Imágenes/Wallpapers` (la carpeta de imágenes de tu sistema). Cada su
 ## Personalizar
 
 - Lo visual, en **Ajustes**.
+- Wi-Fi, cable, VPN y Bluetooth, en **Ajustes › Conectividad**.
 - Qué programa abre cada cosa, en **Ajustes › Aplicaciones**.
 - Hyprland, en `~/.config/hypr/user.lua`: se carga al final y siempre manda.
 - Kitty, en `~/.config/kitty/kitty.conf`, entre los dos bloques de Plissé.
@@ -106,7 +107,7 @@ plisse doctor
 
 ## Documentación
 
-- [Uso](docs/uso.md): ajustes, pantallas, portapapeles, privacidad y orden `plisse`.
+- [Uso](docs/uso.md): ajustes, pantallas, conectividad, portapapeles, privacidad y orden `plisse`.
 - [Diseño](docs/diseno.md): la idea, la forma, el movimiento y el color.
 - [Arquitectura](docs/arquitectura.md): piezas, flujo, tecnologías elegidas y descartadas, desarrollo.
 - [Limitaciones](docs/limitaciones.md): lo que no se puede hacer, y qué se hace en su lugar.

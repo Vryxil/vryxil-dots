@@ -15,6 +15,8 @@ FocusScope {
 
     readonly property Item focused: Window.activeFocusItem
     onFocusedChanged: {
+        // Si un control se desactiva mientras trabaja, el foco pasa a su contenedor: eso no es ir a ninguna parte.
+        if (!focused || focused instanceof Loader) return;
         for (let i = focused; i; i = i.parent)
             if (i === column) { scroller.reveal(focused); return; }
     }

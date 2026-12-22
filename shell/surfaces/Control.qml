@@ -3,7 +3,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Bluetooth
 import qs.core
 import qs.design
 
@@ -35,6 +34,7 @@ Overlay {
             property string name
             property string state
             property bool on
+            property var more: null     // abre los detalles
             signal toggled()
             width: 76
             height: 128
@@ -70,6 +70,16 @@ Overlay {
             T { anchors.horizontalCenter: parent.horizontalCenter; y: 85; role: "label"; size: 12; text: door.name }
             T { anchors.horizontalCenter: parent.horizontalCenter; y: 102; width: Math.min(implicitWidth, 82); role: "caption"; size: 11; text: door.state }
             Tap { id: hover; onClicked: { door.forceActiveFocus(); door.toggled(); } }
+            // El arco enciende y apaga; el nombre lleva a los detalles.
+            Rectangle {
+                visible: door.more !== null
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 119; height: 1; width: under.hovered ? 46 : 14
+                color: under.hovered ? Theme.accent : Theme.line
+                Behavior on width { Move { ms: 320 } }
+                Behavior on color { Tint {} }
+            }
+            Tap { id: under; visible: door.more !== null; anchors.topMargin: 82; onClicked: door.more() }
         }
 
         Pleat {
@@ -157,14 +167,13 @@ Overlay {
                             icon: Net.icon; name: Net.wired ? "Red" : "Wi-Fi"; state: Net.name
                             on: Net.wired !== null || Net.wifiOn
                             onToggled: if (Net.hasWifi) Net.toggle()
+                            more: () => Ui.settings("network", "net")
                         }
                         Door {
-                            readonly property var adapter: Bluetooth.defaultAdapter
-                            readonly property var device: (Bluetooth.devices?.values ?? []).find(d => d.connected) ?? null
-                            visible: adapter !== null
-                            icon: "bluetooth"; name: "Bluetooth"; on: adapter?.enabled ?? false
-                            state: device ? device.name : on ? "Sin dispositivos" : "Apagado"
-                            onToggled: adapter.enabled = !adapter.enabled
+                            visible: Blue.card
+                            icon: Blue.icon; name: "Bluetooth"; on: Blue.on; state: Blue.note
+                            onToggled: Blue.toggle()
+                            more: () => Ui.settings("network", "bluetooth")
                         }
                         Door { icon: Notifs.quiet ? "bell-off" : "bell"; name: "Silencio"; on: Notifs.quiet; state: on ? "Sin avisos" : "Con avisos"; onToggled: Notifs.quiet = !Notifs.quiet }
                         Door { icon: Theme.dark ? "moon" : "sun"; name: "Tema"; on: Theme.dark; state: Theme.dark ? "Oscuro" : "Claro"; onToggled: Theme.setMode(Theme.dark ? "light" : "dark") }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import subprocess
@@ -184,6 +185,41 @@ def programs(a: argparse.Namespace) -> int:
     return 0
 
 
+def connectivity(a: argparse.Namespace) -> int:
+    from . import link
+
+    def on(value: str | None) -> bool:
+        if value not in ("on", "off"):
+            raise ValueError(f"uso: plisse link {a.what} on|off")
+        return value == "on"
+
+    value = a.value[0] if a.value else None
+    if a.what == "status":
+        _out(link.status())
+    elif a.what == "bluetooth":
+        link.bluetooth(on(value))
+    elif a.what == "airplane":
+        link.airplane(on(value))
+    elif a.what == "agent":
+        try:
+            from . import pairing
+        except ImportError:
+            raise RuntimeError("Falta python-gobject para emparejar con código: sudo pacman -S python-gobject") from None
+        pairing.run()
+    elif value is None:
+        raise ValueError(f"falta un valor para «{a.what}»")
+    elif a.what == "details":
+        _out(link.details(value))
+    elif a.what == "hidden":
+        # La contraseña llega por la entrada para que no quede a la vista en la lista de procesos.
+        link.hidden(value, sys.stdin.readline().rstrip("\n") if not sys.stdin.isatty() else getpass.getpass("Contraseña (vacía si es abierta): "))
+    elif a.what == "forget":
+        link.forget(value)
+    else:
+        link.tunnel(value, on(a.value[1] if len(a.value) > 1 else None))
+    return 0
+
+
 def media(a: argparse.Namespace) -> int:
     if a.what == "status":
         now = json.loads(shell.call("media", "status"))
@@ -319,6 +355,9 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("what", choices=["list", "set", "run", "reveal"], help="run abre un programa en la terminal elegida; reveal enseña un archivo en su carpeta")
     s.add_argument("value", nargs="*")
     s.add_argument("--json", action="store_true")
+    s = cmd("link", connectivity, "red, Bluetooth y modo avión")
+    s.add_argument("what", choices=["status", "bluetooth", "airplane", "details", "hidden", "forget", "vpn", "agent"], help="bluetooth on|off · airplane on|off · details INTERFAZ · hidden NOMBRE · forget UUID · vpn UUID on|off")
+    s.add_argument("value", nargs="*")
     s = cmd("display", displays, "pantallas, con reversión automática")
     s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard"])
     s.add_argument("value", nargs="?")

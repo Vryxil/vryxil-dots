@@ -38,7 +38,7 @@ ShellRoot {
     })
     IpcHandler {
         target: "ui"
-        function settings(section: string): void { Ui.settings(section); }
+        function settings(section: string): void { section === "bluetooth" ? Ui.settings("network", section) : Ui.settings(section); }
     }
     // Mandos del reproductor: las teclas multimedia y `plisse media` llegan aquí.
     readonly property var controls: ({
