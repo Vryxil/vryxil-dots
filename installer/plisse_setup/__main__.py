@@ -36,10 +36,10 @@ def choose_keyboard(args: argparse.Namespace, fresh: bool) -> tuple[str, str]:
 def describe(plan: files.Plan, need: list[str], extra: list[str], repo: Path) -> None:
     ui.section("Qué se va a hacer")
     if need:
-        ui.item(f"Instalar {len(need)} paquetes de los repositorios oficiales")
+        ui.item("Instalar un paquete de los repositorios oficiales" if len(need) == 1 else f"Instalar {len(need)} paquetes de los repositorios oficiales")
         ui.flow(need)
     if extra:
-        ui.item(f"Ofrecer {len(extra)} paquetes opcionales")
+        ui.item("Ofrecer un paquete opcional" if len(extra) == 1 else f"Ofrecer {len(extra)} paquetes opcionales")
         ui.flow([f"{p} ({system.optional()[p]})" for p in extra])
     if not need and not extra:
         ui.item("Paquetes: no falta ninguno")
@@ -79,7 +79,7 @@ def describe(plan: files.Plan, need: list[str], extra: list[str], repo: Path) ->
         ui.warn("Tienes un hyprland.conf. No se modifica, pero Hyprland dará prioridad al nuevo hyprland.lua. Si desinstalas Plissé, volverá a usarse el tuyo.")
 
 
-def install_packages(need: list[str], args: argparse.Namespace) -> list[str]:
+def install_packages(need: list[str], args: argparse.Namespace, vital: bool = True) -> list[str]:
     """Instala con el ayudante de AUR si lo hay o con pacman. Devuelve lo que sigue faltando."""
     if not need:
         return []
@@ -97,7 +97,10 @@ def install_packages(need: list[str], args: argparse.Namespace) -> list[str]:
     if left:
         print()
         ui.warn("No se han podido instalar todos: " + ", ".join(left))
-        ui.quiet("Suele pasar cuando la lista de paquetes está anticuada. Arch no admite actualizaciones parciales, así que hay que actualizar todo el sistema.")
+        if not vital:
+            ui.quiet("Son opcionales: se puede seguir sin ellos. El motivo que da pacman está arriba.")
+            return left
+        ui.quiet("El motivo que da pacman está arriba. Si no encuentra algún archivo (error 404), la lista de paquetes está anticuada: Arch no admite actualizaciones parciales, así que hay que actualizar todo el sistema.")
         # Una actualización completa nunca se da por aceptada con --yes: afecta a mucho más que Plissé.
         if not args.yes and ui.ask("¿Actualizar el sistema e intentarlo de nuevo?"):
             subprocess.run([*base, "-Syu", "--needed", *need], check=False)
@@ -221,7 +224,7 @@ def install(args: argparse.Namespace) -> int:
 
     left = install_packages(need, args)
     if extra and ui.ask("¿Instalar también los opcionales? " + ", ".join(extra), assume=args.yes):
-        install_packages(extra, args)
+        install_packages(extra, args, vital=False)
     critical = {"hyprland", "quickshell", "python-pillow"} & set(left)
     if critical:
         ui.bad("Sin " + ", ".join(sorted(critical)) + " Plissé no puede funcionar", "No se ha copiado ninguna configuración. Resuelve los paquetes y vuelve a ejecutar el instalador.")
@@ -290,9 +293,9 @@ def uninstall(args: argparse.Namespace) -> int:
     for path, _ in todo.blocks:
         ui.item(f"Quitar las líneas de Plissé de {paths.tilde(path)}")
     ui.item("Devolver el tema anterior de KDE y GTK")
-    ui.item("Conservar tus fondos, las copias de seguridad y los paquetes")
     if args.purge:
-        ui.warn("Con --purge se borran también los ajustes, el historial del portapapeles, la caché y las copias de seguridad de Plissé.")
+        ui.item("Borrar los ajustes, el historial del portapapeles y la caché de Plissé", "--purge")
+    ui.item("Conservar tus fondos, las copias de seguridad y los paquetes")
     if args.dry_run:
         print()
         ui.text("Es una simulación: no se ha cambiado nada.")
@@ -314,14 +317,17 @@ def uninstall(args: argparse.Namespace) -> int:
         ui.good("Lo que habías editado está en", paths.tilde(aside))
     files.record_file().unlink(missing_ok=True)
     if args.purge:
-        for folder in (paths.config(), paths.state(), paths.cache()):
-            shutil.rmtree(folder, ignore_errors=True)
+        for path in (paths.config(), paths.cache(), *(p for p in paths.state().glob("*") if p.name != "backups")):
+            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
         ui.good("Ajustes, historial y caché borrados")
-    for folder in (paths.config_home() / "hypr/plisse/generated", paths.config_home() / "hypr/plisse", paths.config_home() / "kitty/plisse", paths.data()):
+    vault = paths.state() / "backups"
+    for folder in (vault, paths.state()):
         try:
-            folder.rmdir()
+            folder.rmdir()          # solo si están vacías: las copias no se borran nunca
         except OSError:
             pass
+    if vault.is_dir():
+        ui.good("Tus copias de seguridad siguen en", paths.tilde(vault))
     if record["packages"]:
         ui.section("Paquetes")
         ui.text("Los paquetes que instaló Plissé siguen ahí, porque puede que los uses. Si quieres quitar alguno:")
@@ -340,11 +346,12 @@ def main() -> int:
     one.add_argument("--no-packages", action="store_true", help="no instala paquetes")
     one.add_argument("--keyboard", metavar="CÓDIGO[:VARIANTE]", help="distribución de teclado, por ejemplo es o us:intl")
     two = sub.add_parser("uninstall", help="desinstala y restaura")
-    two.add_argument("--purge", action="store_true", help="borra también ajustes, historial, caché y copias")
+    two.add_argument("--purge", action="store_true", help="borra también ajustes, historial y caché (las copias de seguridad, nunca)")
     for each in (one, two):
         each.add_argument("-y", "--yes", action="store_true", help="acepta el plan sin preguntar")
         each.add_argument("--dry-run", action="store_true", help="solo muestra lo que haría")
     args = parser.parse_args()
+    sys.stdout.reconfigure(line_buffering=True)     # en orden con lo que escriba pacman, también en un archivo
     with open(paths.runtime() / "setup.lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

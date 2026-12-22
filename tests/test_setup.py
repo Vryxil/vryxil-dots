@@ -92,8 +92,9 @@ class Installer(unittest.TestCase):
         for name, data in before.items():
             self.assertEqual(after.get(name), data, name)
         # Las cachés de fontconfig y KDE son de esos programas, no nuestras.
-        left = [n for n in after if n not in before and not n.startswith((".cache/fontconfig/", ".cache/ksycoca6"))]
+        left = [n for n in after if n not in before and not n.startswith((".cache/fontconfig/", ".cache/ksycoca6", ".local/state/plisse/backups/"))]
         self.assertEqual(left, [], "han quedado restos")
+        self.assertIn("-- la mía\n", [p.read_text() for p in (self.home / ".local/state/plisse/backups").rglob("hyprland.lua")])
 
     def test_edited_files_are_never_lost(self):
         self.install()
@@ -108,6 +109,13 @@ class Installer(unittest.TestCase):
         self.run_setup("uninstall", "--yes")
         self.assertFalse(user.exists())
         self.assertIn("-- mis atajos\n", [p.read_text() for p in (self.home / ".local/state/plisse/backups").rglob("user.lua")])
+
+    def test_clean_home_ends_clean(self):
+        self.install()
+        self.run_setup("uninstall", "--yes", "--purge")
+        left = [str(p.relative_to(self.home)) for p in self.home.rglob("*")]
+        left = [n for n in left if not n.startswith((".cache", "run", "Pictures"))]
+        self.assertLessEqual(set(left), {".config", ".local", ".local/share", ".local/state"})
 
     def test_symlinked_config_is_preserved(self):
         """Quien usa stow tiene enlaces: se guarda el enlace, no se escribe en su repositorio."""

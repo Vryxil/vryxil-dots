@@ -11,7 +11,7 @@ jobs:
       matrix: { group: [engine, setup, lint, hyprland] }
     steps:
       - run: pacman -Syu --noconfirm --needed git python python-pillow shellcheck qt6-declarative hyprland fontconfig ttf-dejavu
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # Como usuario normal: el instalador se niega a funcionar como root.
       - run: |
           useradd -m prueba

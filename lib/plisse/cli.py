@@ -251,13 +251,15 @@ def parser() -> argparse.ArgumentParser:
     cmd("session", session, "prepara la sesión (lo llama Hyprland al iniciar)")
     cmd("doctor", doctor, "revisa la instalación")
     cmd("about", about, "versión y ficha del equipo (JSON)")
-    s = cmd("uninstall", uninstall, "desinstala Plissé y restaura las copias")
-    s.add_argument("rest", nargs=argparse.REMAINDER)
+    cmd("uninstall", uninstall, "desinstala Plissé y restaura las copias", add_help=False)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parser().parse_args(argv)
+    args, rest = parser().parse_known_args(argv)
+    args.rest = rest
+    if rest and args.cmd != "uninstall":        # el desinstalador interpreta sus propias opciones
+        parser().error("no se reconoce: " + " ".join(rest))
     try:
         return args.func(args) or 0
     except (ValueError, KeyError, RuntimeError, hypr.HyprError, OSError, subprocess.SubprocessError) as error:

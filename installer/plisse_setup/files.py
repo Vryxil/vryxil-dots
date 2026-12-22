@@ -280,9 +280,8 @@ def undo_all(record: dict[str, Any], todo: Removal, generated: list[Path]) -> Pa
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(original, path, follow_symlinks=False)
     # Solo carpetas creadas por la instalación y que hayan quedado vacías.
-    for name in sorted(record["folders"], key=len, reverse=True):
-        for cache in (Path(name) / "__pycache__",):
-            shutil.rmtree(cache, ignore_errors=True)
+    made = {*record["folders"], *(str(p.parent) for p in generated), str(paths.data_home() / "color-schemes")}
+    for name in sorted(made, key=len, reverse=True):
         try:
             Path(name).rmdir()
         except OSError:

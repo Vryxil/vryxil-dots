@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Instalador de Plissé. Se puede ejecutar desde el repositorio o directamente:
+# Instalador de Plissé. Desde una copia del repositorio: ./install.sh
+# Si el repositorio es público, también directamente:
 #   bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh)
 # Este archivo solo prepara el terreno; el trabajo lo hace installer/plisse_setup.
 set -euo pipefail
 
-REPO="https://github.com/Vryxil/vryxil-dots.git"
+REPO="${PLISSE_REPO:-https://github.com/Vryxil/vryxil-dots.git}"
 say()  { printf '\n  %s\n' "$*"; }
 stop() { printf '\n  \033[31m%s\033[0m\n\n' "$*" >&2; exit 1; }
 
