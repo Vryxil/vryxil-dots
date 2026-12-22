@@ -25,7 +25,7 @@ EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp", ".tif", ".tiff"
 # Qt los abre siempre; el resto se convierte una vez para no depender de complementos.
 NATIVE = {"JPEG", "PNG", "WEBP"}
 PREVIEW = 1280
-INDEX_VERSION = 4
+INDEX_VERSION = 5
 MAX_PIXELS = 200_000_000
 
 
@@ -82,6 +82,10 @@ def discover(cfg: dict[str, Any]) -> tuple[list[tuple[Path, str]], list[dict[str
     return list(found.values()), problems
 
 
+class Passing(ValueError):
+    """Fallo del sistema y no de la imagen (permisos, disco lleno): se reintenta en la próxima revisión."""
+
+
 def measure(path: Path, group: str) -> dict[str, Any]:
     """Abre la imagen, guarda su vista previa y calcula su semilla. Lanza ValueError si no sirve."""
     from PIL import Image, ImageOps, UnidentifiedImageError
@@ -114,10 +118,10 @@ def measure(path: Path, group: str) -> dict[str, Any]:
         raise ValueError(f"No es una imagen {path.suffix.lstrip('.').upper()} que se pueda leer") from None
     except Image.DecompressionBombError:
         raise ValueError("La imagen es demasiado grande") from None
-    except PermissionError as error:
-        raise ValueError(f"Sin permiso para usar {paths.tilde(error.filename or path)}") from None
     except (OSError, SyntaxError) as error:
-        raise ValueError(f"Archivo dañado o ilegible ({error})") from None
+        if getattr(error, "errno", None):
+            raise Passing(f"{error.strerror}: {paths.tilde(error.filename or path)}") from None
+        raise ValueError(f"Archivo dañado o incompleto ({error})") from None
     return {
         "path": str(path), "render": str(render), "preview": str(preview), "name": pretty(path), "collection": group,
         "width": width, "height": height, "bytes": stat.st_size, "mtime": stat.st_mtime_ns,
@@ -130,7 +134,7 @@ def scan(cfg: dict[str, Any] | None = None, force: bool = False) -> dict[str, An
     cfg = cfg or settings.load()
     old = _read(index_file(), {})
     known = {} if force or old.get("version") != INDEX_VERSION else {i["path"]: i for i in old.get("items", [])}
-    refused = {} if force else {r["path"]: r for r in old.get("rejected", []) if "mtime" in r}
+    refused = {} if force or old.get("version") != INDEX_VERSION else {r["path"]: r for r in old.get("rejected", []) if "mtime" in r}
     files, rejected = discover(cfg)
     items, todo = [], []
     for path, group in files:
@@ -150,6 +154,8 @@ def scan(cfg: dict[str, Any] | None = None, force: bool = False) -> dict[str, An
         path, group, stamp = entry
         try:
             return measure(path, group), None
+        except Passing as error:
+            return None, {"path": paths.tilde(path), "reason": str(error)}
         except ValueError as error:
             return None, {"path": paths.tilde(path), "reason": str(error), "mtime": stamp}
 

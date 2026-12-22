@@ -384,8 +384,8 @@ Overlay {
                     role: "caption"
                     color: Wallpapers.error ? Theme.bad : Theme.ink3
                     text: Wallpapers.error || (Wallpapers.scanning ? "Buscando imágenes nuevas…"
-                        : Wallpapers.rejected.length === 1 ? "1 archivo no se ha podido leer"
-                        : Wallpapers.rejected.length ? `${Wallpapers.rejected.length} archivos no se han podido leer` : "")
+                        : Wallpapers.rejected.length === 1 ? `${Wallpapers.rejected[0].path}: ${Wallpapers.rejected[0].reason.toLowerCase()}`
+                        : Wallpapers.rejected.length ? `${Wallpapers.rejected.length} elementos no se han podido leer` : "")
                 }
                 Button { kind: "quiet"; icon: "refresh"; focusable: false; onClicked: Wallpapers.rescan() }
                 Button { kind: "quiet"; icon: "folder"; focusable: false; onClicked: Ui.settings("wallpapers") }

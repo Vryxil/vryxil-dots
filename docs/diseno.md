@@ -1,0 +1,46 @@
+# Diseño
+
+## La idea
+
+Una sola materia: papel mate y tela plisada bajo una luz rasante. Y una sola regla: **lo activo se despliega; lo demás permanece plegado.** Casi todo sale de ahí. La galería es un libro acordeón con una hoja abierta. Los ajustes son lomos; el elegido se abre. En el portapapeles, el elemento seleccionado se extiende y los demás son un doblez. Un interruptor es una puerta y un control de volumen, una fila de pliegues.
+
+## La forma
+
+- **El arco.** La marca son arcos anidados. Reaparece en los interruptores, el día de hoy en el calendario, las puertas de la sesión y el bloqueo.
+- **El pétalo.** Cada hoja tiene tres esquinas discretas y una, abajo a la derecha, muy redondeada. Crece cuando el elemento está elegido: la selección se nota en la forma, no solo en el color.
+- **El pliegue.** Bandas alternas de luz y sombra. Está en las carpetas de Dolphin, en los lomos y en las transiciones.
+
+Las superficies son opacas. La profundidad viene de la sombra, el canto y la perspectiva, no de la transparencia ni del desenfoque.
+
+## La letra
+
+| | |
+|---|---|
+| **Newsreader** | Títulos, números y nombres. La cursiva marca lo elegido. |
+| **Hanken Grotesk** | Interfaz y Dolphin |
+| **DM Mono** | Terminal |
+
+## El movimiento
+
+Cuatro curvas para todo (`shell/core/Motion.qml`):
+
+| Curva | Cuándo |
+|---|---|
+| `unfold` | Llegar: rápido y muy asentado |
+| `fold` | Irse: coge impulso |
+| `glide` | Ir de un sitio a otro |
+| `swing` | Pasarse un poco y volver |
+
+Los pliegues son geometría real: un sombreador de vértices dobla una malla con perspectiva y otro calcula la luz de cada cara según su ángulo (`shell/shaders`). Las animaciones ocurren solo como respuesta a algo. En reposo la interfaz no dibuja: 0 % de CPU medido durante 15 segundos.
+
+## El color
+
+La paleta se calcula en OKLCH, donde la luminosidad es perceptual.
+
+1. Se reduce la imagen y se agrupan sus píxeles por tono, ponderando superficie, croma y luz.
+2. De ahí sale una semilla: el matiz de los neutros y varios acentos.
+3. Claro y oscuro se construyen **por separado** desde la semilla, con sus propias escalas de luz y croma. No es una inversión: en oscuro la profundidad sube con la luz; en claro, con la sombra.
+4. Los tonos estridentes se amortiguan para que un fondo chillón no convierta el escritorio en un neón.
+5. Cada pareja de texto y fondo tiene un contraste mínimo garantizado (4,5:1 en el texto normal). Si no llega, se mueve la luminosidad hasta que llega. Las pruebas lo verifican con cientos de semillas al azar.
+
+Un fondo sin color recibe los neutros de la casa, con un rosa muy apagado.

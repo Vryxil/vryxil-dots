@@ -34,7 +34,25 @@ FocusScope {
                 width: scroller.width - 24
                 spacing: 16
             }
+            // El contenido se hunde bajo el borde en vez de cortarse a cuchillo.
+            component Edge: Rectangle {
+                property bool more
+                property bool flip: false
+                parent: scroller
+                width: scroller.width - 10
+                height: 40
+                rotation: flip ? 180 : 0
+                opacity: more ? 1 : 0
+                visible: opacity > 0.01
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Theme.alpha(Theme.paper, 0) }
+                    GradientStop { position: 1; color: Theme.paper }
+                }
+                Behavior on opacity { Move { ms: 220 } }
+            }
+            Edge { more: scroller.contentY > 4; flip: true; anchors.top: parent.top }
+            Edge { more: scroller.contentY < scroller.contentHeight - scroller.height - 26; anchors.bottom: parent.bottom }
         }
-        Item { id: footer; Layout.fillWidth: true; Layout.rightMargin: 24; implicitHeight: childrenRect.height; visible: children.length > 0 }
+        Item { id: footer; Layout.fillWidth: true; Layout.topMargin: 10; Layout.rightMargin: 24; implicitHeight: childrenRect.height; visible: children.length > 0 }
     }
 }

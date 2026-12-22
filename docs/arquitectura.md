@@ -1,0 +1,73 @@
+# Arquitectura
+
+```
+install.sh · uninstall.sh   entrada; preparan Python y delegan en installer/
+installer/plisse_setup/     plan, copias, registro, marcha atrás, presentación
+bin/plisse                  lanzador de la orden
+lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
+  color/                      OKLCH, extracción, paleta y paletas fijas
+  targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK
+  library · display · clipboard · theme · settings · doctor · cli
+shell/                      interfaz en QML para Quickshell
+  core/                       estado: tema, ajustes, movimiento, audio, avisos…
+  design/                     sistema de diseño: Sheet, Pleat, Button, Toggle…
+  surfaces/                   pantallas: Gallery, Settings, Clipboard, Bar…
+  shaders/                    pliegue, hoja, escenario (GLSL y .qsb compilado)
+config/                     hypr/, kitty/, dolphin/
+share/                      fondos, tipografías e iconos propios
+tools/                      generadores de iconos y fondos
+tests/                      pruebas y tests/check.sh
+```
+
+## Cómo fluye un cambio de fondo
+
+1. La galería ejecuta `plisse wallpaper set RUTA`.
+2. El motor valida la imagen y escribe `wallpaper.json`. Si no sirve, no cambia nada.
+3. Calcula la paleta, escribe `palette.json` y avisa a cada destino:
+   - **Hyprland**: `generated/theme.lua` y aplicación en vivo con `hyprctl eval`, sin recargar.
+   - **Kitty**: `colors.conf` y `SIGUSR1`. Repinta las ventanas abiertas.
+   - **Dolphin y Qt**: esquema de color, `kdeglobals` y aviso por D-Bus. Repinta en vivo.
+   - **hyprlock** y **GTK**: archivo de colores y modo claro u oscuro.
+4. La interfaz vigila esos dos archivos y anima la transición.
+
+Cada destino falla por separado y su resultado queda en `theme-report.json`, que lee `plisse doctor`. La interfaz no decide colores ni toca configuraciones: solo llama a la orden. Por eso todo lo que hace se puede hacer también desde la terminal.
+
+## Archivos en tu sistema
+
+| Ruta (respetan las variables XDG) | |
+|---|---|
+| `~/.local/share/plisse/` | Interfaz, motor y fondos |
+| `~/.config/plisse/settings.json` | Ajustes |
+| `~/.config/hypr/plisse/` | Configuración de Hyprland; `generated/` se reescribe |
+| `~/.local/state/plisse/` | Fondo actual, paleta, favoritos, registro y copias |
+| `~/.cache/plisse/` | Vistas previas; se puede borrar |
+| `$XDG_RUNTIME_DIR/plisse/` | Historial del portapapeles de la sesión |
+
+## Procesos
+
+En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. Hyprland los lanza una vez por sesión, no en cada recarga.
+
+## Tecnologías
+
+| Elegida | Por qué | Descartada |
+|---|---|---|
+| **Quickshell** (QML) | Sombreadores, mallas con perspectiva, capas de Wayland, atajos globales, avisos, PipeWire y bandeja en un solo proceso. Está en los repositorios oficiales. | Rofi, Waybar y similares: no permiten perspectiva ni una misma coreografía. AGS: GTK, sin control fino del dibujo. |
+| **Fondo dibujado por la interfaz** | La galería se convierte en el fondo sin corte. | hyprpaper, awww: otro proceso y sin esa continuidad. |
+| **Motor de color propio** | Garantiza contraste en ambos modos y tiene carácter propio. | matugen y pywal: dan el aspecto Material o paletas sin contraste garantizado. |
+| **cliphist + wl-clipboard** | Fiables, pequeños, con texto e imágenes. | Un historial propio: más código sin ventaja. |
+| **plasma-integration + Breeze** | Dolphin lee el esquema de KDE y se repinta en vivo, sin perder funciones. | Kvantum y qt6ct: rompen parte de la integración de KDE. |
+| **Configuración en Lua** | Es el formato actual de Hyprland. | `hyprland.conf`: formato anterior. |
+
+## Desarrollo
+
+```bash
+tests/check.sh
+```
+
+Ejecuta todo; `tests/check.sh engine`, `setup`, `lint` o `hyprland` ejecutan un grupo.
+
+- `PLISSE_SHELL=ruta` usa otra carpeta de interfaz.
+- `PLISSE_SLOW=8` ralentiza las animaciones para revisarlas.
+- `PLISSE_DEV=1` recarga la interfaz al guardar un archivo.
+- `tools/build-shaders.sh` recompila los sombreadores tras editarlos (necesita `qt6-shadertools`).
+- `python3 tools/build-icons.py` regenera los iconos desde los trazos de `shell/design/Glyph.qml`.

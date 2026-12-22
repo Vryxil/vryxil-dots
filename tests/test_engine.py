@@ -185,6 +185,17 @@ class Library(Home):
         self.assertEqual(library.step("next"), folder / "Viaje" / "mar.jpg")
         self.assertEqual(library.step("prev"), folder / "Viaje" / "mar.jpg")
 
+    def test_passing_failures_are_retried(self):
+        folder = self.home / "Fondos"
+        folder.mkdir()
+        Image.new("RGB", (640, 400), "#b8788a").save(folder / "a.jpg")
+        settings.put("wallpapers.directories", [str(folder)])
+        settings.put("wallpapers.bundled", False)
+        full = OSError(28, "No queda espacio", str(self.home))
+        with mock.patch.object(Image.Image, "save", side_effect=full):
+            self.assertIn("No queda espacio", library.scan()["rejected"][0]["reason"])
+        self.assertEqual((len(library.scan()["items"]), library.scan()["rejected"]), (1, []))
+
 
 if __name__ == "__main__":
     unittest.main()
