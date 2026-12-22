@@ -15,7 +15,7 @@ if want entrance; then python3 -m unittest -q tests.test_entrance; result $? "pa
 
 if want lint; then
     if command -v shellcheck >/dev/null; then
-        shellcheck install.sh uninstall.sh bin/plisse tests/check.sh; result $? "shellcheck"
+        shellcheck install.sh uninstall.sh bin/plisse lib/plisse/brightness.sh tests/check.sh; result $? "shellcheck"
     else echo "· shellcheck no está instalado"; fi
     python3 - <<'PY'; result $? "sintaxis de Python y JSON"
 import ast, pathlib

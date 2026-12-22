@@ -7,6 +7,10 @@ if [ -d "$here/../lib/plisse" ]; then
 else
     lib="${XDG_DATA_HOME:-$HOME/.local/share}/plisse/lib"
 fi
+if [ "${1:-}" = brightness ]; then
+    shift
+    exec sh "$lib/plisse/brightness.sh" "$@"
+fi
 export PYTHONPATH="$lib${PYTHONPATH:+:$PYTHONPATH}"
 PLISSE_BIN=$(readlink -f "$0")
 export PLISSE_BIN

@@ -76,8 +76,8 @@ media("XF86AudioRaiseVolume",  "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 4%+",
 media("XF86AudioLowerVolume",  "wpctl set-volume @DEFAULT_AUDIO_SINK@ 4%-",        "Bajar volumen",     held)
 media("XF86AudioMute",         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",       "Silenciar",         locked)
 media("XF86AudioMicMute",      "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
-media("XF86MonBrightnessUp",   "brightnessctl -e4 -n2 set 5%+",                    "Subir brillo",      held)
-media("XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%-",                    "Bajar brillo",      held)
+media("XF86MonBrightnessUp",   plisse.bin .. " brightness up",                     "Subir brillo",      held)
+media("XF86MonBrightnessDown", plisse.bin .. " brightness down",                   "Bajar brillo",      held)
 -- Las de reproducción van a la interfaz: actúan sobre lo mismo que muestra el reproductor.
 for key, what in pairs({ Play = "toggle", Pause = "toggle", Next = "next", Prev = "previous", Stop = "stop" }) do
     local text = { toggle = "Reproducir o pausar", next = "Pista siguiente", previous = "Pista anterior", stop = "Detener" }

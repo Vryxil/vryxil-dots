@@ -181,7 +181,7 @@ Overlay {
                         visible: Brightness.available
                         spacing: 14
                         Button { kind: "quiet"; icon: "sun"; focusable: false }
-                        Pleats { Layout.fillWidth: true; count: 30; value: Brightness.value; onMoved: v => Brightness.set(v) }
+                        Pleats { Layout.fillWidth: true; count: 30; step: Brightness.step; value: Brightness.value; onMoved: v => Brightness.set(v) }
                         T { Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Brightness.value * 100) }
                     }
                     // Música: un resumen; al pulsarla se abre el reproductor.
