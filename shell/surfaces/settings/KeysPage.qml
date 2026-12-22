@@ -15,7 +15,7 @@ Page {
     function pretty(b: var): string {
         const mods = [[64, "Super"], [4, "Ctrl"], [8, "Alt"], [1, "Mayús"]].filter(m => b.modmask & m[0]).map(m => m[1]);
         const names = { left: "←", right: "→", up: "↑", down: "↓", Return: "↵", space: "Espacio", comma: ",", Escape: "Esc", BackSpace: "Retroceso", Print: "ImprPant", mouse_down: "Rueda ↓", mouse_up: "Rueda ↑", "mouse:272": "Clic", "mouse:273": "Clic der.",
-            XF86AudioRaiseVolume: "Vol +", XF86AudioLowerVolume: "Vol −", XF86AudioMute: "Silencio", XF86AudioMicMute: "Micro", XF86MonBrightnessUp: "Brillo +", XF86MonBrightnessDown: "Brillo −", XF86AudioPlay: "Play", XF86AudioPause: "Pausa", XF86AudioNext: "Siguiente", XF86AudioPrev: "Anterior" };
+            XF86AudioRaiseVolume: "Vol +", XF86AudioLowerVolume: "Vol −", XF86AudioMute: "Silencio", XF86AudioMicMute: "Micro", XF86MonBrightnessUp: "Brillo +", XF86MonBrightnessDown: "Brillo −", XF86AudioPlay: "Play", XF86AudioPause: "Pausa", XF86AudioNext: "Siguiente", XF86AudioPrev: "Anterior", XF86AudioStop: "Detener" };
         return [...mods, names[b.key] ?? (b.key.length === 1 ? b.key.toUpperCase() : b.key)].join(" ");
     }
     Process {

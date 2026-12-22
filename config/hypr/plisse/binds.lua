@@ -20,6 +20,7 @@ bind(mod .. " + V",             open("clipboard"),  "Portapapeles")
 bind(mod .. " + space",         open("launcher"),   "Aplicaciones")
 bind(mod .. " + comma",         open("settings"),   "Ajustes")
 bind(mod .. " + A",             open("control"),    "Tocador: calendario, sonido y avisos")
+bind(mod .. " + R",             open("player"),     "Reproductor")
 bind(mod .. " + Escape",        open("session"),    "Salir, suspender o apagar")
 bind(mod .. " + L",             run("lock"),        "Bloquear")
 bind(mod .. " + SHIFT + W",     run("wallpaper random"), "Fondo al azar")
@@ -77,7 +78,8 @@ media("XF86AudioMute",         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",    
 media("XF86AudioMicMute",      "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",     "Silenciar micrófono", locked)
 media("XF86MonBrightnessUp",   "brightnessctl -e4 -n2 set 5%+",                    "Subir brillo",      held)
 media("XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%-",                    "Bajar brillo",      held)
-media("XF86AudioPlay",         "playerctl play-pause",                             "Reproducir o pausar", locked)
-media("XF86AudioPause",        "playerctl play-pause",                             "Reproducir o pausar", locked)
-media("XF86AudioNext",         "playerctl next",                                   "Pista siguiente",   locked)
-media("XF86AudioPrev",         "playerctl previous",                               "Pista anterior",    locked)
+-- Las de reproducción van a la interfaz: actúan sobre lo mismo que muestra el reproductor.
+for key, what in pairs({ Play = "toggle", Pause = "toggle", Next = "next", Prev = "previous", Stop = "stop" }) do
+    local text = { toggle = "Reproducir o pausar", next = "Pista siguiente", previous = "Pista anterior", stop = "Detener" }
+    bind("XF86Audio" .. key, open("media-" .. what), text[what], locked)
+end

@@ -1,4 +1,4 @@
-// La barra: tres etiquetas de papel colgadas del canto superior.
+// La barra: tres etiquetas de papel colgadas del canto superior, y una cuarta cuando hay música.
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
@@ -25,6 +25,7 @@ Variants {
         mask: Region {
             Region { item: left }
             Region { item: centre }
+            Region { item: tune.visible ? tune : null }
             Region { item: right }
         }
 
@@ -159,6 +160,49 @@ Variants {
                 color: Notifs.quiet ? Theme.ink3 : Theme.accent
             }
             Tap { id: clockTap; onClicked: Ui.toggle("control") }
+        }
+
+        // ---------------------------------------------------------- música
+        Item {
+            id: tune
+            readonly property bool wanted: Media.active && (Config.appearance.mediaInBar ?? true)
+            // Sonando se despliega con el título; en pausa se pliega hasta la portada.
+            readonly property bool unfolded: Media.playing || Ui.open === "player" || tuneTap.hovered || tuneArt.hovered
+            readonly property real room: Math.max(0, Math.min(260, right.x - x - 70))
+            property real shown: wanted ? 1 : 0
+            Behavior on shown { Move { ms: 620 } }
+            x: centre.x + centre.width + 12
+            height: 34
+            width: 48 + (unfolded && song.width > 0 ? song.width + 11 : 0)
+            visible: shown > 0.01
+            transform: Translate { y: -60 * (1 - Math.min(win.fall(2), tune.shown)) }
+            Behavior on width { Move { ms: 520 } }
+            Sheet {
+                anchors.fill: parent
+                anchors.topMargin: -14
+                elevation: 0.34
+                radii: Qt.vector4d(0, 0, 20, 7)
+            }
+            Tap {
+                id: tuneTap
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                onClicked: e => e.button === Qt.MiddleButton ? Media.toggle() : Ui.toggle("player")
+                onWheel: e => Audio.set(Audio.volume + (e.angleDelta.y > 0 ? 0.04 : -0.04))
+            }
+            Item {
+                x: 14; y: 4
+                width: 20; height: 24
+                Cover { anchors.fill: parent; source: Media.art; decode: 80; foot: 3; direction: Media.direction; opacity: tuneArt.hovered ? 0.25 : Media.playing ? 1 : 0.7; Behavior on opacity { Move { ms: 220 } } }
+                Glyph { anchors.centerIn: parent; name: Media.playing ? "pause" : "play"; size: 17; opacity: tuneArt.hovered ? 1 : 0; Behavior on opacity { Move { ms: 220 } } }
+                Tap { id: tuneArt; anchors.margins: -5; onClicked: Media.toggle() }
+            }
+            Item {
+                x: 45
+                width: Math.max(0, tune.width - x - 8)
+                height: parent.height
+                clip: true
+                Flip { id: song; anchors.verticalCenter: parent.verticalCenter; role: "serif"; size: 15; weight: 370; italic: true; color: Theme.ink2; maxWidth: tune.room; text: Media.title }
+            }
         }
 
         // ---------------------------------------------------------- estado

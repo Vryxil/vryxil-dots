@@ -135,6 +135,22 @@ def openit(a: argparse.Namespace) -> int:
     return 0
 
 
+def media(a: argparse.Namespace) -> int:
+    if a.what == "status":
+        now = json.loads(shell.call("media", "status"))
+        if a.json:
+            _out(now)
+        elif now:
+            print(("▶ " if now["playing"] else "⏸ ") + " · ".join(filter(None, (now["title"], now["artist"], now["source"]))))
+        else:
+            print("Nada sonando")
+        return 0
+    message = shell.call("media", "run", a.what)
+    if message:
+        print(message)
+    return 0
+
+
 def lock(_: argparse.Namespace) -> int:
     conf = paths.config_home() / "hypr" / "plisse" / "hyprlock.conf"
     if subprocess.run(["pgrep", "-x", "-u", str(os.getuid()), "hyprlock"], stdout=subprocess.DEVNULL, check=False).returncode == 0:
@@ -242,6 +258,9 @@ def parser() -> argparse.ArgumentParser:
     s = cmd("open", openit, "abre o cierra una pantalla de la interfaz")
     s.add_argument("what", choices=shell.SURFACES)
     s.add_argument("section", nargs="?", choices=shell.SECTIONS, help="sección, solo para settings")
+    s = cmd("media", media, "maneja lo que esté sonando en cualquier aplicación")
+    s.add_argument("what", choices=["toggle", "next", "previous", "stop", "status"])
+    s.add_argument("--json", action="store_true", help="solo para status")
     s = cmd("shell", shells, "proceso de la interfaz")
     s.add_argument("what", choices=["start", "stop", "restart", "status"])
     s = cmd("config", config, "lee o cambia un ajuste")

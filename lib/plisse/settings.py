@@ -32,6 +32,7 @@ DEFAULTS: dict[str, Any] = {
         "fabric": True,                 # las ventanas se mecen como tela al moverlas
         "clock24": True,
         "windowTitle": True,
+        "mediaInBar": True,             # lo que suena, junto al reloj
         "syncApps": True,               # avisar a GTK/portales del modo claro u oscuro
     },
     "clipboard": {

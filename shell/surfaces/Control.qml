@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
-import Quickshell.Services.Mpris
 import qs.core
 import qs.design
 
@@ -185,28 +184,34 @@ Overlay {
                         Pleats { Layout.fillWidth: true; count: 30; value: Brightness.value; onMoved: v => Brightness.set(v) }
                         T { Layout.preferredWidth: 30; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Brightness.value * 100) }
                     }
-                    // Música
+                    // Música: un resumen; al pulsarla se abre el reproductor.
                     Item {
-                        id: media
-                        readonly property var player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
-                        visible: player !== null
+                        visible: Media.active
                         Layout.fillWidth: true
                         implicitHeight: 84
-                        Sheet { anchors.fill: parent; color: Theme.raised; radius: 11; petal: 30 }
-                        Masked { id: art; x: 10; y: 10; width: 64; height: 64; decode: 160; source: media.player?.trackArtUrl ?? ""; radii: Qt.vector4d(32, 32, 5, 5) }
-                        Sheet { visible: !art.ready; anchors.fill: art; radii: Qt.vector4d(32, 32, 5, 5); color: Theme.bloom; Glyph { anchors.centerIn: parent; name: "music"; size: 24; color: Theme.bloomInk } }
+                        activeFocusOnTab: true
+                        Keys.onReturnPressed: Ui.show("player")
+                        Keys.onSpacePressed: Media.toggle()
+                        Sheet {
+                            anchors.fill: parent; color: Theme.raised; radius: 11
+                            border: parent.activeFocus ? Theme.accent : Theme.line
+                            petal: card.hovered ? 42 : 30
+                            Behavior on petal { Move { ms: 320; curve: Motion.swing } }
+                        }
+                        Tap { id: card; onClicked: Ui.show("player") }
+                        Cover { id: art; x: 10; y: 10; width: 64; height: 64; foot: 5; decode: 160; source: Media.art; direction: Media.direction }
                         Column {
                             anchors { left: art.right; right: buttons.left; leftMargin: 14; rightMargin: 10; verticalCenter: parent.verticalCenter }
                             spacing: 3
-                            T { width: parent.width; role: "serif"; size: 17; text: media.player?.trackTitle || media.player?.identity || "" }
-                            T { width: parent.width; role: "caption"; text: media.player?.trackArtist ?? "" }
+                            T { width: parent.width; role: "serif"; size: 17; text: Media.title }
+                            T { width: parent.width; role: "caption"; text: Media.artist || Media.source }
                         }
                         Row {
                             id: buttons
                             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                            Button { kind: "quiet"; icon: "prev"; enabled: media.player?.canGoPrevious ?? false; onClicked: media.player.previous() }
-                            Button { kind: "quiet"; icon: media.player?.isPlaying ? "pause" : "play"; enabled: media.player?.canTogglePlaying ?? false; onClicked: media.player.togglePlaying() }
-                            Button { kind: "quiet"; icon: "next"; enabled: media.player?.canGoNext ?? false; onClicked: media.player.next() }
+                            Button { kind: "quiet"; icon: "prev"; enabled: Media.player?.canGoPrevious ?? false; onClicked: Media.previous() }
+                            Button { kind: "quiet"; icon: Media.playing ? "pause" : "play"; enabled: Media.player?.canTogglePlaying ?? false; onClicked: Media.toggle() }
+                            Button { kind: "quiet"; icon: "next"; enabled: Media.player?.canGoNext ?? false; onClicked: Media.next() }
                         }
                     }
                     // Avisos

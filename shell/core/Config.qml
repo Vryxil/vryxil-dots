@@ -35,7 +35,7 @@ Singleton {
         next[section][key] = value;
         data = next;
         file.setText(JSON.stringify(next, null, 2) + "\n");
-        if (section === "appearance" && !["clock24", "windowTitle", "grain"].includes(key))
+        if (section === "appearance" && !["windowTitle", "mediaInBar"].includes(key))
             Theme.refresh();
     }
     function tilde(path: string): string {

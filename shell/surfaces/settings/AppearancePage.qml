@@ -189,6 +189,7 @@ Page {
     Heading { text: "Detalles" }
     Setting { title: "Grano de papel"; Toggle { checked: root.cfg.grain ?? true; onToggled: v => Config.set("appearance", "grain", v) } }
     Setting { title: "Título de la ventana en la barra"; Toggle { checked: root.cfg.windowTitle ?? true; onToggled: v => Config.set("appearance", "windowTitle", v) } }
+    Setting { title: "Música en la barra"; Toggle { checked: root.cfg.mediaInBar ?? true; onToggled: v => Config.set("appearance", "mediaInBar", v) } }
     Setting { title: "Reloj de 24 horas"; Toggle { checked: root.cfg.clock24 ?? true; onToggled: v => Config.set("appearance", "clock24", v) } }
     Setting {
         title: "Avisar a las demás aplicaciones"; note: "Navegadores y programas GTK siguen el modo claro u oscuro."

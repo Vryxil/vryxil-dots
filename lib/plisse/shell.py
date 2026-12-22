@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import paths
 
-SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "session")
+SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "session")
 SECTIONS = ("display", "wallpapers", "appearance", "clipboard", "keys", "about")
 
 
@@ -35,7 +35,8 @@ def running() -> bool:
 
 
 def call(target: str, function: str, *args: str) -> str:
-    done = _qs("ipc", "-p", str(root()), "call", target, function, *args)
+    # Con un idioma sin UTF-8, Qt mete un aviso en la salida, delante de la respuesta.
+    done = _qs("ipc", "-p", str(root()), "call", target, function, *args, env={**os.environ, "LC_ALL": "C.UTF-8"})
     if done.returncode:
         raise RuntimeError("La interfaz no está en marcha (plisse shell start)")
     return done.stdout.strip()

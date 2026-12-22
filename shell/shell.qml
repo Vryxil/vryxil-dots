@@ -20,6 +20,7 @@ ShellRoot {
     Clipboard {}
     Settings {}
     Control {}
+    Player {}
     Session {}
     Trial {}
     Osd {}
@@ -31,11 +32,41 @@ ShellRoot {
         launcher: "Aplicaciones",
         settings: "Ajustes",
         control: "Tocador",
+        player: "Reproductor",
         session: "Salir, suspender o apagar"
     })
     IpcHandler {
         target: "ui"
         function settings(section: string): void { Ui.settings(section); }
+    }
+    // Mandos del reproductor: las teclas multimedia y `plisse media` llegan aquí.
+    readonly property var controls: ({
+        toggle: { text: "Reproducir o pausar", run: () => Media.toggle() },
+        next: { text: "Pista siguiente", run: () => Media.next() },
+        previous: { text: "Pista anterior", run: () => Media.previous() },
+        stop: { text: "Detener", run: () => Media.stop() }
+    })
+    Instantiator {
+        model: Object.keys(root.controls)
+        GlobalShortcut {
+            required property string modelData
+            appid: "plisse"
+            name: "media-" + modelData
+            description: root.controls[modelData].text
+            onPressed: root.controls[modelData].run()
+        }
+    }
+    IpcHandler {
+        target: "media"
+        function run(what: string): string {
+            if (!Media.active)
+                return "Nada sonando";
+            root.controls[what].run();
+            return "";
+        }
+        function status(): string {
+            return JSON.stringify(Media.active ? { playing: Media.playing, title: Media.title, artist: Media.artist, album: Media.album, source: Media.source } : {});
+        }
     }
     // Cada pantalla se abre con un atajo global (Hyprland) o con `plisse open <nombre>`.
     Instantiator {
