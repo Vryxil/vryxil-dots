@@ -1,4 +1,4 @@
-// Una notificación, tanto en pantalla como en el historial del Tocador.
+// Un aviso recién llegado, en la esquina de la pantalla.
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
@@ -9,14 +9,13 @@ import qs.design
 Item {
     id: root
     property var note
-    property bool toast: false
     readonly property bool critical: note?.urgency === NotificationUrgency.Critical
     readonly property string picture: note?.image || ""
     readonly property string icon: note?.appIcon ? Icons.path(note.appIcon) : ""
     implicitHeight: body.implicitHeight + 28
 
     // Bisagra arriba: la etiqueta cae y oscila una vez.
-    property real swing: toast && !Motion.none ? 0 : 1
+    property real swing: Motion.none ? 1 : 0
     Component.onCompleted: swing = 1
     Behavior on swing { Move { ms: 760; curve: Motion.swing } }
     opacity: Math.min(1, swing * 3)
@@ -24,7 +23,7 @@ Item {
 
     // En pantalla se retira sola, salvo las críticas; el cursor encima la retiene.
     Timer {
-        running: root.toast && !root.critical && !hover.hovered
+        running: !root.critical && !hover.hovered
         interval: root.note?.expireTimeout > 0 ? root.note.expireTimeout : 6000
         onTriggered: leave.start()
     }
@@ -37,8 +36,8 @@ Item {
 
     Sheet {
         anchors.fill: parent
-        color: root.toast ? Theme.paper : Theme.raised
-        elevation: root.toast ? 0.5 : 0
+        color: Theme.paper
+        elevation: 0.5
         radius: 11
         petal: 28
         border: root.critical ? Theme.bad : Theme.line
@@ -48,9 +47,10 @@ Item {
         z: -1
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: e => {
-            const main = root.note.actions.find(a => a.identifier === "default");
-            if (e.button === Qt.RightButton || !main) { root.toast ? leave.start() : root.note.dismiss(); return; }
-            main.invoke();
+            // Lo que se toca, se ha visto.
+            Notifs.read([root.note]);
+            const main = Notifs.main(root.note);
+            e.button === Qt.RightButton || !main ? leave.start() : main.invoke();
         }
     }
     Item {
@@ -70,7 +70,7 @@ Item {
             width: parent.width
             height: from.implicitHeight
             T { id: from; width: parent.width - 60; role: "caption"; text: root.note?.appName || "Aviso" }
-            T { anchors.right: parent.right; role: "caption"; text: Qt.formatTime(Notifs.when(root.note), Config.clock24 ? "HH:mm" : "h:mm"); visible: !hover.hovered }
+            T { anchors.right: parent.right; role: "caption"; text: Notifs.clock(root.note); visible: !hover.hovered }
             Glyph {
                 anchors.right: parent.right
                 visible: hover.hovered
@@ -82,14 +82,12 @@ Item {
         T {
             width: parent.width
             visible: text !== ""
-            text: root.note?.body ?? ""
-            // El texto enriquecido de las notificaciones llega de cualquier aplicación: sin imágenes remotas.
             textFormat: Text.StyledText
-            Component.onCompleted: text = Qt.binding(() => (root.note?.body ?? "").replace(/<img[^>]*>/gi, "").replace(/\n/g, "<br>"))
+            Component.onCompleted: text = Qt.binding(() => Notifs.prose(root.note))
             color: Theme.ink2
             linkColor: Theme.accent
             wrapMode: Text.Wrap
-            maximumLineCount: root.toast ? 4 : 3
+            maximumLineCount: 4
             onLinkActivated: url => { if (/^https?:/.test(url)) Qt.openUrlExternally(url); }
         }
         Row {
@@ -98,7 +96,7 @@ Item {
             visible: acts.count > 0
             Repeater {
                 id: acts
-                model: (root.note?.actions ?? []).filter(a => a.identifier !== "default" && a.text)
+                model: Notifs.choices(root.note)
                 Button { required property var modelData; implicitHeight: 30; text: modelData.text; onClicked: modelData.invoke() }
             }
         }

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import link, paths
 
-SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "performance", "session")
+SURFACES = ("gallery", "settings", "clipboard", "launcher", "control", "player", "performance", "notifications", "session")
 SECTIONS = ("display", "network", "bluetooth", "sound", "wallpapers", "appearance", "apps", "clipboard", "keys", "about")
 
 

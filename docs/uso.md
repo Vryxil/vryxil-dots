@@ -105,17 +105,42 @@ El Tocador (`Super` `A`) tiene un control plisado para el sonido y otro para el 
 - **Aplicaciones**: el volumen de cada una, y a qué salida va. *Automática* sigue a la salida en uso.
 - Despliega un dispositivo para cambiar su conector (altavoces, auriculares, línea) o el modo de la tarjeta (HDMI, analógico, manos libres…), si los tiene.
 
+## Notificaciones
+
+`Super` `N`, o la carta que cuelga junto al reloj. Cada aplicación es un sobre. El elegido se pone delante, se abre y deja salir su carta, con un aviso en cada pliego; el que estás leyendo queda extendido.
+
+![Notificaciones](img/notificaciones.jpg)
+
+| Teclas | |
+|---|---|
+| `←` `→` | Cambiar de sobre |
+| `↑` `↓` | Cambiar de aviso |
+| `Intro` | Abrir lo que propone el aviso; si no propone nada, su aplicación |
+| `1` a `9` | Pulsar uno de sus botones |
+| `Supr` | Descartar el aviso |
+| `⇧` `Supr` | Descartar todos los de esa aplicación |
+| `D` | No molestar |
+
+Al abrir un aviso o pulsar uno de sus botones, el menú se cierra para dejarte ver la aplicación.
+
+Con el ratón: un clic en un sobre lo abre y otro en un pliego lo extiende; el botón derecho descarta. La rueda recorre los avisos, y dos dedos de lado, los sobres. La papelera de arriba lo vacía todo.
+
+**Sin leer.** Mientras quede algo por leer, junto al reloj cuelga una carta con el número. Con el cursor encima dice de quién es. Los sobres sin leer son de color y llevan lacre. Un aviso queda leído al abrir su sobre, al pulsarlo cuando aparece en pantalla o al cerrar el menú.
+
+**No molestar** calla los avisos en pantalla, salvo los urgentes, y los guarda aquí. Se activa con `D`, con la campana de arriba, con el botón central sobre la carta de la barra o en el tocador.
+
+Se guardan los 40 últimos y se olvidan al cerrar la sesión.
+
 ## Rendimiento
 
-`Super` `P`, o el botón de las cumbres en el tocador. Es un libro desplegable: cada recurso es una sierra de papel con los dos últimos minutos recortados en la cresta, y la elegida pasa delante.
+`Super` `P`, o el botón del farolillo en el tocador. Cada recurso es un farolillo de papel: cuanto más trabaja, más se despliega y más luz da. En reposo queda recogido.
 
 ![Rendimiento](img/rendimiento.jpg)
 
-- `←` `→` cambian de sierra; `1` a `5` van directas; `Esc` cierra. También puedes pulsar una sierra, su nombre o su ficha.
-- Con el cursor sobre la sierra elegida, la cifra grande dice cuánto marcaba en ese momento.
-- El sol es la temperatura: sube con ella y se vuelve ámbar cuando aprieta. Muestra la del procesador, o la de la gráfica si es la elegida.
-- La ficha enseña el uso de cada hilo y las aplicaciones que más trabajan o más memoria ocupan, sumando todos sus procesos; la memoria de vídeo; el espacio de cada disco, y lo que baja y sube.
+- `←` `→` cambian de farolillo; `1` a `5` van directas; `Esc` cierra. También puedes pulsarlos.
+- La ficha enseña el uso de cada hilo, la temperatura y las aplicaciones que más trabajan o más memoria ocupan, sumando todos sus procesos; la memoria de vídeo; el espacio de cada disco, y lo que baja y sube.
 - Disco y red usan una escala que comprime lo grande: si no, un vídeo no se vería al lado de una copia de archivos.
+- Solo mide mientras está a la vista. Cerrado no gasta nada, y por eso no guarda historia.
 
 ## Touchpad
 

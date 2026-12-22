@@ -1,4 +1,4 @@
-// Tocador (SUPER + A, o el reloj de la barra): calendario, interruptores, sonido, música y avisos.
+// Tocador (SUPER + A, o el reloj de la barra): calendario, interruptores, sonido y música.
 // Cuelga del arco del reloj y se despliega hacia abajo.
 import QtQuick
 import QtQuick.Layouts
@@ -239,30 +239,15 @@ Overlay {
                             Button { kind: "quiet"; icon: "next"; enabled: Media.player?.canGoNext ?? false; onClicked: Media.next() }
                         }
                     }
-                    // Avisos
+                    // Hacia el resto de la casa.
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.topMargin: 2
-                        T { role: "serif"; size: 20; font.italic: true; text: Notifs.history.length ? "Avisos" : "Sin avisos"; color: Notifs.history.length ? Theme.ink : Theme.ink3; Layout.fillWidth: true }
-                        Button { visible: Notifs.history.length > 0; kind: "quiet"; text: "Borrar"; implicitHeight: 28; onClicked: Notifs.clear() }
-                        Button { kind: "quiet"; icon: "peaks"; implicitHeight: 28; onClicked: Ui.show("performance") }
+                        Item { Layout.fillWidth: true }
+                        Button { kind: "quiet"; icon: "mail"; implicitHeight: 28; onClicked: Ui.show("notifications") }
+                        Button { kind: "quiet"; icon: "lantern"; implicitHeight: 28; onClicked: Ui.show("performance") }
                         Button { kind: "quiet"; icon: "sliders"; implicitHeight: 28; onClicked: Ui.settings(Ui.section) }
                         Button { kind: "quiet"; icon: "power"; implicitHeight: 28; onClicked: Ui.show("session") }
-                    }
-                    Scroller {
-                        visible: Notifs.history.length > 0
-                        Layout.fillWidth: true
-                        implicitHeight: Math.min(210, notes.implicitHeight)
-                        contentHeight: notes.implicitHeight
-                        Column {
-                            id: notes
-                            width: parent.width - 10
-                            spacing: 8
-                            Repeater {
-                                model: ScriptModel { values: [...Notifs.history].reverse() }
-                                NoteCard { required property var modelData; note: modelData; width: notes.width }
-                            }
-                        }
                     }
                 }
             }

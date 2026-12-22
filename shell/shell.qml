@@ -22,6 +22,7 @@ ShellRoot {
     Control {}
     Player {}
     Performance {}
+    Notifications {}
     Session {}
     Trial {}
     Osd {}
@@ -36,6 +37,7 @@ ShellRoot {
         control: "Tocador",
         player: "Reproductor",
         performance: "Rendimiento",
+        notifications: "Notificaciones",
         session: "Salir, suspender o apagar"
     })
     IpcHandler {

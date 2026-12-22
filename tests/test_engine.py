@@ -651,6 +651,42 @@ class Performance(Home):
             self.put("sys/class/drm/card0/gt/gt0/rc6_residency_ms", 2500)
             self.assertEqual(cards.read()[0]["use"], 25)
 
+    def test_nvidia_answers_through_its_library(self):
+        self.put("sys/class/drm/card0/device/vendor", "0x10de")
+        self.put("sys/class/drm/card0/device/power/runtime_status", "active")
+
+        class Library:
+            """Contesta a todo menos al consumo, como muchas gráficas de portátil."""
+            def __getattr__(self, name):
+                def call(*args):
+                    out = getattr(args[-1], "_obj", None) if args else None
+                    if name == "nvmlDeviceGetPowerUsage":
+                        return 3
+                    if name == "nvmlDeviceGetUtilizationRates":
+                        out[0] = 42
+                    elif name == "nvmlDeviceGetMemoryInfo":
+                        out.total, out.used = 8 << 30, 2 << 30
+                    elif name == "nvmlDeviceGetTemperature":
+                        out.value = 61
+                    elif name == "nvmlDeviceGetClockInfo":
+                        out.value = 0
+                    elif name == "nvmlDeviceGetName":
+                        args[1].value = b"NVIDIA GeForce RTX 4060"
+                    return 0
+                return call
+        with mock.patch.object(perf.ctypes, "CDLL", return_value=Library()) as opened:
+            cards = perf.Graphics()
+            card = cards.read()[0]
+            cards.read()
+        opened.assert_called_once()
+        self.assertEqual([card[k] for k in ("name", "use", "memoryUsed", "memoryTotal", "temperature", "frequency", "watts")], ["GeForce RTX 4060", 42, 2 << 30, 8 << 30, 61, 0, None])
+        json.dumps(card)
+
+    def test_nvidia_without_its_library_says_so(self):
+        self.put("sys/class/drm/card0/device/vendor", "0x10de")
+        with mock.patch.object(perf.ctypes, "CDLL", side_effect=OSError):
+            self.assertIsNone(perf.Graphics().read()[0]["use"])
+
     def test_no_graphics_reading_is_not_zero(self):
         self.put("sys/class/drm/card0/device/vendor", "0x1af4")
         self.assertIsNone(perf.Graphics().read()[0]["use"])

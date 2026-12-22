@@ -34,7 +34,6 @@ LazyLoader {
                     required property var modelData
                     note: modelData
                     width: column.width
-                    toast: true
                 }
             }
         }

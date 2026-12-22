@@ -16,7 +16,7 @@ shell/                      interfaz en QML para Quickshell
   core/                       estado: tema, ajustes, movimiento, audio, música, avisos…
   design/                     sistema de diseño: Sheet, Pleat, Button, Toggle…
   surfaces/                   pantallas: Gallery, Settings, Clipboard, Player, Bar…
-  shaders/                    pliegue, hoja, escenario, sierra (GLSL y .qsb compilado)
+  shaders/                    pliegue, hoja, escenario, farolillo, sobre, carta (GLSL y .qsb compilado)
 config/                     hypr/, kitty/, dolphin/, sddm/
 share/                      fondos, tipografías e iconos propios
 tools/                      generadores de iconos y fondos
@@ -65,9 +65,11 @@ El tema no tiene una segunda copia del diseño: el instalador lo monta con las p
 
 En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Lo mismo hacen `plisse sound watch` y `plisse perf watch`, que miden solo mientras se mira **Sonido** o **Rendimiento**. Hyprland lanza los fijos una vez por sesión, no en cada recarga.
 
-Para que Rendimiento tenga historia al abrirlo, la interfaz lee cuatro archivos de `/proc` cada dos segundos. Todo Plissé en reposo, con eso incluido, gasta alrededor del 0,1 % de un núcleo.
+En reposo no queda ningún temporizador que mida nada: Rendimiento lee `/proc` cada dos segundos, pero solo mientras está abierto. Todo Plissé, sin tocarlo, gasta alrededor del 0,1 % de un núcleo.
 
-En esa pantalla todas las piezas pasan por una sola función, `plane()`, que coloca un plano en el espacio y devuelve su matriz: página, fondo, sierras, sombras y rótulos comparten cámara, y por eso el ratón también acierta sobre el papel inclinado.
+Una animación continua obliga a redibujar la pantalla entera sesenta veces por segundo, por pequeña que sea. Por eso los farolillos no se animan a la frecuencia de la pantalla: con cada lectura avanzan en seis pasos y se paran, y las cifras de la interfaz y las del motor se piden a la vez para que compartan redibujado.
+
+El gesto de abrir un sobre sale de un solo valor, `lift`, de 0 a 1: posición, giro, solapa y carta son tramos suyos. Así se puede cambiar de sobre a medio abrir y todo vuelve por donde iba.
 
 ## Tecnologías
 

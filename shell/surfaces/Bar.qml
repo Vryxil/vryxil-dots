@@ -25,6 +25,7 @@ Variants {
         component Zone: Region { property Item of; x: of.x; width: of.visible ? of.width : 0; height: of.visible ? of.height : 0 }
         mask: Region {
             Zone { of: left }
+            Zone { of: post }
             Zone { of: centre }
             Zone { of: tune }
             Zone { of: right }
@@ -116,7 +117,7 @@ Variants {
                     font.italic: true
                     color: Theme.ink2
                     text: win.titled ? win.toplevel?.title ?? "" : ""
-                    width: Math.min(implicitWidth, win.width * 0.22)
+                    width: Math.max(0, Math.min(implicitWidth, win.width * 0.22, (post.wanted ? centre.x - 220 : centre.x - 40) - left.x - strip.width - 40))
                 }
             }
             WheelHandler {
@@ -156,15 +157,66 @@ Variants {
                     anchors.baseline: parent.children[0].baseline
                 }
             }
-            Rectangle {
-                // Aviso pendiente: un botón de tela bajo la hora.
-                visible: Notifs.history.length > 0
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: centre.height - 8
-                width: 5; height: 5; radius: 3
-                color: Notifs.quiet ? Theme.ink3 : Theme.accent
-            }
             Tap { id: clockTap; onClicked: Ui.toggle("control") }
+        }
+
+        // ---------------------------------------------------------- avisos sin leer
+        Item {
+            id: post
+            // Solo aparece si hay algo por leer, o para recordar que los avisos están callados.
+            readonly property bool wanted: Notifs.unread > 0 || Notifs.quiet
+            readonly property bool unfolded: postTap.hovered && Notifs.unread > 0
+            readonly property var names: [...new Set(Notifs.history.filter(n => Notifs.fresh(n)).reverse().map(n => n.appName || "Aviso"))]
+            property real shown: wanted ? 1 : 0
+            Behavior on shown { Move { ms: 760; curve: post.wanted ? Motion.swing : Motion.fold } }
+            property bool full: Notifs.unread > 0
+            anchors.right: centre.left
+            anchors.rightMargin: 12
+            height: 34
+            width: 28 + letter.width + (tally.visible ? tally.width + 7 : 0) + (unfolded ? from.width + 10 : 0)
+            visible: shown > 0.01
+            transform: [
+                Rotation { origin.x: post.width / 2; origin.y: -10; axis { x: 1; y: 0; z: 0 } angle: Motion.full ? -80 * (1 - post.shown) : 0 },
+                Translate { y: -60 * (1 - Math.min(win.fall(2), post.shown)) }
+            ]
+            Behavior on width { Move { ms: 460 } }
+            Sheet {
+                anchors.fill: parent
+                anchors.topMargin: -14
+                elevation: 0.34
+                color: post.full ? postTap.hovered ? Theme.mix(Theme.accent, Theme.ink, 0.12) : Theme.accent : Theme.paper
+                border: post.full ? Theme.accent : Theme.line
+                radii: Qt.vector4d(0, 0, 7, 20)
+                Behavior on color { Tint {} }
+            }
+            Row {
+                x: 14
+                height: parent.height
+                Glyph {
+                    id: letter
+                    name: post.full ? "mail" : "bell-off"; size: 18
+                    color: post.full ? Theme.accentInk : Theme.ink2
+                    anchors.verticalCenter: parent.verticalCenter
+                    // Al llegar otra, la carta da un respingo.
+                    transform: Rotation { id: hop; origin.x: 9; origin.y: 0 }
+                    Connections { target: Notifs; function onArrived(): void { if (Motion.full) shake.restart(); } }
+                    SequentialAnimation {
+                        id: shake
+                        Move { target: hop; property: "angle"; to: -16; ms: 120 }
+                        Move { target: hop; property: "angle"; to: 12; ms: 170; curve: Motion.glide }
+                        Move { target: hop; property: "angle"; to: 0; ms: 420; curve: Motion.swing }
+                    }
+                }
+                Item { width: 7; height: 1; visible: tally.visible }
+                Flip { id: tally; visible: post.full; anchors.verticalCenter: parent.verticalCenter; role: "serif"; size: 17; weight: 480; color: Theme.accentInk; text: Notifs.unread > 99 ? "99" : Math.max(1, Notifs.unread) }
+                Item { width: 10; height: 1; visible: post.unfolded }
+                T { id: from; visible: post.unfolded; anchors.verticalCenter: parent.verticalCenter; role: "serif"; size: 15; font.italic: true; color: Theme.accentInk; text: (post.names[0] ?? "") + (post.names.length > 1 ? ` y ${post.names.length - 1} más` : ""); width: Math.min(implicitWidth, 150) }
+            }
+            Tap {
+                id: postTap
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                onClicked: e => e.button === Qt.MiddleButton ? Notifs.quiet = !Notifs.quiet : Ui.toggle("notifications")
+            }
         }
 
         // ---------------------------------------------------------- música

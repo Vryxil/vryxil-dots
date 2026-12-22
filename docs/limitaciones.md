@@ -36,7 +36,9 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Sonido.** Los modos y conectores son los que declara cada tarjeta, con el nombre que le da su controlador, a menudo en inglés. El equilibrio solo aparece en dispositivos estéreo. Una aplicación puede reclamar su propia salida y no hacer caso de la elegida.
 
-**Rendimiento.** Lo que se ve depende de lo que publique el equipo. El uso de una gráfica AMD se lee del controlador; el de NVIDIA necesita `nvidia-smi` (paquete `nvidia-utils`); Intel no lo publica, así que se calcula con el tiempo que pasa despierta, y es aproximado. A una gráfica dormida no se le pregunta, porque contestar la despertaría. Su historia solo se guarda con la pantalla abierta. Sin sensor de temperatura no hay sol. No cierra procesos ni cambia perfiles de energía.
+**Notificaciones.** Se agrupan por el nombre que da cada aplicación; las que llegan de un navegador van todas en su sobre, porque es él quien avisa. «Abrir» lleva a la ventana de la aplicación, y solo a la conversación concreta si el aviso lo ofrece. No se puede contestar escribiendo desde el aviso. Las que una aplicación retira por su cuenta desaparecen también de aquí.
+
+**Rendimiento.** Lo que se ve depende de lo que publique el equipo. El uso de una gráfica AMD se lee del controlador; el de NVIDIA necesita la biblioteca del paquete `nvidia-utils`; Intel no lo publica, así que se calcula con el tiempo que pasa despierta, y es aproximado. A una gráfica dormida no se le pregunta, porque contestar la despertaría. No guarda historia: mide solo con el menú abierto. No cierra procesos ni cambia perfiles de energía.
 
 **Modo claro y oscuro en navegadores.** En Hyprland no miran los ajustes de GTK: preguntan a un servicio que da `xdg-desktop-portal-gtk`, y el instalador lo añade. Si en Firefox elegiste un tema a mano, manda ese.
 

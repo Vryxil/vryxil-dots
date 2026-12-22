@@ -6,15 +6,15 @@ hay que buscar: temperaturas, frecuencia, gráfica, discos y qué aplicaciones g
 
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import re
-import shutil
 import signal
-import subprocess
 import sys
 import time
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 EVERY = 2.0
@@ -103,6 +103,7 @@ class Graphics:
 
     def __init__(self) -> None:
         self.idle: dict[str, tuple[float, float]] = {}
+        self.driver: Nvidia | None = None
         self.cards = []
         for card in sorted(root("sys/class/drm").glob("card[0-9]*")):
             device = card / "device"
@@ -140,19 +141,48 @@ class Graphics:
         return {"use": use, "frequency": number(speed) if speed else None}
 
     def _nvidia(self, device: Path) -> dict[str, Any]:
-        if not shutil.which("nvidia-smi"):
-            return {}
+        if self.driver is None:
+            self.driver = Nvidia()
+        return self.driver.read(device.resolve().name)
+
+
+class Memory(ctypes.Structure):
+    _fields_ = [("total", ctypes.c_ulonglong), ("free", ctypes.c_ulonglong), ("used", ctypes.c_ulonglong)]
+
+
+class Nvidia:
+    """Habla con el controlador por su biblioteca (NVML): lanzar `nvidia-smi` cada dos segundos gasta más que lo que mide."""
+
+    def __init__(self) -> None:
+        self.lib = None
         try:
-            said = subprocess.run(["nvidia-smi", f"--id={device.resolve().name}", "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,clocks.sm,power.draw",
-                                   "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=4, check=False).stdout.strip()
-        except (OSError, subprocess.TimeoutExpired):
+            lib = ctypes.CDLL("libnvidia-ml.so.1")
+            if lib.nvmlInit_v2() == 0:
+                self.lib = lib
+        except (OSError, AttributeError):
+            pass
+
+    def read(self, address: str) -> dict[str, Any]:
+        if self.lib is None:
             return {}
-        parts = [p.strip() for p in said.split(",")]
-        if len(parts) != 7:
+        card = ctypes.c_void_p()
+        if self.lib.nvmlDeviceGetHandleByPciBusId_v2(address.encode(), ctypes.byref(card)) != 0:
             return {}
-        value = [float(p) if re.fullmatch(r"-?[\d.]+", p) else None for p in parts]
-        mega = lambda v: None if v is None else v * 1048576
-        return {"name": parts[0].removeprefix("NVIDIA "), "use": value[1], "memoryUsed": mega(value[2]), "memoryTotal": mega(value[3]), "temperature": value[4], "frequency": value[5], "watts": value[6]}
+
+        def ask(name: str, kind: Any, take: Callable[[Any], Any], *before: Any) -> Any:
+            """Cada modelo contesta a unas cosas y a otras no: lo que no contesta queda en None."""
+            out = kind()
+            return take(out) if getattr(self.lib, name)(card, *before, ctypes.byref(out)) == 0 else None
+
+        used, total = ask("nvmlDeviceGetMemoryInfo", Memory, lambda m: (m.used, m.total)) or (None, None)
+        out = {"use": ask("nvmlDeviceGetUtilizationRates", ctypes.c_uint * 2, lambda r: r[0]), "memoryUsed": used, "memoryTotal": total,
+               "temperature": ask("nvmlDeviceGetTemperature", ctypes.c_uint, lambda v: v.value, 0),
+               "frequency": ask("nvmlDeviceGetClockInfo", ctypes.c_uint, lambda v: v.value, 1),
+               "watts": ask("nvmlDeviceGetPowerUsage", ctypes.c_uint, lambda v: v.value / 1000)}
+        name = ctypes.create_string_buffer(96)
+        if self.lib.nvmlDeviceGetName(card, name, 96) == 0 and name.value:
+            out["name"] = name.value.decode(errors="replace").removeprefix("NVIDIA ")
+        return out
 
 
 # ---------------------------------------------------------------- discos y red
