@@ -116,6 +116,25 @@ class Installer(unittest.TestCase):
             self.assertEqual(after.get(name), data, name)
         self.assertEqual([p.name for p in (self.home / ".local/share/icons").iterdir()], ["Nube"])
 
+    def test_chosen_apps_are_undone_too(self):
+        self.mine()
+        for name, kind in (("visor", "image/png"), ("carpetas", "inode/directory")):
+            self.put(f".local/share/applications/{name}.desktop", f"[Desktop Entry]\nType=Application\nName={name}\nExec=sh %U\nMimeType={kind};\nCategories=FileManager;TerminalEmulator;\n")
+        self.put(".config/mimeapps.list", "[Default Applications]\nimage/png=mio.desktop\ninode/directory=carpetas.desktop\n")
+        before = self.snapshot()
+        self.install()
+        listing = self.home / ".config/mimeapps.list"
+        self.assertIn("inode/directory=carpetas.desktop", listing.read_text())     # ya había una elegida: se respeta
+        for role, app in (("images", "visor"), ("terminal", "carpetas")):
+            subprocess.run([str(self.home / ".local/bin/plisse"), "apps", "set", role, app], env=self.env, check=True, capture_output=True, timeout=60)
+        self.assertIn("image/png=visor.desktop", listing.read_text())
+        self.assertIn('plisse.terminal = "sh"', (self.home / ".config/hypr/plisse/generated/apps.lua").read_text())
+        self.assertIn("TerminalService=carpetas.desktop", (self.home / ".config/kdeglobals").read_text())
+        self.run_setup("uninstall", "--yes", "--purge")
+        after = self.snapshot()
+        for name, data in before.items():
+            self.assertEqual(after.get(name), data, name)
+
     def test_edited_files_are_never_lost(self):
         self.install()
         look = self.home / ".config/hypr/plisse/look.lua"

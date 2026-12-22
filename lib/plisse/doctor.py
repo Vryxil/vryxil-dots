@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from . import greeter_root, hypr, icons, library, paths, settings, shell, theme
+from . import apps, greeter_root, hypr, icons, library, paths, settings, shell, theme
 
 TOOLS = {
     "Hyprland": ("hyprland", "compositor"), "quickshell": ("quickshell", "interfaz"), "kitty": ("kitty", "terminal"),
@@ -38,6 +38,14 @@ def _version(command: list[str]) -> tuple[int, ...]:
     return tuple(int(v or 0) for v in found.groups()) if found else ()
 
 
+def _programs() -> list[Check]:
+    """Aplicaciones predeterminadas que ya no están: el archivo no se abre y nadie dice por qué."""
+    book = apps.catalogue()
+    gone = [Check(False, f"Aplicación predeterminada · {r['name']}", f"«{r['missing']}» no está instalada", "Elige otra en Ajustes › Aplicaciones") for r in book if r["missing"]]
+    chosen = [f"{r['name']}: {next(i['name'] for i in r['items'] if i['id'] == r['current'])}" for r in book if r["current"]]
+    return gone or [Check(True, "Aplicaciones predeterminadas", " · ".join(chosen) or "sin elegir")]
+
+
 def run() -> list[Check]:
     out = []
     for tool, (package, role) in TOOLS.items():
@@ -45,6 +53,7 @@ def run() -> list[Check]:
         out.append(Check(bool(path), f"{tool} · {role}", path or "no encontrado", f"sudo pacman -S --needed {package}"))
     if shutil.which("spectacle"):
         out.append(Check(True, "Spectacle", "solo captura en Plasma; aquí usa ImprPant o Super+C"))
+    out += _programs()
     version = _version(["Hyprland", "--version"])
     if version:
         out.append(Check(version >= (0, 55), "Hyprland con configuración en Lua", ".".join(map(str, version)), "Actualiza el sistema: sudo pacman -Syu"))

@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import capture, clipboard, display, icons, library, settings
+from plisse import apps, capture, clipboard, display, icons, library, settings
 from plisse.color import extract, palette, presets
 from plisse.targets import ini, kde
 
@@ -243,6 +243,128 @@ class Capture(Home):
     def test_windows_are_cut_to_their_screen(self):
         self.assertEqual(capture.clip((-50, 10, 200, 100), (0, 0, 1920, 1080)), (0, 10, 150, 100))
         self.assertIsNone(capture.clip((2000, 0, 100, 100), (0, 0, 1920, 1080)))
+
+
+class Apps(Home):
+    def setUp(self):
+        super().setUp()
+        self.system = self.home / "sistema"
+        self.config = self.home / ".config"
+        os.environ.update(XDG_DATA_DIRS=str(self.system), XDG_CONFIG_DIRS=str(self.home / "xdg"), XDG_CURRENT_DESKTOP="Hyprland", LANG="es_ES.UTF-8")
+        self.addCleanup(apps.installed.cache_clear)
+        self.app("zorro", "Zorro", "text/html;x-scheme-handler/http;x-scheme-handler/https;image/avif;", **{"Name[es]": "Zorro Web"})
+        self.app("org.kde.dolphin", "Dolphin", "inode/directory;", "FileManager;", Exec="sh %u")
+        self.app("code", "Code", "text/plain;inode/directory;", "TextEditor;")
+        self.app("kitty-open", "kitty URL", "inode/directory;image/*;", "TerminalEmulator;", NoDisplay="true")
+        self.app("kitty", "kitty", "", "TerminalEmulator;", **{"X-TerminalArgExec": "--"})
+        self.app("foot", "Foot", "", "TerminalEmulator;", Exec="env A=1 sh")
+        self.app("foot-server", "Foot Server", "", "TerminalEmulator;", Exec="sh --server")
+        self.app("fotos", "Fotos", "image/png;image/jpeg;")
+        self.app("okular_pdf", "Okular", "application/pdf;", NoDisplay="true")
+        self.app("org.kde.okular", "Okular", "application/x-okular;")
+
+    def app(self, name, title, types, categories="", root=None, **more):
+        folder = (root or self.system) / "applications"
+        folder.mkdir(parents=True, exist_ok=True)
+        rows = {"Type": "Application", "Name": title, "Exec": "sh %U", "Icon": name, "MimeType": types, "Categories": categories, **more}
+        (folder / f"{name}.desktop").write_text("[Desktop Entry]\n" + "".join(f"{k}={v}\n" for k, v in rows.items()) + "[Desktop Action x]\nName=Otra\nExec=no\n")
+        apps.installed.cache_clear()
+
+    def row(self, role):
+        return next(r for r in apps.catalogue() if r["id"] == role)
+
+    def test_only_real_candidates_are_offered(self):
+        offered = {r["id"]: [i["name"] for i in r["items"]] for r in apps.catalogue()}
+        self.assertEqual(offered["browser"], ["Zorro Web"])
+        self.assertEqual(offered["files"], ["Dolphin"])            # ni el editor ni el lanzador oculto de Kitty
+        self.assertEqual(offered["terminal"], ["Foot", "kitty"])
+        self.assertEqual(offered["pdf"], ["Okular"])                # oculta en los menús, pero abre PDF
+        self.assertEqual(offered["mail"], [])
+
+    def test_choice_lands_where_everyone_reads_it(self):
+        listing = self.config / "mimeapps.list"
+        listing.parent.mkdir(parents=True, exist_ok=True)
+        listing.write_text("# mío\n[Added Associations]\nimage/png=raro.desktop;\n\n[Default Applications]\nimage/png=raro.desktop\nx-scheme-handler/tg=tg.desktop\n\n[Removed Associations]\nimage/jpeg=fotos.desktop;otro.desktop;\n")
+        before = listing.read_text()
+        self.assertEqual(self.row("images")["missing"], "raro.desktop")
+        apps.choose("images", "fotos")
+        text = listing.read_text()
+        self.assertIn("# mío", text)
+        self.assertIn("image/png=fotos.desktop\n", text)
+        self.assertIn("image/jpeg=fotos.desktop\n", text)
+        self.assertIn("image/jpeg=otro.desktop\n", text)           # ya no consta como descartada
+        self.assertIn("x-scheme-handler/tg=tg.desktop", text)
+        self.assertNotIn("image/gif", text)                         # no se le asigna lo que no sabe abrir
+        self.assertEqual(self.row("images")["current"], "fotos.desktop")
+        apps.detach()
+        self.assertEqual(listing.read_text(), before)
+
+    def test_later_changes_survive_the_undo(self):
+        apps.choose("browser", "zorro")
+        listing = self.config / "mimeapps.list"
+        listing.write_text(listing.read_text().replace("text/html=zorro.desktop", "text/html=nuevo.desktop"))
+        apps.detach()
+        self.assertEqual(listing.read_text(), "[Default Applications]\ntext/html=nuevo.desktop\n")
+
+    def test_a_file_for_this_desktop_wins(self):
+        special = self.config / "hyprland-mimeapps.list"
+        special.parent.mkdir(parents=True, exist_ok=True)
+        special.write_text("[Default Applications]\nimage/png=zorro.desktop\n")
+        apps.choose("images", "fotos")
+        self.assertIn("image/png=fotos.desktop", special.read_text())
+        self.assertEqual(self.row("images")["current"], "fotos.desktop")
+        self.assertEqual(self.row("images")["apart"], [])
+
+    def test_an_editor_takes_every_kind_of_text(self):
+        apps.choose("text", "code")
+        self.assertIn("application/json=code.desktop", (self.config / "mimeapps.list").read_text())
+        with self.assertRaises(ValueError):
+            apps.choose("pdf", "code")
+        self.assertEqual(apps.choose("pdf", "okular").id, "okular_pdf.desktop")
+
+    def test_terminal_reaches_hyprland_and_kde(self):
+        kde = self.config / "kdeglobals"
+        apps.sync()
+        self.assertIn("TerminalService=kitty.desktop", kde.read_text())         # estaba vacío: se rellena
+        apps.choose("terminal", "foot")
+        generated = self.config / "hypr/plisse/generated/apps.lua"
+        self.assertIn('plisse.terminal = "env A=1 sh"', generated.read_text())
+        self.assertIn("TerminalService=foot.desktop", kde.read_text())
+        self.assertEqual(apps.in_terminal(["htop", "-d", "5"]), ["env", "A=1", "sh", "-e", "htop", "-d", "5"])
+        apps.detach()
+        self.assertFalse(kde.exists())
+        self.assertFalse((self.config / "mimeapps.list").exists())
+
+    def test_someone_elses_kde_terminal_is_kept(self):
+        kde = self.config / "kdeglobals"
+        kde.parent.mkdir(parents=True, exist_ok=True)
+        kde.write_text("[General]\nTerminalApplication=konsole\n")
+        apps.sync()
+        self.assertEqual(kde.read_text(), "[General]\nTerminalApplication=konsole\n")
+
+    def test_user_lua_rules(self):
+        lua = self.config / "hypr/user.lua"
+        lua.parent.mkdir(parents=True, exist_ok=True)
+        lua.write_text('-- plisse.files = "nada"\nplisse.terminal = "alacritty"\n')
+        self.assertEqual(apps.pinned(), {"terminal": "alacritty"})
+        self.assertEqual(self.row("terminal")["pinned"], "alacritty")
+
+    def test_folders_go_to_dolphin_unless_chosen(self):
+        apps.sync()
+        self.assertEqual(self.row("files")["current"], "org.kde.dolphin.desktop")
+        self.assertEqual(apps.reveal("/a/b.png"), ["sh", "/a"])
+        self.assertIn('plisse.files = "sh"', (self.config / "hypr/plisse/generated/apps.lua").read_text())
+
+    def test_chosen_folders_are_respected(self):
+        listing = self.config / "mimeapps.list"
+        listing.parent.mkdir(parents=True, exist_ok=True)
+        listing.write_text("[Default Applications]\ninode/directory=ranger.desktop\n")
+        apps.sync()
+        self.assertEqual(listing.read_text(), "[Default Applications]\ninode/directory=ranger.desktop\n")
+
+    def test_a_personal_entry_hides_the_system_one(self):
+        self.app("fotos", "Fotos", "image/png;", root=self.home / ".local/share", Hidden="true")
+        self.assertEqual(self.row("images")["items"], [])
 
 
 class Icons(Home):

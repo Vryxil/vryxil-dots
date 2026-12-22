@@ -17,8 +17,9 @@ Overlay {
             { id: "display", name: "Pantalla", icon: "display", page: display },
             { id: "wallpapers", name: "Fondos", icon: "gallery", page: wallpapers },
             { id: "appearance", name: "Apariencia", icon: "palette", page: appearance },
+            { id: "apps", name: "Aplicaciones", icon: "apps", page: programs },
             { id: "clipboard", name: "Portapapeles", icon: "clipboard", page: clipboard },
-            { id: "keys", name: "Atajos", icon: "apps", page: keys },
+            { id: "keys", name: "Atajos", icon: "keyboard", page: keys },
             { id: "about", name: "Acerca de", icon: "info", page: about }
         ]
         readonly property int active: Math.max(0, sections.findIndex(s => s.id === Ui.section))
@@ -27,6 +28,7 @@ Overlay {
         Component { id: display; DisplayPage {} }
         Component { id: wallpapers; WallpapersPage {} }
         Component { id: appearance; AppearancePage {} }
+        Component { id: programs; AppsPage {} }
         Component { id: clipboard; ClipboardPage {} }
         Component { id: keys; KeysPage {} }
         Component { id: about; AboutPage {} }
@@ -43,7 +45,7 @@ Overlay {
             else if (e.key === Qt.Key_Backtab && ctrl || e.key === Qt.Key_PageUp || e.key === Qt.Key_Left && alt) go(-1);
             else if (e.key === Qt.Key_Down) hop(true);
             else if (e.key === Qt.Key_Up) hop(false);
-            else if (alt && e.key >= Qt.Key_1 && e.key <= Qt.Key_6) Ui.section = sections[e.key - Qt.Key_1].id;
+            else if (alt && e.key >= Qt.Key_1 && e.key < Qt.Key_1 + sections.length) Ui.section = sections[e.key - Qt.Key_1].id;
             else e.accepted = false;
         }
 
@@ -60,7 +62,7 @@ Overlay {
         Pleat {
             id: book
             anchors.centerIn: parent
-            width: Math.min(1160, root.width - 60)
+            width: Math.min(1216, root.width - 60)
             height: Math.min(740, root.height - 110)
             progress: overlay.progress
             vertical: false

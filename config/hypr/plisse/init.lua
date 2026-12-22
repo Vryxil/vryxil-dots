@@ -36,3 +36,4 @@ require("plisse.binds")
 require("plisse.start")
 
 plisse.generated("theme")
+plisse.generated("apps")

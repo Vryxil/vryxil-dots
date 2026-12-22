@@ -11,6 +11,8 @@ FocusScope {
     property alias footer: footer.data
     default property alias content: column.data
 
+    function reveal(item: Item): void { scroller.reveal(item); }
+
     readonly property Item focused: Window.activeFocusItem
     onFocusedChanged: {
         for (let i = focused; i; i = i.parent)

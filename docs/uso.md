@@ -32,7 +32,7 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 | `Super` `ImprPant` | La ventana activa |
 | `Super` `⇧` `S`, `Super` `C` o `⇧` `ImprPant` | Una zona: arrastra para dibujarla, o haz clic para tomar la ventana o el monitor que haya debajo. `Esc` cancela |
 
-Se guardan en `~/Imágenes/Capturas` y se copian al portapapeles. Al terminar aparece en la esquina una copia en papel: un clic la abre, el icono de carpeta la muestra en Dolphin y el clic derecho la retira. Si algo falla, ahí mismo se dice qué ha pasado.
+Se guardan en `~/Imágenes/Capturas` y se copian al portapapeles. Al terminar aparece en la esquina una copia en papel: un clic la abre, el icono de carpeta la muestra en tu gestor de archivos y el clic derecho la retira. Si algo falla, ahí mismo se dice qué ha pasado.
 
 También desde la terminal: `plisse capture screen`, `window` o `area`.
 
@@ -102,6 +102,24 @@ sudo pacman -S papirus-icon-theme
 
 - Si desinstalas el que estabas usando, se vuelve a los de Plissé en el siguiente cambio de tema, y `plisse doctor` lo avisa.
 
+## Aplicaciones predeterminadas
+
+**Ajustes › Aplicaciones** decide qué programa abre cada cosa: navegador, correo, archivos, terminal, texto, imágenes, vídeo, música, PDF y comprimidos. Pulsa una fila para desplegarla y elige. Con el teclado: `Tab`, `Intro` y `Esc` para plegar.
+
+![Aplicaciones predeterminadas](img/aplicaciones.jpg)
+
+- La elección se guarda en `~/.config/mimeapps.list`, el archivo que leen Dolphin, los navegadores, `xdg-open` y las aplicaciones GTK. Si la cambias desde otro programa, aquí se ve.
+- **Archivos** decide también `Super` `E`; **Terminal**, `Super` `Intro`, los programas de consola del lanzador y «Abrir terminal» en Dolphin.
+- Solo se ofrecen programas instalados que declaran saber abrir ese tipo. Si el elegido no abre todos los formatos, la fila dice cuáles abre otro.
+- Si `user.lua` fija `plisse.terminal` o `plisse.files`, manda sobre los atajos, y la fila lo indica.
+- Un programa que ya estaba abierto puede necesitar reiniciarse. Dolphin, por ejemplo, para usar la terminal nueva.
+
+También desde la terminal:
+
+```bash
+plisse apps set browser firefox
+```
+
 ## Brillo
 
 Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % del panel**, que se muestra como «1»: tenue, pero nunca apagado. Al cabo de 4 minutos sin actividad la pantalla se atenúa, y recupera su brillo en cuanto vuelves.
@@ -118,6 +136,8 @@ Las teclas de brillo y el deslizador del tocador llegan como mínimo al **1 % de
 | `plisse theme dark` · `light` · `auto` · `toggle` | Modo |
 | `plisse theme preset NOMBRE` · `wallpaper` | Origen del color |
 | `plisse icons list` · `set NOMBRE` | Temas de iconos |
+| `plisse apps list` · `set PAPEL NOMBRE` | Aplicaciones predeterminadas |
+| `plisse apps run -- PROGRAMA` | Abre un programa en la terminal elegida |
 | `plisse brightness up` · `down` | Brillo de la pantalla integrada |
 | `plisse library [--force]` | Actualiza la biblioteca |
 | `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `session` · `settings [sección]` | Abre una pantalla |

@@ -8,7 +8,7 @@ hl.config({
     },
 })
 
--- Aplicaciones que abren SUPER + Intro y SUPER + E:
+-- Lo que abren SUPER + Intro y SUPER + E se elige en Ajustes › Aplicaciones. Si lo fijas aquí, manda esto:
 -- plisse.terminal = "kitty"
 -- plisse.files    = "dolphin"
 

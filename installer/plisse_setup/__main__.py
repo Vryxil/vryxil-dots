@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from plisse import NAME, VERSION, library, paths, settings, shell, theme
+from plisse import NAME, VERSION, apps, library, paths, settings, shell, theme
 from plisse import doctor as health
 from plisse.targets import gtk, kde
 
@@ -84,6 +84,7 @@ def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.
         ui.item("No tocar la pantalla de entrada", door.reason)
 
     ui.item("Ajustar el tema de KDE y de GTK", "colores, iconos y tipografía en kdeglobals; modo claro u oscuro en gsettings")
+    ui.item("Abrir las carpetas con Dolphin y las terminales de KDE con Kitty", "solo si no has elegido otras; en mimeapps.list y kdeglobals")
     ui.quiet("Los valores anteriores se guardan y vuelven al desinstalar.")
     if not layout.wallpapers_folder().is_dir():
         ui.item(f"Crear la carpeta {paths.tilde(layout.wallpapers_folder())}")
@@ -218,6 +219,7 @@ def finish(record: dict) -> None:
     step("Primer fondo", first)
     step("Tema aplicado", colours)
     step("Menú de aplicaciones para Dolphin", menus)
+    step("Terminal y gestor de archivos", apps.sync)
 
 
 def install(args: argparse.Namespace) -> int:
@@ -366,7 +368,7 @@ def uninstall(args: argparse.Namespace) -> int:
             ui.bad("No se ha podido devolver la pantalla de entrada", str(error))
             ui.quiet("No se ha quitado nada más. Inténtalo otra vez o usa --no-sddm para dejar esa parte como está.")
             return 1
-    for label, action in (("Interfaz detenida", shell.stop), ("Tema e iconos de KDE anteriores", kde.detach), ("Modo de color e iconos de GTK anteriores", gtk.detach)):
+    for label, action in (("Interfaz detenida", shell.stop), ("Aplicaciones predeterminadas anteriores", apps.detach), ("Tema e iconos de KDE anteriores", kde.detach), ("Modo de color e iconos de GTK anteriores", gtk.detach)):
         try:
             action()
             ui.good(label)

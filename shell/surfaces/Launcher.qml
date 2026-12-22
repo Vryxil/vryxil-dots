@@ -41,7 +41,11 @@ Overlay {
             next[app.id] = (next[app.id] ?? 0) + 1;
             usage.setText(JSON.stringify(next));
             Ui.hide();
-            (action ?? app).execute();
+            // Quickshell no abre una terminal para los programas de consola.
+            if (app.runInTerminal)
+                Quickshell.execDetached([Config.bin, "apps", "run", "--", ...(action ?? app).command]);
+            else
+                (action ?? app).execute();
         }
 
         FileView {

@@ -45,6 +45,7 @@ Necesita Arch Linux (o derivada) y Hyprland 0.55 o posterior; si Hyprland no est
 | `~/.config/kitty/kitty.conf` | Se conserva. Se añaden dos `include` marcados. |
 | `~/.config/kdeglobals` | Solo cambian las claves de tema. Las anteriores se guardan. |
 | `~/.config/dolphinrc` | Solo se crea si no existe. |
+| `~/.config/mimeapps.list` | Las carpetas se abren con Dolphin si no habías elegido otro. Lo demás, solo cuando lo elijas. |
 | `/etc/sddm.conf` | Si ya elige un tema, se copia y cambia solo esa línea. |
 | Otra pantalla de entrada (GDM, LightDM, ly…) | No se toca, salvo que lo pidas con `--sddm`. |
 
@@ -92,6 +93,7 @@ Van en `~/Imágenes/Wallpapers` (la carpeta de imágenes de tu sistema). Cada su
 ## Personalizar
 
 - Lo visual, en **Ajustes**.
+- Qué programa abre cada cosa, en **Ajustes › Aplicaciones**.
 - Hyprland, en `~/.config/hypr/user.lua`: se carga al final y siempre manda.
 - Kitty, en `~/.config/kitty/kitty.conf`, entre los dos bloques de Plissé.
 - Todo lo de la interfaz también se puede hacer desde la terminal: `plisse --help`.

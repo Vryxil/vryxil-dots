@@ -7,7 +7,7 @@ bin/plisse                  lanzador de la orden
 lib/plisse/                 motor en Python (biblioteca estándar + Pillow)
   color/                      OKLCH, extracción, paleta y paletas fijas
   targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK, SDDM
-  library · display · clipboard · theme · icons · settings · doctor · cli
+  library · display · clipboard · theme · icons · apps · settings · doctor · cli
   brightness.sh               brillo con un mínimo visible; es un guion para que la tecla responda al instante
   greeter_root                lo único que se ejecuta como administrador (SDDM)
 shell/                      interfaz en QML para Quickshell

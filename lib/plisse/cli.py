@@ -152,6 +152,38 @@ def iconset(a: argparse.Namespace) -> int:
     return 0
 
 
+def programs(a: argparse.Namespace) -> int:
+    from . import apps
+
+    if a.what == "run":
+        if not a.value:
+            raise ValueError("falta el programa: plisse apps run -- htop")
+        command = apps.in_terminal(a.value)
+        os.execvp(command[0], command)
+    if a.what == "reveal":
+        if len(a.value) != 1:
+            raise ValueError("falta el archivo que se quiere mostrar")
+        command = apps.reveal(os.path.abspath(a.value[0]))
+        os.execvp(command[0], command)
+    if a.what == "set":
+        if len(a.value) != 2:
+            raise ValueError("uso: plisse apps set browser firefox")
+        app = apps.choose(*a.value)
+        if not a.json:
+            print(f"{apps.ROLES[a.value[0]].name}: {app.name}")
+            return 0
+    book = apps.catalogue()
+    if a.json:
+        _out(book)
+        return 0
+    for row in book:
+        names = {i["id"]: i["name"] for i in row["items"]}
+        print(f"{row['id']:<10} {names.get(row['current'], 'sin elegir')}")
+        for app_id, name in names.items():
+            print(f"           {'●' if app_id == row['current'] else ' '} {app_id.removesuffix('.desktop')}  ({name})")
+    return 0
+
+
 def media(a: argparse.Namespace) -> int:
     if a.what == "status":
         now = json.loads(shell.call("media", "status"))
@@ -214,9 +246,11 @@ def session(_: argparse.Namespace) -> int:
             theme.apply()           # sin fondo utilizable, al menos los colores
             raise
 
-    steps = [shell.start, library.scan, restore]
+    from . import apps
+
+    steps = [shell.start, library.scan, restore, apps.sync]
     if not theme.palette_file().exists():
-        steps = [library.scan, restore, shell.start]
+        steps = [library.scan, restore, shell.start, apps.sync]
     failed = 0
     for step in steps:
         try:
@@ -280,6 +314,10 @@ def parser() -> argparse.ArgumentParser:
     s = cmd("icons", iconset, "temas de iconos instalados")
     s.add_argument("what", choices=["list", "set"])
     s.add_argument("value", nargs="?")
+    s.add_argument("--json", action="store_true")
+    s = cmd("apps", programs, "aplicaciones predeterminadas")
+    s.add_argument("what", choices=["list", "set", "run", "reveal"], help="run abre un programa en la terminal elegida; reveal enseña un archivo en su carpeta")
+    s.add_argument("value", nargs="*")
     s.add_argument("--json", action="store_true")
     s = cmd("display", displays, "pantallas, con reversión automática")
     s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard"])

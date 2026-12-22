@@ -23,7 +23,7 @@ Scope {
     function present(): void { progress = 0; shown = true; again(); }
     function open(): void { Quickshell.execDetached(["xdg-open", path]); shown = false; }
     function reveal(): void {
-        Quickshell.execDetached(["sh", "-c", 'command -v dolphin >/dev/null && exec dolphin --select "$1"; exec xdg-open "$(dirname "$1")"', "sh", path]);
+        Quickshell.execDetached([Config.bin, "apps", "reveal", path]);
         shown = false;
     }
     IpcHandler {

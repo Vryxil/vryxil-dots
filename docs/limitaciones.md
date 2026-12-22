@@ -14,6 +14,8 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Iconos.** El tema elegido viste las aplicaciones. Los iconos de la propia interfaz (barra, ajustes, botones) son dibujos de Plissé y no cambian. Una aplicación que traiga su icono fuera de cualquier tema lo conserva.
 
+**Aplicaciones predeterminadas.** Cada programa puede ignorarlas: algunos preguntan o traen su propia lista. Los colores de Plissé solo visten a Kitty y Dolphin; si eliges otra terminal u otro gestor de archivos, conservan los suyos. Una aplicación GTK que abra un programa de consola usa la terminal que ella conozca, no la elegida.
+
 **Portapapeles.** Un texto que copias a mano de una web no lleva ninguna marca de secreto. Si es una contraseña normal, Plissé no puede distinguirla: usa el modo privado. Las exclusiones por aplicación miran la ventana activa en el momento de copiar.
 
 **Pegado automático.** Envía `Ctrl` `V`, o `Ctrl` `⇧` `V` en terminales conocidas. Si una aplicación usa otra combinación, el elemento queda copiado y se pega a mano.

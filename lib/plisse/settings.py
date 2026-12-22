@@ -37,6 +37,9 @@ DEFAULTS: dict[str, Any] = {
         "mediaInBar": True,             # lo que suena, junto al reloj
         "syncApps": True,               # avisar a GTK/portales del modo y de los iconos
     },
+    "apps": {
+        "terminal": "kitty.desktop",    # el resto de aplicaciones vive en mimeapps.list, donde lo leen todos
+    },
     "clipboard": {
         "enabled": True,
         "persist": "session",           # session (memoria) | disk
