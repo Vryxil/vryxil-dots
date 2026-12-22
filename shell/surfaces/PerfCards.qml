@@ -1,4 +1,4 @@
-// Los detalles del farol elegido. Al cambiar, la hoja se pliega y se abre con lo nuevo.
+// Los detalles del nicho elegido. Al cambiar, la hoja se pliega y se abre con lo nuevo.
 import QtQuick
 import qs.core
 import qs.design

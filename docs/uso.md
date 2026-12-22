@@ -160,13 +160,13 @@ Se guardan los 40 últimos y se olvidan al cerrar la sesión.
 
 ## Rendimiento
 
-`Super` `P`, o el botón del farolillo en el tocador. Cada recurso es un farolillo de papel: cuanto más trabaja, más se despliega y más luz da. En reposo queda recogido.
+`Super` `P`, o el botón del arco en el tocador. Cada recurso es un nicho de papel con diez arcos, uno dentro de otro. Se levantan y se tiñen de dentro afuera: **cada arco es un 10 %**. En reposo solo queda la puerta del fondo. Todos los nichos miran al que está elegido, y la ficha de abajo cuenta sus detalles.
 
 ![Rendimiento](img/rendimiento.jpg)
 
-- `←` `→` cambian de farolillo; `1` a `5` van directas; `Esc` cierra. También puedes pulsarlos.
+- `←` `→` cambian de nicho; `1` a `5` van directas; `Esc` cierra. También puedes pulsarlos.
 - La ficha enseña el uso de cada hilo, la temperatura y las aplicaciones que más trabajan o más memoria ocupan, sumando todos sus procesos; la memoria de vídeo; el espacio de cada disco, y lo que baja y sube.
-- Disco y red usan una escala que comprime lo grande: si no, un vídeo no se vería al lado de una copia de archivos.
+- En disco y red un arco no es un 10 %: usan una escala que comprime lo grande, porque si no un vídeo no se vería al lado de una copia de archivos. La cifra sí es exacta.
 - Solo mide mientras está a la vista. Cerrado no gasta nada, y por eso no guarda historia.
 
 ## Touchpad

@@ -13,7 +13,7 @@ Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles
 | ![Kitty y Dolphin en oscuro](docs/img/escritorio-oscuro.jpg) | ![Kitty y Dolphin en claro](docs/img/escritorio-claro.jpg) |
 | **Oscuro.** Kitty y Dolphin toman los colores del fondo | **Claro.** Su propia paleta, no una inversión |
 | ![Notificaciones](docs/img/notificaciones.jpg) | ![Rendimiento](docs/img/rendimiento.jpg) |
-| **Notificaciones.** Un sobre por aplicación, con su carta dentro | **Rendimiento.** Cuanto más trabaja, más se despliega el farolillo |
+| **Notificaciones.** Un sobre por aplicación, con su carta dentro | **Rendimiento.** Cada arco que se levanta es un 10 % de trabajo |
 | ![Reproductor](docs/img/reproductor.jpg) | ![Portapapeles](docs/img/portapapeles.jpg) |
 | **Reproductor.** El borde plisado mide la canción | **Portapapeles.** Texto, imágenes, enlaces y colores |
 | ![Lanzador](docs/img/lanzador.jpg) | ![Tocador](docs/img/tocador.jpg) |

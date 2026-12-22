@@ -1,5 +1,5 @@
-// Rendimiento (SUPER + P). Cinco farolillos de papel cuelgan del borde de la pantalla: cada uno se despliega y se
-// enciende según lo que trabaja. Entre lectura y lectura no se mueve nada: la pantalla solo se redibuja al cambiar una cifra.
+// Rendimiento (SUPER + P). Una arcada de papel: cinco nichos de arcos anidados que se levantan uno a uno según lo que
+// trabaja cada recurso. Entre lectura y lectura no se mueve nada: la pantalla solo se redibuja al cambiar una cifra.
 import QtQuick
 import qs.core
 import qs.design
@@ -8,7 +8,7 @@ Overlay {
     id: overlay
     name: "performance"
     linear: true
-    openMs: 1350
+    openMs: 1200
     closeMs: 420
     onAliveChanged: Perf.watching = alive
 
@@ -17,6 +17,8 @@ Overlay {
         focus: true
         readonly property var kinds: Perf.kinds
         readonly property var names: ({ cpu: "Procesador", memory: "Memoria", graphics: "Gráfica", disk: "Disco", network: "Red" })
+        property int first: 0                   // el que estaba elegido al abrir: de él parte la ola
+        Component.onCompleted: first = active
         readonly property int active: Math.max(0, kinds.indexOf(Perf.chosen))
         function choose(kind: string): void { Perf.chosen = kind; }
         function go(d: int): void { choose(kinds[(active + d + kinds.length) % kinds.length]); }
@@ -29,23 +31,25 @@ Overlay {
         }
 
         // ------------------------------------------------ ritmo
-        // Al abrir, cada pieza tiene su momento; al cerrar, lo último en llegar es lo primero en irse.
+        // Al abrir, cada pieza tiene su momento; al cerrar, lo último en llegar es lo primero en irse, y la hoja se
+        // pliega ya vacía.
         function phase(from: real, to: real): real {
             if (!Motion.full) return 1;
             const p = overlay.progress;
             if (!overlay.open) {
-                const out = Math.max(0, (p - from * 0.9) / (1 - from * 0.9));
+                const gone = from > 0 ? 0.46 + from * 0.4 : 0, out = Math.max(0, (p - gone) / (1 - gone));
                 return out * out * (3 - 2 * out);
             }
             return 1 - Math.pow(1 - Math.max(0, Math.min(1, (p - from) / (to - from))), 4);
         }
+        // Antes del gesto se dibuja todo una vez, sin que se vea: letras y sombreadores quedan listos y no lo frenan.
+        readonly property bool priming: overlay.progress < 0.003
+        function shown(from: real, to: real): real { return priming ? 0.002 : phase(from, to); }
         function spring(from: real, to: real): real {
             if (!Motion.full || !overlay.open) return phase(from, to);
             const t = Math.max(0, Math.min(1, (overlay.progress - from) / (to - from))) - 1;
             return 1 + 2.7 * t * t * t + 1.7 * t * t;
         }
-        // Balanceo que se apaga solo: t va de 0 a 1.
-        function pendulum(t: real, swing: real): real { return t <= 0 || t >= 1 ? 0 : swing * Math.sin(t * 13) * Math.pow(1 - t, 2); }
 
         // Los niveles avanzan en seis pasos por lectura y se paran. Animarlos a la frecuencia de la pantalla
         // obligaba a redibujarla entera sin descanso; así apenas cuesta y el ojo no lo nota.
@@ -73,11 +77,6 @@ Overlay {
             }
         }
 
-        // Al elegir uno, su hilo da un tironcito.
-        property real tug: 1
-        NumberAnimation { id: pull; target: root; property: "tug"; from: 0; to: 1; duration: Motion.d(1100) }
-        onActiveChanged: if (Motion.full) pull.restart()
-
         Item {
             id: stage
             readonly property real k: Math.min(1.45, (root.width - 40) / width, (root.height - 34) / height)
@@ -96,11 +95,14 @@ Overlay {
                 MouseArea { anchors.fill: parent }
             }
 
-            // El arco une el farol elegido con sus detalles, y se desliza de uno a otro.
+            // El arco une el nicho elegido con sus detalles, y se desliza de uno a otro.
             Item {
                 id: base
                 readonly property real pitch: (stage.width - 64) / root.kinds.length
-                readonly property real arrival: root.phase(0.34, 0.74)
+                readonly property real arrival: root.shown(0.26, 0.66)
+                // Todos los nichos miran al elegido.
+                property real gaze: root.active
+                Behavior on gaze { Move { ms: 560; curve: Motion.glide } }
                 x: 32; y: 428 + 26 * (1 - arrival)
                 width: stage.width - 64; height: 160
                 opacity: arrival
@@ -122,25 +124,22 @@ Overlay {
                     required property int index
                     readonly property bool on: root.active === index
                     readonly property var head: Perf.headline(modelData)
-                    readonly property real start: 0.16 + index * 0.055
+                    readonly property real start: 0.09 + Math.abs(index - root.first) * 0.06
                     x: 32 + base.pitch * index; width: base.pitch; height: 428
-                    Lantern {
-                        width: parent.width
-                        kind: post.index
-                        radius: [70, 74, 68, 78, 68][post.index]
-                        cord: [48, 68, 40, 78, 54][post.index]
-                        level: root.levels[post.modelData]
-                        arrival: root.phase(post.start, post.start + 0.3)
-                        spread: root.spring(post.start + 0.2, post.start + 0.52)
+                    Niche {
+                        x: -14; y: 12; width: parent.width + 28; height: 312
+                        load: root.levels[post.modelData] * root.spring(post.start + 0.14, post.start + 0.56)
+                        gaze: post.index - base.gaze
+                        arrival: root.phase(post.start, post.start + 0.42)
+                        visible: root.priming || arrival > 0
                         chosen: post.on
                         hot: tap.hovered
-                        sway: root.pendulum(Motion.full && overlay.open ? (overlay.progress - post.start - 0.05) / (0.95 - post.start) : 0, post.index % 2 ? -5 : 5) + (post.on ? root.pendulum(root.tug, 2.6) : 0)
                     }
                     Column {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: 330
+                        y: 330 + 14 * (1 - opacity)
                         spacing: -5
-                        opacity: root.phase(post.start + 0.3, post.start + 0.55)
+                        opacity: root.shown(post.start + 0.2, post.start + 0.5)
                         Row {
                             anchors.horizontalCenter: parent.horizontalCenter
                             spacing: 4

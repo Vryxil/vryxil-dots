@@ -251,7 +251,7 @@ Overlay {
                         Layout.topMargin: 2
                         Item { Layout.fillWidth: true }
                         Button { kind: "quiet"; icon: "mail"; implicitHeight: 28; onClicked: Ui.show("notifications") }
-                        Button { kind: "quiet"; icon: "lantern"; implicitHeight: 28; onClicked: Ui.show("performance") }
+                        Button { kind: "quiet"; icon: "arcade"; implicitHeight: 28; onClicked: Ui.show("performance") }
                         Button { kind: "quiet"; icon: "sliders"; implicitHeight: 28; onClicked: Ui.settings(Ui.section) }
                         Button { kind: "quiet"; icon: "power"; implicitHeight: 28; onClicked: Ui.show("session") }
                     }
