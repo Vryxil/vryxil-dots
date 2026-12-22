@@ -25,10 +25,10 @@ Scope {
     Timer { id: hold; interval: 1500; onTriggered: root.shown = false }
     Connections {
         target: Audio
-        function onVolumeChanged(): void { root.show(Audio.muted ? "mute" : "volume", Audio.volume, Audio.muted); }
-        function onMutedChanged(): void { root.show(Audio.muted ? "mute" : "volume", Audio.volume, Audio.muted); }
-        function onMicVolumeChanged(): void { root.show(Audio.micMuted ? "mic-off" : "mic", Audio.micVolume, Audio.micMuted); }
-        function onMicMutedChanged(): void { root.show(Audio.micMuted ? "mic-off" : "mic", Audio.micVolume, Audio.micMuted); }
+        function onVolumeChanged(): void { root.show(Audio.icon, Audio.volume, Audio.silent); }
+        function onMutedChanged(): void { root.show(Audio.icon, Audio.volume, Audio.silent); }
+        function onMicVolumeChanged(): void { root.show(Audio.micIcon, Audio.micVolume, Audio.micSilent); }
+        function onMicMutedChanged(): void { root.show(Audio.micIcon, Audio.micVolume, Audio.micSilent); }
     }
     Connections { target: Brightness; function onValueChanged(): void { root.show("sun", Brightness.value, false); } }
 

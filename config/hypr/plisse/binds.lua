@@ -64,10 +64,18 @@ bind(mod .. " + mouse_up",     hl.dsp.focus({ workspace = "e-1" }), "Escritorio 
 bind(mod .. " + S",            hl.dsp.workspace.toggle_special("cajon"),              "Cajón")
 bind(mod .. " + SHIFT + S",    hl.dsp.window.move({ workspace = "special:cajon" }),   "Guardar en el cajón")
 
--- Capturas: al portapapeles y a la carpeta de imágenes
-local shot = [[f="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Capturas/$(date +%Y-%m-%d_%H-%M-%S).png"; mkdir -p "$(dirname "$f")"; ]]
-bind("Print",         hl.dsp.exec_cmd(shot .. [[grim "$f" && wl-copy -t image/png < "$f"]]),                       "Capturar todo")
-bind("SHIFT + Print", hl.dsp.exec_cmd(shot .. [[g="$(slurp)" && grim -g "$g" "$f" && wl-copy -t image/png < "$f"]]), "Capturar una zona")
+-- Capturas: a la carpeta de imágenes y al portapapeles. Primero se retira la copia
+-- de la anterior, que si no saldría en la foto.
+local function capture(what)
+    return function()
+        hl.dispatch(open("capture"))
+        hl.dispatch(run("capture " .. what))
+    end
+end
+bind("Print",          capture("screen"), "Capturar toda la pantalla")
+bind("SHIFT + Print",  capture("area"),   "Capturar una zona")
+bind(mod .. " + Print", capture("window"), "Capturar la ventana activa")
+bind(mod .. " + C",    capture("area"),   "Capturar una zona")
 
 -- Teclas multimedia (la interfaz muestra el indicador al detectar el cambio)
 local held, locked = { locked = true, repeating = true }, { locked = true }

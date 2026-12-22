@@ -173,14 +173,14 @@ Overlay {
                     RowLayout {
                         visible: Audio.ready
                         spacing: 14
-                        Button { kind: "quiet"; icon: Audio.muted ? "mute" : "volume"; onClicked: Audio.toggle() }
+                        Button { kind: "quiet"; icon: Audio.icon; onClicked: Audio.toggle() }
                         Pleats { Layout.fillWidth: true; count: 30; value: Audio.volume; color: Audio.muted ? Theme.ink3 : Theme.accent; onMoved: v => Audio.set(v) }
                         T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Audio.volume * 100) }
                     }
                     RowLayout {
                         visible: Audio.micReady
                         spacing: 14
-                        Button { kind: "quiet"; icon: Audio.micMuted ? "mic-off" : "mic"; onClicked: Audio.toggleMic() }
+                        Button { kind: "quiet"; icon: Audio.micIcon; onClicked: Audio.toggleMic() }
                         Pleats { Layout.fillWidth: true; count: 30; value: Audio.micVolume; color: Audio.micMuted ? Theme.ink3 : Theme.accent; onMoved: v => Audio.setMic(v) }
                         T { Layout.preferredWidth: 36; horizontalAlignment: Text.AlignRight; role: "serif"; size: 18; text: Math.round(Audio.micVolume * 100) }
                     }

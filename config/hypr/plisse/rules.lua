@@ -29,5 +29,8 @@ hl.window_rule({
 -- La interfaz de Plissé trae su propia coreografía: Hyprland no la anima encima.
 hl.layer_rule({ name = "plisse-capas", match = { namespace = "^plisse-.*$" }, no_anim = true })
 
+-- El recuadro para elegir una zona se va de golpe: si se desvaneciera, saldría en la captura.
+hl.layer_rule({ name = "plisse-seleccion", match = { namespace = "^selection$" }, no_anim = true })
+
 -- El portapapeles no aparece al compartir pantalla.
 hl.layer_rule({ name = "plisse-privado", match = { namespace = "^plisse-clipboard$" }, no_screen_share = true })

@@ -14,4 +14,8 @@ fi
 export PYTHONPATH="$lib${PYTHONPATH:+:$PYTHONPATH}"
 PLISSE_BIN=$(readlink -f "$0")
 export PLISSE_BIN
+if [ "${1:-}" = capture ]; then
+    shift
+    exec python3 -m plisse.capture "$@"
+fi
 exec python3 -m plisse "$@"

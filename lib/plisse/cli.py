@@ -173,6 +173,12 @@ def brightness(a: argparse.Namespace) -> int:
     os.execvp("sh", ["sh", str(script), a.what])
 
 
+def shoot(a: argparse.Namespace) -> int:
+    from . import capture
+
+    return capture.main([a.what])
+
+
 def lock(_: argparse.Namespace) -> int:
     conf = paths.config_home() / "hypr" / "plisse" / "hyprlock.conf"
     if subprocess.run(["pgrep", "-x", "-u", str(os.getuid()), "hyprlock"], stdout=subprocess.DEVNULL, check=False).returncode == 0:
@@ -290,6 +296,8 @@ def parser() -> argparse.ArgumentParser:
     # La orden real es brightness.sh, a la que `bin/plisse` llama sin pasar por aquí.
     s = cmd("brightness", brightness, "brillo de la pantalla integrada, sin llegar a apagarla")
     s.add_argument("what", choices=["up", "down", "dim", "restore"])
+    s = cmd("capture", shoot, "captura la pantalla, la ventana activa o una zona")
+    s.add_argument("what", choices=["screen", "window", "area"])
     s = cmd("shell", shells, "proceso de la interfaz")
     s.add_argument("what", choices=["start", "stop", "restart", "status"])
     s = cmd("config", config, "lee o cambia un ajuste")

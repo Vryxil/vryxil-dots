@@ -24,12 +24,25 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 - El botón de la papelera vacía el historial y elimina las miniaturas.
 - La ventana del historial sale en negro en capturas y al compartir pantalla.
 
+## Capturas de pantalla
+
+| Teclas | |
+|---|---|
+| `ImprPant` | Toda la pantalla (con varios monitores, todos) |
+| `Super` `ImprPant` | La ventana activa |
+| `⇧` `ImprPant` o `Super` `C` | Una zona: arrastra para dibujarla, o haz clic para tomar la ventana o el monitor que haya debajo. `Esc` cancela |
+
+Se guardan en `~/Imágenes/Capturas` y se copian al portapapeles. Al terminar aparece en la esquina una copia en papel: un clic la abre, el icono de carpeta la muestra en Dolphin y el clic derecho la retira. Si algo falla, ahí mismo se dice qué ha pasado.
+
+También desde la terminal: `plisse capture screen`, `window` o `area`.
+
 ## Sonido y micrófono
 
 El Tocador (`Super` `A`) tiene un control plisado para el sonido y otro para el micrófono. El botón de su izquierda silencia.
 
 - En el teclado, las teclas de volumen mueven el sonido, y con `⇧` el micrófono.
 - En la barra, la rueda o dos dedos sobre los iconos cambian el sonido; sobre el icono del micrófono, el micrófono.
+- A cero se muestran igual que silenciados. El botón recupera el último nivel que se oía.
 - Mover el nivel de un micrófono silenciado no lo activa: eso solo lo hacen su botón y sus teclas de silencio.
 - El control y el icono aparecen solo si hay un micrófono conectado.
 

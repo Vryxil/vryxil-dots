@@ -287,15 +287,15 @@ Variants {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Glyph {
-                    name: Audio.muted || !Audio.ready ? "mute" : "volume"; size: 17
-                    color: Audio.muted ? Theme.ink3 : Theme.ink2
+                    name: Audio.icon; size: 17
+                    color: Audio.silent ? Theme.ink3 : Theme.ink2
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Glyph {
                     id: micGlyph
                     visible: Audio.micReady
-                    name: Audio.micMuted ? "mic-off" : "mic"; size: 17
-                    color: Audio.micMuted ? Theme.ink3 : Theme.ink2
+                    name: Audio.micIcon; size: 17
+                    color: Audio.micSilent ? Theme.ink3 : Theme.ink2
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Row {

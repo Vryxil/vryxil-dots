@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import clipboard, display, icons, library, settings
+from plisse import capture, clipboard, display, icons, library, settings
 from plisse.color import extract, palette, presets
 from plisse.targets import ini, kde
 
@@ -185,6 +185,64 @@ class Brightness(Home):
         self.assertIn("Math.ceil(max / 100)", qml)
         self.assertIn("Math.cbrt(", qml)
         self.assertIn("-e3", self.ask("down", 100))
+
+
+class Capture(Home):
+    """Con grim, slurp, wl-copy y quickshell de mentira: se mira qué se les pide y qué queda en disco."""
+
+    def setUp(self):
+        super().setUp()
+        self.bin, self.log = self.home / "bin", self.home / "log"
+        self.bin.mkdir()
+        self.tool("grim", 'for last; do :; done; printf "\\211PNG\\r\\n\\032\\n\\0\\0\\0\\rIHDR\\0\\0\\002\\200\\0\\0\\001\\150" > "$last"')
+        self.tool("slurp", 'echo "10,20 300x200"')
+        self.tool("wl-copy", "cat > /dev/null")
+        self.tool("quickshell")
+
+    def tool(self, name, body=""):
+        path = self.bin / name
+        path.write_text(f'#!/bin/sh\necho "{name} $*" >> "{self.log}"\n{body}\n')
+        path.chmod(0o755)
+
+    def shoot(self, what):
+        env = {**os.environ, "PATH": f"{self.bin}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(self.home)}
+        env.pop("HYPRLAND_INSTANCE_SIGNATURE", None)
+        return subprocess.run([str(ROOT / "bin/plisse"), "capture", what], env=env, capture_output=True, text=True, timeout=20)
+
+    def test_saves_copies_and_tells(self):
+        first, second = self.shoot("screen"), self.shoot("area")
+        files = [Path(done.stdout.strip()) for done in (first, second)]
+        self.assertTrue(all(f.is_file() and f.parent.name == "Capturas" for f in files), (first, second))
+        self.assertNotEqual(*files)
+        log = self.log.read_text(encoding="utf-8")
+        self.assertIn("-g 10,20 300x200", log)
+        self.assertEqual(log.count("wl-copy -t image/png"), 2)
+        self.assertEqual(log.count("640 × 360"), 2)
+
+    def test_cancelling_is_silent(self):
+        self.tool("slurp", "echo 'selection cancelled' >&2; exit 1")
+        done = self.shoot("area")
+        self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+        self.assertNotIn("grim", self.log.read_text())
+        self.assertNotIn("quickshell", self.log.read_text())
+
+    def test_failures_are_shown(self):
+        self.tool("grim", "echo 'sin permiso' >&2; exit 1")
+        self.assertEqual(self.shoot("screen").returncode, 1)
+        self.assertIn("call capture failed sin permiso", self.log.read_text())
+
+    def test_names_never_collide(self):
+        now = capture.datetime(2026, 1, 2, 3, 4, 5)
+        names = []
+        for _ in range(3):
+            path = capture.target(now)
+            path.touch()
+            names.append(path.name)
+        self.assertEqual(names, ["2026-01-02_03-04-05.png", "2026-01-02_03-04-05_2.png", "2026-01-02_03-04-05_3.png"])
+
+    def test_windows_are_cut_to_their_screen(self):
+        self.assertEqual(capture.clip((-50, 10, 200, 100), (0, 0, 1920, 1080)), (0, 10, 150, 100))
+        self.assertIsNone(capture.clip((2000, 0, 100, 100), (0, 0, 1920, 1080)))
 
 
 class Icons(Home):

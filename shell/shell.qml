@@ -24,6 +24,7 @@ ShellRoot {
     Session {}
     Trial {}
     Osd {}
+    Capture {}
     Toasts {}
 
     readonly property var surfaces: ({

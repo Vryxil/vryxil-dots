@@ -15,6 +15,7 @@ TOOLS = {
     "Hyprland": ("hyprland", "compositor"), "quickshell": ("quickshell", "interfaz"), "kitty": ("kitty", "terminal"),
     "dolphin": ("dolphin", "gestor de archivos"), "wl-paste": ("wl-clipboard", "portapapeles"), "cliphist": ("cliphist", "historial"),
     "hyprlock": ("hyprlock", "pantalla de bloqueo"), "hypridle": ("hypridle", "bloqueo por inactividad"),
+    "grim": ("grim", "capturas"), "slurp": ("slurp", "elegir la zona a capturar"),
     "wpctl": ("wireplumber", "volumen"), "brightnessctl": ("brightnessctl", "brillo"),
     "dbus-send": ("dbus", "aviso a aplicaciones KDE"), "gsettings": ("glib2", "modo claro/oscuro en GTK"),
 }
@@ -42,6 +43,8 @@ def run() -> list[Check]:
     for tool, (package, role) in TOOLS.items():
         path = shutil.which(tool)
         out.append(Check(bool(path), f"{tool} · {role}", path or "no encontrado", f"sudo pacman -S --needed {package}"))
+    if shutil.which("spectacle"):
+        out.append(Check(True, "Spectacle", "solo captura en Plasma; aquí usa ImprPant o Super+C"))
     version = _version(["Hyprland", "--version"])
     if version:
         out.append(Check(version >= (0, 55), "Hyprland con configuración en Lua", ".".join(map(str, version)), "Actualiza el sistema: sudo pacman -Syu"))
