@@ -1,0 +1,76 @@
+"""Revisión del entorno: qué está bien, qué falta y cómo arreglarlo."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+
+from . import hypr, library, paths, settings, shell, theme
+
+TOOLS = {
+    "Hyprland": ("hyprland", "compositor"), "quickshell": ("quickshell", "interfaz"), "kitty": ("kitty", "terminal"),
+    "dolphin": ("dolphin", "gestor de archivos"), "wl-paste": ("wl-clipboard", "portapapeles"), "cliphist": ("cliphist", "historial"),
+    "hyprlock": ("hyprlock", "pantalla de bloqueo"), "hypridle": ("hypridle", "bloqueo por inactividad"),
+    "wpctl": ("wireplumber", "volumen"), "brightnessctl": ("brightnessctl", "brillo"), "playerctl": ("playerctl", "teclas multimedia"),
+    "dbus-send": ("dbus", "aviso a aplicaciones KDE"), "gsettings": ("glib2", "modo claro/oscuro en GTK"),
+}
+
+
+@dataclass
+class Check:
+    ok: bool
+    title: str
+    detail: str = ""
+    fix: str = ""
+
+
+def _version(command: list[str]) -> tuple[int, ...]:
+    try:
+        out = subprocess.run(command, capture_output=True, text=True, timeout=6, check=False).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ()
+    found = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", out)
+    return tuple(int(v or 0) for v in found.groups()) if found else ()
+
+
+def run() -> list[Check]:
+    out = []
+    for tool, (package, role) in TOOLS.items():
+        path = shutil.which(tool)
+        out.append(Check(bool(path), f"{tool} · {role}", path or "no encontrado", f"sudo pacman -S --needed {package}"))
+    version = _version(["Hyprland", "--version"])
+    if version:
+        out.append(Check(version >= (0, 55), "Hyprland con configuración en Lua", ".".join(map(str, version)), "Actualiza el sistema: sudo pacman -Syu"))
+    try:
+        import PIL
+        out.append(Check(True, "Pillow · lectura de imágenes", PIL.__version__))
+    except ImportError:
+        out.append(Check(False, "Pillow · lectura de imágenes", "falta el módulo", "sudo pacman -S --needed python-pillow"))
+    have = subprocess.run(["fc-list", ":", "family"], capture_output=True, text=True, check=False).stdout if shutil.which("fc-list") else ""
+    for font in ("Newsreader", "Hanken Grotesk", "DM Mono"):
+        out.append(Check(font in have, f"Tipografía {font}", "instalada" if font in have else "no aparece en fontconfig", "fc-cache -f"))
+    cfg = settings.load()
+    for folder in settings.wallpaper_dirs(cfg):
+        out.append(Check(folder.is_dir(), f"Carpeta de fondos {paths.tilde(folder)}", "existe" if folder.is_dir() else "no existe",
+                         f"mkdir -p '{folder}'"))
+    current = library.current()
+    ok = bool(current) and os.path.exists(current.get("render", ""))
+    out.append(Check(ok, "Fondo actual", current.get("name", "ninguno"), "plisse wallpaper next"))
+    try:
+        for name, row in json.loads(theme.report_file().read_text(encoding="utf-8")).items():
+            out.append(Check(row["ok"], f"Tema · {name}", row["detail"], "plisse theme apply"))
+    except (OSError, ValueError):
+        out.append(Check(False, "Tema", "aún no se ha aplicado", "plisse theme apply"))
+    if hypr.available():
+        errors = [e for e in hypr.query("configerrors") if e]
+        out.append(Check(not errors, "Configuración de Hyprland", "sin errores" if not errors else " · ".join(map(str, errors))[:300], "hyprctl configerrors"))
+        up = shell.running()
+        out.append(Check(up, "Interfaz en marcha", "sí" if up else "no", "plisse shell start"))
+    for check in out:
+        if check.ok:
+            check.fix = ""
+    return out

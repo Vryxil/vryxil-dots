@@ -1,0 +1,13 @@
+#!/bin/sh
+# Lanzador de Plissé. Busca la biblioteca junto al propio script (repositorio)
+# o en XDG_DATA_HOME (instalación).
+here=$(dirname "$(readlink -f "$0")")
+if [ -d "$here/../lib/plisse" ]; then
+    lib="$here/../lib"
+else
+    lib="${XDG_DATA_HOME:-$HOME/.local/share}/plisse/lib"
+fi
+export PYTHONPATH="$lib${PYTHONPATH:+:$PYTHONPATH}"
+PLISSE_BIN=$(readlink -f "$0")
+export PLISSE_BIN
+exec python3 -m plisse "$@"

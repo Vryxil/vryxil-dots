@@ -1,0 +1,240 @@
+"""Orden `plisse`: todo lo que hace la interfaz también se puede hacer desde la terminal."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+from . import NAME, VERSION, clipboard, display, hypr, library, paths, settings, shell, theme
+
+
+def _out(data: Any) -> None:
+    print(json.dumps(data, ensure_ascii=False))
+
+
+def _set_wallpaper(path: Path) -> None:
+    library.select(path)
+    theme.apply()
+
+
+def wallpaper(a: argparse.Namespace) -> int:
+    if a.what == "current":
+        _out(library.current()) if a.json else print(library.current().get("path", ""))
+        return 0
+    if a.what == "restore":         # al iniciar sesión
+        path = library.current().get("path", "")
+        if settings.get("wallpapers.onLogin") == "random" or not Path(path).is_file():
+            path = str(library.step("random"))
+        _set_wallpaper(Path(path))
+        return 0
+    if a.what == "set":
+        if not a.path:
+            raise ValueError("Indica una imagen: plisse wallpaper set ~/foto.jpg")
+        _set_wallpaper(paths.expand(a.path))
+    else:
+        _set_wallpaper(library.step(a.what))
+    print(library.current()["name"])
+    return 0
+
+
+def lib(a: argparse.Namespace) -> int:
+    index = library.scan(force=a.force)
+    if a.json:
+        _out(index)
+        return 0
+    print(f"{len(index['items'])} fondos, {index['fresh']} nuevos")
+    for row in index["rejected"]:
+        print(f"  omitido  {row['path']}: {row['reason']}")
+    return 0
+
+
+def themes(a: argparse.Namespace) -> int:
+    if a.what == "show":
+        _out(theme.describe())
+        return 0
+    if a.what == "toggle":
+        settings.put("appearance.mode", "light" if theme.describe()["mode"] == "dark" else "dark")
+    elif a.what in ("dark", "light", "auto"):
+        settings.put("appearance.mode", "wallpaper" if a.what == "auto" else a.what)
+    elif a.what == "preset":
+        if a.value:
+            settings.put("appearance.preset", a.value)
+        settings.put("appearance.source", "preset")
+    elif a.what == "wallpaper":
+        settings.put("appearance.source", "wallpaper")
+    result = theme.apply()
+    if a.json:
+        _out(result)
+    else:
+        for name, row in result["report"].items():
+            print(f"{'✓' if row['ok'] else '✗'} {name}: {row['detail']}")
+    return 0 if all(r["ok"] for r in result["report"].values()) else 1
+
+
+def displays(a: argparse.Namespace) -> int:
+    if a.what == "list":
+        _out({"monitors": display.layout(), "trial": display.trial()})
+    elif a.what == "try":
+        _out(display.attempt(display.parse(sys.stdin.read() if a.value in (None, "-") else a.value)))
+    elif a.what == "confirm":
+        display.confirm()
+    elif a.what == "revert":
+        display.revert()
+    elif a.what == "guard":
+        display.guard(int(a.value))
+    return 0
+
+
+def clip(a: argparse.Namespace) -> int:
+    match a.what:
+        case "watch":
+            return clipboard.watch()
+        case "store":
+            clipboard.store(a.value or "text")
+        case "list":
+            _out(clipboard.status())
+        case "show":
+            _out(clipboard.show(a.value or ""))
+        case "copy" | "paste":
+            clipboard.copy(a.value or "", paste=a.what == "paste")
+        case "delete":
+            clipboard.delete(a.value or "")
+        case "wipe":
+            clipboard.wipe()
+            print("Portapapeles vacío")
+        case "pause":
+            on = clipboard.pause({"on": True, "off": False}.get(a.value or ""))
+            print("Modo privado activado" if on else "Modo privado desactivado")
+        case "persist":
+            clipboard.persist(a.value or "session")
+    return 0
+
+
+def shells(a: argparse.Namespace) -> int:
+    if a.what in ("stop", "restart"):
+        shell.stop()
+    if a.what in ("start", "restart"):
+        shell.start()
+    if a.what == "status":
+        print("en marcha" if shell.running() else "detenida")
+    return 0
+
+
+def openit(a: argparse.Namespace) -> int:
+    shell.call(a.what, "toggle")
+    return 0
+
+
+def lock(_: argparse.Namespace) -> int:
+    conf = paths.config_home() / "hypr" / "plisse" / "hyprlock.conf"
+    if subprocess.run(["pgrep", "-x", "-u", str(os.getuid()), "hyprlock"], stdout=subprocess.DEVNULL, check=False).returncode == 0:
+        return 0
+    os.execvp("hyprlock", ["hyprlock", "-c", str(conf)])
+
+
+def config(a: argparse.Namespace) -> int:
+    if a.key is None:
+        print(json.dumps(settings.load(), ensure_ascii=False, indent=2))
+    elif a.value is None:
+        _out(settings.get(a.key))
+    else:
+        try:
+            value = json.loads(a.value)
+        except ValueError:
+            value = a.value
+        settings.put(a.key, value)
+        if a.key.startswith("appearance."):
+            theme.apply()
+    return 0
+
+
+def session(_: argparse.Namespace) -> int:
+    """Primer arranque de la sesión: fondo, tema e interfaz, en ese orden."""
+    failed = 0
+    for step in (lambda: library.scan(), lambda: wallpaper(argparse.Namespace(what="restore")), theme.apply, shell.start):
+        try:
+            step()
+        except Exception as error:  # noqa: BLE001 - la sesión debe arrancar aunque falle un paso
+            failed = 1
+            print(f"plisse: {error}", file=sys.stderr)
+    return failed
+
+
+def doctor(_: argparse.Namespace) -> int:
+    from . import doctor as doc
+
+    checks = doc.run()
+    colour = sys.stdout.isatty()
+    for c in checks:
+        mark = ("\033[32m✓\033[0m" if c.ok else "\033[31m✗\033[0m") if colour else ("✓" if c.ok else "✗")
+        print(f"{mark} {c.title:<46} {c.detail}")
+        if c.fix:
+            print(f"  → {c.fix}")
+    bad = sum(not c.ok for c in checks)
+    print("\nTodo en orden." if not bad else f"\n{bad} asunto(s) por revisar.")
+    return 1 if bad else 0
+
+
+def uninstall(a: argparse.Namespace) -> int:
+    script = paths.data() / "installer" / "uninstall.sh"
+    if not script.exists():
+        raise RuntimeError("No encuentro el desinstalador; ejecútalo desde el repositorio: ./uninstall.sh")
+    os.execvp("bash", ["bash", str(script), *a.rest])
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="plisse", description=f"{NAME} {VERSION}: control del escritorio")
+    p.add_argument("--version", action="version", version=f"{NAME} {VERSION}")
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="orden")
+
+    def cmd(name, func, text, **kw):
+        s = sub.add_parser(name, help=text, description=text, **kw)
+        s.set_defaults(func=func)
+        return s
+
+    s = cmd("wallpaper", wallpaper, "cambia el fondo de pantalla")
+    s.add_argument("what", choices=["set", "next", "prev", "random", "current", "restore"])
+    s.add_argument("path", nargs="?")
+    s.add_argument("--json", action="store_true")
+    s = cmd("library", lib, "actualiza la biblioteca de fondos")
+    s.add_argument("--json", action="store_true")
+    s.add_argument("--force", action="store_true", help="vuelve a analizar todas las imágenes")
+    s = cmd("theme", themes, "modo claro/oscuro y origen del color")
+    s.add_argument("what", choices=["apply", "show", "toggle", "dark", "light", "auto", "preset", "wallpaper"])
+    s.add_argument("value", nargs="?")
+    s.add_argument("--json", action="store_true")
+    s = cmd("display", displays, "pantallas, con reversión automática")
+    s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard"])
+    s.add_argument("value", nargs="?")
+    s = cmd("clip", clip, "historial del portapapeles")
+    s.add_argument("what", choices=["watch", "store", "list", "show", "copy", "paste", "delete", "wipe", "pause", "persist"])
+    s.add_argument("value", nargs="?")
+    s = cmd("open", openit, "abre o cierra una pantalla de la interfaz")
+    s.add_argument("what", choices=shell.SURFACES)
+    s = cmd("shell", shells, "proceso de la interfaz")
+    s.add_argument("what", choices=["start", "stop", "restart", "status"])
+    s = cmd("config", config, "lee o cambia un ajuste")
+    s.add_argument("key", nargs="?")
+    s.add_argument("value", nargs="?")
+    cmd("lock", lock, "bloquea la sesión")
+    cmd("session", session, "prepara la sesión (lo llama Hyprland al iniciar)")
+    cmd("doctor", doctor, "revisa la instalación")
+    s = cmd("uninstall", uninstall, "desinstala Plissé y restaura las copias")
+    s.add_argument("rest", nargs=argparse.REMAINDER)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    try:
+        return args.func(args) or 0
+    except (ValueError, KeyError, RuntimeError, hypr.HyprError, OSError, subprocess.SubprocessError) as error:
+        print(f"plisse: {error.args[0] if isinstance(error, KeyError) else error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
