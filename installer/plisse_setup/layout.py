@@ -1,0 +1,54 @@
+"""Qué archivo del repositorio va a cada sitio."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from plisse import paths, settings
+
+from .files import Block, Copy, Plan
+
+
+def _tree(source: Path, target: Path, group: str, skip: tuple[str, ...] = ()) -> list[Copy]:
+    return [Copy(target / f.relative_to(source), f, group=group) for f in sorted(source.rglob("*"))
+            if f.is_file() and "__pycache__" not in f.parts and f.suffix != ".pyc" and f.suffix not in skip and not f.name.startswith(".")]
+
+
+def wallpapers_folder() -> Path:
+    return paths.pictures() / "Wallpapers"
+
+
+def build(repo: Path, layout: str, variant: str) -> Plan:
+    data, config = paths.data(), paths.config_home()
+    hypr, kitty = config / "hypr", config / "kitty"
+    user = (repo / "config/hypr/user.lua").read_text(encoding="utf-8").replace("@KB_LAYOUT@", layout).replace("@KB_VARIANT@", variant)
+
+    copies = [
+        *_tree(repo / "shell", data / "shell", "Interfaz", skip=(".frag", ".vert", ".glsl")),
+        *_tree(repo / "lib", data / "lib", "Motor"),
+        *_tree(repo / "installer", data / "installer", "Motor"),
+        Copy(data / "installer/uninstall.sh", repo / "uninstall.sh", executable=True, group="Motor"),
+        Copy(Path.home() / ".local/bin/plisse", repo / "bin/plisse", executable=True, group="Orden plisse"),
+        *_tree(repo / "share/wallpapers", data / "wallpapers", "Fondos"),
+        *_tree(repo / "share/fonts", paths.data_home() / "fonts/plisse", "Tipografías"),
+        *_tree(repo / "share/icons/Plisse", paths.data_home() / "icons/Plisse", "Iconos"),
+        Copy(hypr / "hyprland.lua", repo / "config/hypr/hyprland.lua", group="Hyprland"),
+        *_tree(repo / "config/hypr/plisse", hypr / "plisse", "Hyprland"),
+        Copy(hypr / "user.lua", data=user.encode(), once=True, group="Hyprland"),
+        Copy(kitty / "plisse/kitty.conf", repo / "config/kitty/kitty.conf", group="Kitty"),
+        Copy(config / "dolphinrc", repo / "config/dolphin/dolphinrc", once=True, group="Dolphin"),
+        Copy(settings.file(), data=(json.dumps(settings.DEFAULTS, ensure_ascii=False, indent=2) + "\n").encode(), once=True, group="Ajustes"),
+    ]
+    # En kitty.conf solo se añaden dos `include`: la base al principio, para que tus opciones
+    # sigan mandando, y los colores al final, para que el tema se vea.
+    blocks = [Block(kitty / "kitty.conf", head="include plisse/kitty.conf", tail="include plisse/colors.conf",
+                    fresh="# Tus ajustes de Kitty. Van entre los dos bloques de Plissé.\n\n")]
+    return Plan(copies, blocks, [wallpapers_folder()])
+
+
+def generated() -> list[Path]:
+    """Lo que Plissé escribe mientras funciona; no está en el registro."""
+    config = paths.config_home()
+    folder = config / "hypr/plisse/generated"
+    return [*(folder.glob("*") if folder.is_dir() else []), config / "kitty/plisse/colors.conf"]

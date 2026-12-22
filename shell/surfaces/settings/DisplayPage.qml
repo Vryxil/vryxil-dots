@@ -105,6 +105,8 @@ Page {
         id: map
         Layout.fillWidth: true
         implicitHeight: 236
+        property bool settled: false        // la primera colocación no se anima
+        Timer { running: root.draft.length > 0 && !map.settled; interval: 120; onTriggered: map.settled = true }
         readonly property var shown: root.draft.filter(root.placed)
         readonly property real spanW: Math.max(1, ...shown.map(x => x.x + root.logical(x).w))
         readonly property real spanH: Math.max(1, ...shown.map(x => x.y + root.logical(x).h))
@@ -127,8 +129,8 @@ Page {
                 scale: grab.active ? 1.04 : 1
                 activeFocusOnTab: true
                 onActiveFocusChanged: if (activeFocus) root.at = index
-                Behavior on x { enabled: !grab.active; Move { ms: 460; curve: Motion.swing } }
-                Behavior on y { enabled: !grab.active; Move { ms: 460; curve: Motion.swing } }
+                Behavior on x { enabled: !grab.active && map.settled; Move { ms: 460; curve: Motion.swing } }
+                Behavior on y { enabled: !grab.active && map.settled; Move { ms: 460; curve: Motion.swing } }
                 Behavior on width { Move { ms: 460 } }
                 Behavior on height { Move { ms: 460 } }
                 Behavior on scale { Move { ms: 260 } }

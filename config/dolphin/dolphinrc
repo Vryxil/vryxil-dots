@@ -1,0 +1,21 @@
+[General]
+ShowFullPath=false
+RememberOpenedTabs=false
+
+[IconsMode]
+IconSize=64
+PreviewSize=112
+
+[DetailsMode]
+IconSize=22
+PreviewSize=22
+
+[KFileDialog Settings]
+Places Icons Auto-resize=false
+Places Icons Static Size=22
+
+[MainWindow]
+MenuBar=Disabled
+
+[PreviewSettings]
+Plugins=audiothumbnail,imagethumbnail,jpegthumbnail,svgthumbnail,ffmpegthumbs,directorythumbnail

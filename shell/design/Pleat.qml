@@ -29,6 +29,7 @@ Item {
         smooth: true
     }
     ShaderEffect {
+        id: sheet
         anchors.fill: parent
         anchors.margins: -root.bleed
         visible: root.folding && root.progress > 0.001
@@ -42,7 +43,7 @@ Item {
         readonly property real strength: root.strength
         readonly property vector2d size: Qt.vector2d(width, height)
         readonly property int cells: root.folds * (root.hinge > 0.2 && root.hinge < 0.8 ? 2 : 1)
-        mesh: GridMesh { resolution: root.vertical ? Qt.size(1, parent ? parent.cells : root.folds) : Qt.size(parent ? parent.cells : root.folds, 1) }
+        mesh: GridMesh { resolution: root.vertical ? Qt.size(1, sheet.cells) : Qt.size(sheet.cells, 1) }
         vertexShader: Qt.resolvedUrl("../shaders/pleat.vert.qsb")
         fragmentShader: Qt.resolvedUrl("../shaders/pleat.frag.qsb")
     }

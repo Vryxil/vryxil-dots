@@ -61,4 +61,4 @@ def merge(text: str, changes: Groups) -> str:
     for g, keys in changes.items():
         if all(v is None for v in keys.values()):
             result = re.sub(rf"^{re.escape(g)}\n+(?=\[|\Z)", "", result, flags=re.M)
-    return result.lstrip("\n")
+    return result.strip("\n") + "\n" if result.strip() else ""

@@ -1,0 +1,108 @@
+"""Qué hay en este equipo: versiones, paquetes, teclado y configuraciones previas."""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+MIN_HYPRLAND = (0, 55)          # primera versión con configuración en Lua
+
+# Imprescindibles: sin ellos falta una pieza de lo que se promete.
+REQUIRED = {
+    "hyprland": "compositor", "quickshell": "interfaz", "kitty": "terminal", "dolphin": "archivos",
+    "python-pillow": "lectura de los fondos", "wl-clipboard": "portapapeles", "cliphist": "historial del portapapeles",
+    "hyprlock": "pantalla de bloqueo", "hypridle": "bloqueo por inactividad", "grim": "capturas", "slurp": "capturas",
+    "plasma-integration": "tema de Dolphin", "breeze": "estilo de Dolphin", "breeze-icons": "iconos base",
+    "archlinux-xdg-menu": "«Abrir con» en Dolphin", "qt6-wayland": "Qt en Wayland", "qt6-svg": "iconos",
+    "qt6-imageformats": "fondos WEBP", "wireplumber": "volumen", "hyprpolkitagent": "permisos de administrador",
+    "xdg-desktop-portal-hyprland": "compartir pantalla", "xdg-user-dirs": "carpetas personales", "xdg-utils": "abrir enlaces",
+}
+# Recomendados: cada uno añade algo concreto y se pueden rechazar en bloque.
+OPTIONAL = {
+    "kimageformats": "fondos AVIF, HEIC y JXL", "playerctl": "teclas multimedia", "ffmpegthumbs": "miniaturas de vídeo en Dolphin",
+}
+
+
+def run(*args: str, timeout: float = 20) -> str:
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False,
+                              env={**os.environ, "LC_ALL": "C"}).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def distro() -> str:
+    try:
+        found = re.search(r'^PRETTY_NAME="?(.+?)"?$', Path("/etc/os-release").read_text(), re.M)
+        return found[1] if found else "Arch Linux"
+    except OSError:
+        return "Arch Linux"
+
+
+def version(text: str) -> tuple[int, ...]:
+    found = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", text)
+    return tuple(int(v or 0) for v in found.groups()) if found else ()
+
+
+def hyprland() -> tuple[int, ...]:
+    return version(run("Hyprland", "--version")) if shutil.which("Hyprland") else ()
+
+
+def hyprland_available() -> tuple[int, ...]:
+    """Versión que instalaría pacman ahora, según su base de datos local."""
+    found = re.search(r"^Version\s*:\s*(\S+)", run("pacman", "-Si", "hyprland"), re.M)
+    return version(found[1]) if found else ()
+
+
+def missing(packages) -> list[str]:
+    """`pacman -T` tiene en cuenta lo que otros paquetes proveen (quickshell-git, hyprland-git…)."""
+    return run("pacman", "-T", *packages).split()
+
+
+def helper() -> str:
+    return next((h for h in ("paru", "yay") if shutil.which(h)), "")
+
+
+def optional() -> dict[str, str]:
+    extra = dict(OPTIONAL)
+    if any(Path("/sys/class/backlight").glob("*")):
+        extra["brightnessctl"] = "brillo de la pantalla"
+    return extra
+
+
+def keyboard(config: Path) -> tuple[str, str, str]:
+    """Distribución de teclado (código, variante, de dónde sale)."""
+    for name in ("hyprland.conf", "hyprland.lua"):
+        try:
+            text = (config / "hypr" / name).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        layout = re.search(r'^[^#\n]*?\bkb_layout\s*=\s*"?([\w,]+)', text, re.M)
+        if layout:
+            variant = re.search(r'^[^#\n]*?\bkb_variant\s*=\s*"?([\w,\-]*)', text, re.M)
+            return layout[1], variant[1] if variant else "", f"tu {name}"
+    status = run("localectl", "status")
+    found = re.search(r"X11 Layout:\s*([\w,]+)", status)
+    if found and found[1] != "n/a":
+        variant = re.search(r"X11 Variant:\s*([\w,\-]+)", status)
+        return found[1], variant[1] if variant else "", "la configuración del sistema"
+    try:
+        console = re.search(r"^KEYMAP=[\"']?([\w\-]+)", Path("/etc/vconsole.conf").read_text(), re.M)
+    except OSError:
+        console = None
+    if console:
+        table = {"es": "es", "la-latin1": "latam", "us": "us", "uk": "gb", "fr": "fr", "de": "de", "it": "it", "pt": "pt", "br": "br"}
+        for prefix, code in table.items():
+            if console[1].startswith(prefix):
+                return code, "", "la consola"
+    language = os.environ.get("LANG", "")
+    if language.startswith("es"):
+        return ("es" if language.startswith("es_ES") else "latam"), "", "tu idioma"
+    return "us", "", ""
+
+
+def session() -> str:
+    return "hyprland" if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") else os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
