@@ -25,7 +25,7 @@ Page {
     Component.onCompleted: load()
     Connections { target: Ui; function onTrialChanged(): void { if (!Ui.trial) settle.restart(); } }
     Connections { target: Quickshell; function onScreensChanged(): void { if (!root.dirty) settle.restart(); } }
-    Timer { id: settle; interval: 500; onTriggered: root.load() }
+    Timer { id: settle; interval: 900; onTriggered: root.load() }       // Hyprland tarda un par de fotogramas en asentarse
 
     function change(values: var): void {
         const next = copy(draft);
@@ -273,7 +273,20 @@ Page {
     }
     Setting {
         visible: root.m?.enabled ?? false
-        title: "Frecuencia variable"; note: "Evita saltos en juegos y vídeo si la pantalla lo admite."
+        title: "Frecuencia variable"
+        // Lo elegido y lo que ocurre ahora son cosas distintas: se cuentan las dos.
+        note: {
+            const now = root.actual[root.at], picked = root.m?.vrr ?? 0;
+            if (!now)
+                return "";
+            if (now.vrrRefusal)
+                return (picked ? "Elegida, pero ahora no tiene efecto. " : "") + now.vrrRefusal;
+            if (picked !== now.vrr)
+                return "Evita saltos en juegos y vídeo.";
+            return picked === 1 ? (now.vrrLive ? "Encendida ahora." : "Elegida, pero Hyprland no ha podido encenderla.")
+                 : picked > 1 ? (now.vrrLive ? "Encendida ahora." : "Se encenderá cuando una ventana ocupe toda la pantalla.")
+                 : now.vrrLive ? "Encendida ahora por otra regla, quizá de tu user.lua." : "Evita saltos en juegos y vídeo.";
+        }
         Choice {
             value: root.m?.vrr ?? 0
             options: [{ value: 0, label: "No" }, { value: 1, label: "Siempre" }, { value: 2, label: "A pantalla completa" }]

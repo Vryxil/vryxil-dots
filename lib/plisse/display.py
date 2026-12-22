@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -54,21 +55,57 @@ def _modes(raw: list[str]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda m: (-m["width"] * m["height"], -m["width"], -m["hz"]))
 
 
+def _chosen_vrr() -> dict[str, int]:
+    """Modo de frecuencia variable elegido en cada pantalla: el de la prueba en curso o el guardado.
+
+    Hyprland solo dice si está encendida en este instante, que no es lo mismo: con «a pantalla
+    completa» está apagada casi siempre.
+    """
+    if test := trial():
+        return {m["output"]: m["vrr"] for m in test["wanted"]}
+    try:
+        lines = saved_file().read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}
+    found = (re.search(r'output = "([^"]+)".*\bvrr = (\d)', line) for line in lines)
+    return {m[1]: int(m[2]) for m in found if m}
+
+
+def _refusal(output: str) -> str:
+    """Por qué una pantalla no ofrece frecuencia variable. Por HDMI manda la gráfica, y eso no lo cambia ningún ajuste."""
+    drm = Path(os.environ.get("PLISSE_SYSROOT", "/")) / "sys/class/drm"
+    vendors = set()
+    for port in drm.glob(f"card*-{output}") if "HDMI" in output else ():
+        try:
+            vendors.add((drm / port.name.split("-", 1)[0] / "device/vendor").read_text(encoding="ascii").strip())
+        except OSError:
+            continue
+    if vendors == {"0x8086"}:
+        return "Las gráficas Intel no la dan por HDMI: hace falta conectar el monitor por DisplayPort."
+    if vendors == {"0x10de"}:
+        return "Con NVIDIA, por HDMI solo funciona en pantallas HDMI 2.1; en las demás hace falta DisplayPort."
+    return "La pantalla no la anuncia. Actívala en el menú del propio monitor, donde suele llamarse FreeSync o Adaptive-Sync."
+
+
 def layout() -> list[dict[str, Any]]:
     """Estado real de las pantallas, en el formato que usa la interfaz."""
-    out = []
+    out, chosen = [], _chosen_vrr()
     for m in hypr.query("monitors all"):
         modes = _modes(m.get("availableModes", []))
         w, h, hz = m["width"], m["height"], round(m["refreshRate"], 2)
         if w and not any((x["width"], x["height"]) == (w, h) and abs(x["hz"] - hz) < .06 for x in modes):
             modes.insert(0, {"width": w, "height": h, "hz": hz})
         mirror = m.get("mirrorOf", "none")
-        vrr = m.get("vrr", False)
+        live = bool(m.get("vrr", False))
+        vrr = chosen.get(m["name"], int(live))
+        # Hyprland lo dice desde la 0.57. En las anteriores solo se sabe al pedirla siempre y ver que no se enciende.
+        capable = m.get("hardwareDetails", {}).get("vrrCapable", live or vrr != 1)
         out.append({
             "output": m["name"], "label": " ".join(x for x in (m.get("make", ""), m.get("model", "")) if x).strip() or m["name"],
             "width": w, "height": h, "hz": hz, "x": m["x"], "y": m["y"], "scale": round(m["scale"], 6),
             "transform": m["transform"], "enabled": not m.get("disabled", False),
-            "vrr": int(vrr), "bitdepth": 10 if "101010" in m.get("currentFormat", "") else 8,
+            "vrr": vrr, "vrrLive": live, "vrrRefusal": "" if capable else _refusal(m["name"]),
+            "bitdepth": 10 if "101010" in m.get("currentFormat", "") else 8,
             "mirror": "" if mirror in ("none", "", None) else str(mirror),
             "modes": modes, "scales": {f"{x['width']}x{x['height']}": scales(x["width"], x["height"]) for x in modes},
             "physical": [m.get("physicalWidth", 0), m.get("physicalHeight", 0)],
@@ -118,6 +155,9 @@ def rule(m: dict[str, Any]) -> str:
         "output": m["output"], "disabled": False, "mode": f"{m['width']}x{m['height']}@{m['hz']:g}",
         "position": f"{m['x']}x{m['y']}", "scale": m["scale"], "transform": m["transform"],
         "vrr": m["vrr"], "bitdepth": m["bitdepth"],
+        # Hyprland no mira `vrr` al comparar una regla con la vigente: si solo cambia eso, la da por repetida y la
+        # ignora. Un valor negativo aquí significa «lo que diga el monitor»; uno distinto por modo la hace nueva.
+        "max_avg_luminance": -2 - m["vrr"],
     }
     if m["mirror"]:
         spec["mirror"] = m["mirror"]
@@ -128,6 +168,13 @@ def _push(monitors: list[dict[str, Any]]) -> None:
     # Primero se encienden las que quedan y después se apagan las demás.
     for m in sorted(monitors, key=lambda m: not m["enabled"]):
         hypr.run(rule(m))
+
+
+def _settle(monitors: list[dict[str, Any]]) -> None:
+    """Hyprland decide la frecuencia variable al recibir la regla, pero no la estrena hasta el fotograma
+    siguiente. Repetirla entonces, ya sin cambios, hace que decida con la nueva."""
+    time.sleep(.3)
+    _push(monitors)
 
 
 def _alive(pid: int) -> bool:
@@ -176,6 +223,7 @@ def attempt(wanted: list[dict[str, Any]], timeout: int = TIMEOUT) -> dict[str, A
         revert()
         raise
     _announce()
+    _settle(wanted)
     return {"timeout": timeout}
 
 
@@ -187,6 +235,7 @@ def guard(timeout: int) -> None:
     _trial_file().unlink(missing_ok=True)
     _push(before)
     _announce()
+    _settle(before)
 
 
 def _disarm() -> dict[str, Any]:
@@ -204,8 +253,10 @@ def confirm() -> None:
 
 
 def revert() -> None:
-    _push(_disarm()["before"])
+    before = _disarm()["before"]
+    _push(before)
     _announce()
+    _settle(before)
 
 
 def save(monitors: list[dict[str, Any]]) -> None:

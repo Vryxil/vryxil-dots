@@ -16,6 +16,13 @@ Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convier
 
 *Probar cambios* los aplica durante **15 segundos**. Si no confirmas, todo vuelve a como estaba. Quien lo restaura es un proceso aparte: funciona aunque te quedes sin imagen o se cierre la interfaz. `Super` `⇧` `⌫` lo deshace al momento. Hasta que confirmas no se guarda nada.
 
+**Frecuencia variable** (FreeSync, Adaptive-Sync, VRR). *Siempre* la mantiene encendida; *A pantalla completa* la enciende solo cuando una ventana ocupa toda la pantalla. Debajo se lee si está encendida ahora mismo y, si no puede estarlo, el motivo. Lo que elijas se conserva aunque la pantalla no la ofrezca todavía. Si no la ofrece:
+
+1. Actívala en el menú del propio monitor, con sus botones. Suele llamarse *FreeSync* o *Adaptive-Sync*.
+2. Usa DisplayPort si el monitor lo tiene. Por HDMI depende de la tarjeta gráfica: AMD la da si el monitor la anuncia; NVIDIA, solo con pantallas HDMI 2.1; Intel, nunca.
+
+`plisse doctor` cuenta lo mismo en una línea por pantalla.
+
 ## Conectividad
 
 **Ajustes › Conectividad** reúne redes y Bluetooth. También se abre pulsando el icono de red o el de Bluetooth de la barra, o el nombre bajo su arco en el tocador. El botón central sobre esos iconos enciende o apaga la radio.

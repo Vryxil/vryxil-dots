@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, cli, clipboard, display, icons, library, link, perf, settings, sound, theme
+from plisse import apps, capture, cli, clipboard, display, doctor, icons, library, link, perf, settings, sound, theme
 from plisse.color import extract, palette, presets
 from plisse.targets import gtk, ini, kde
 
@@ -167,6 +167,66 @@ class Display(Home):
         for bad in ({**raw, "x": "0"}, {**raw, "transform": 12}, {**raw, "scale": 0}):
             with self.assertRaises(ValueError):
                 display.parse(json.dumps([bad]))
+
+    # Lo que responde Hyprland: `vrr` es si está encendida ahora, no lo que se eligió.
+    def seen(self, live=False, capable=True, name="DP-1", **over):
+        details = {} if capable is None else {"hardwareDetails": {"vrrCapable": capable}}
+        raw = {"id": 0, "name": name, "make": "ASRock", "model": "Prueba", "width": 1920, "height": 1080, "refreshRate": 120.0, "x": 0, "y": 0,
+               "scale": 1.0, "transform": 0, "availableModes": ["1920x1080@120.00Hz"], "vrr": live, **details, **over}
+        with mock.patch.object(display.hypr, "query", return_value=[raw]):
+            return display.layout()[0]
+
+    def test_variable_refresh_keeps_what_was_chosen(self):
+        self.assertEqual(self.seen()["vrr"], 0)
+        self.assertEqual(self.seen(live=True)["vrr"], 1)            # la encendió otra regla: se refleja
+        for mode in (1, 2, 0):
+            display.save([screen(vrr=mode), screen("HDMI-A-1", x=2560, vrr=1)])
+            now = self.seen()
+            self.assertEqual((now["vrr"], now["vrrLive"], now["vrrRefusal"]), (mode, False, ""))
+            self.assertEqual(display.parse(json.dumps([now]))[0]["vrr"], mode)
+
+    def test_a_trial_shows_its_own_variable_refresh(self):
+        display.save([screen(vrr=2)])
+        with mock.patch.object(display, "trial", return_value={"wanted": [screen(vrr=1)]}):
+            self.assertEqual(self.seen()["vrr"], 1)
+        self.assertEqual(self.seen()["vrr"], 2)                     # lo que se restaura si nadie confirma
+
+    def test_only_changing_variable_refresh_is_a_new_rule_for_hyprland(self):
+        marks = [display.rule(screen(vrr=v)).split("max_avg_luminance = ")[1].split(" ")[0].rstrip(",") for v in range(4)]
+        self.assertEqual(len({*marks, "-1"}), 5)                    # distintos entre sí y del valor de fábrica
+        self.assertTrue(all(int(m) < 0 for m in marks))             # negativos: no fijan ningún brillo
+
+    def test_says_why_there_is_no_variable_refresh(self):
+        root = self.home / "raiz"
+        def gpu(vendor):
+            card = root / "sys/class/drm"
+            (card / "card1/device").mkdir(parents=True, exist_ok=True)
+            (card / "card1/device/vendor").write_text(vendor + "\n")
+            (card / "card1-HDMI-A-1").mkdir(exist_ok=True)
+            (card / "card1-DP-1").mkdir(exist_ok=True)
+        with mock.patch.dict(os.environ, PLISSE_SYSROOT=str(root)):
+            for vendor, word in (("0x8086", "Intel"), ("0x10de", "NVIDIA"), ("0x1002", "FreeSync")):
+                gpu(vendor)
+                self.assertIn(word, self.seen(capable=False, name="HDMI-A-1")["vrrRefusal"])
+                self.assertIn("FreeSync", self.seen(capable=False)["vrrRefusal"])
+        # Antes de la 0.57 Hyprland no lo decía: solo se sabe si se pide siempre y no se enciende.
+        self.assertEqual(self.seen(capable=None)["vrrRefusal"], "")
+        display.save([screen(vrr=1)])
+        self.assertNotEqual(self.seen(capable=None)["vrrRefusal"], "")
+        self.assertEqual(self.seen(live=True, capable=None)["vrrRefusal"], "")
+
+    def test_doctor_tells_it_without_calling_it_a_fault(self):
+        rows = [screen(vrr=2, vrrLive=False, vrrRefusal=""), screen("HDMI-A-1", vrr=1, vrrLive=False, vrrRefusal="La pantalla no la anuncia."), screen("DP-2", enabled=False)]
+        with mock.patch.object(display, "layout", return_value=rows):
+            out = doctor._screens()
+        self.assertEqual([(c.ok, c.detail) for c in out], [(True, "a pantalla completa · apagada ahora"), (True, "siempre · apagada ahora · La pantalla no la anuncia.")])
+
+    def test_the_rule_is_repeated_so_hyprland_decides_again(self):
+        sent = []
+        with mock.patch.object(display.hypr, "run", side_effect=sent.append), mock.patch.object(display, "_disarm", return_value={"before": [screen(vrr=1)]}), \
+                mock.patch.object(display.time, "sleep"), mock.patch.object(display, "_announce"):
+            display.revert()
+        self.assertEqual(sent, [display.rule(screen(vrr=1))] * 2)
 
     def test_names_cannot_inject_lua(self):
         self.assertNotIn('\n', display.rule(screen('DP-1" })\nos.execute("x')))

@@ -44,7 +44,7 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Pantalla de entrada.** SDDM cierra su ventana en cuanto acepta la contraseña, así que la puerta se entreabre al comprobarla y no llega a abrirse del todo. Con varios monitores, la puerta aparece en el principal y los demás muestran el fondo. El archivo de teclado solo vale si SDDM usa Xorg, que es lo normal en Arch; con `DisplayServer=wayland` hay que indicárselo a su compositor.
 
-**Pantallas.** Las opciones dependen de lo que declare cada monitor. HDR y perfiles de color no se gestionan desde Ajustes; se pueden poner en `user.lua`.
+**Pantallas.** Las opciones dependen de lo que declare cada monitor. La frecuencia variable, además, depende de la gráfica y del cable: por HDMI, Intel no la da y NVIDIA solo con pantallas HDMI 2.1. Las versiones de Hyprland anteriores a la 0.57 no dicen si una pantalla la admite; en esas, Ajustes lo sabe al elegir «Siempre» y ver que no se enciende. HDR y perfiles de color no se gestionan desde Ajustes; se pueden poner en `user.lua`.
 
 **Monitores con frecuencias distintas.** La interfaz mueve sus animaciones al ritmo del monitor principal. Con uno de 60 Hz y otro de 144 Hz se ven igual de regulares en ambos, pero el rápido no aprovecha todos sus fotogramas. Con un solo monitor, o con varios iguales, van a su frecuencia completa.
 

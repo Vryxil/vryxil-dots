@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from . import apps, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
+from . import apps, display, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
 from .targets import gtk
 
 TOOLS = {
@@ -59,6 +59,13 @@ def _links() -> list[Check]:
                          + {"hard": " · apagado con una tecla o interruptor", "soft": " · bloqueado; se desbloquea al encenderlo"}.get(blue["blocked"], "")
                          + ("" if blue["agent"] else " · sin python-gobject no se puede emparejar con código"), "sudo pacman -S --needed bluez python-gobject"))
     return out
+
+
+def _screens() -> list[Check]:
+    """Frecuencia variable: lo elegido, si está encendida ahora y, si la pantalla no la ofrece, por qué. No tenerla no es un fallo."""
+    modes = ("no", "siempre", "a pantalla completa", "a pantalla completa, en juegos y vídeo")
+    return [Check(True, f"Frecuencia variable · {m['output']}", " · ".join(filter(None, (
+        modes[m["vrr"]], "encendida ahora" if m["vrrLive"] else "apagada ahora", m["vrrRefusal"])))) for m in display.layout() if m["enabled"]]
 
 
 def _browsers(cfg: dict) -> list[Check]:
@@ -117,6 +124,7 @@ def run() -> list[Check]:
     if hypr.available():
         errors = [e for e in hypr.query("configerrors") if e]
         out.append(Check(not errors, "Configuración de Hyprland", "sin errores" if not errors else " · ".join(map(str, errors))[:300], "hyprctl configerrors"))
+        out += _screens()
         up = shell.running()
         out.append(Check(up, "Interfaz en marcha", "sí" if up else "no", "plisse shell start"))
     for check in out:
