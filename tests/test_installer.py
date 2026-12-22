@@ -91,7 +91,9 @@ class Installer(unittest.TestCase):
         after = self.snapshot()
         for name, data in before.items():
             self.assertEqual(after.get(name), data, name)
-        self.assertEqual(sorted(set(after) - set(before)), [], "han quedado restos")
+        # Las cachés de fontconfig y KDE son de esos programas, no nuestras.
+        left = [n for n in after if n not in before and not n.startswith((".cache/fontconfig/", ".cache/ksycoca6"))]
+        self.assertEqual(left, [], "han quedado restos")
 
     def test_edited_files_are_never_lost(self):
         self.install()
