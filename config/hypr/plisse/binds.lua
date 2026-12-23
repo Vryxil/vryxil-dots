@@ -74,12 +74,22 @@ local function capture(what)
         hl.dispatch(run("capture " .. what))
     end
 end
+-- La zona espera a que se suelte Mayús. slurp 1.5 usa esa tecla para dibujar cuadrados y, si la ve soltarse
+-- sin estar arrastrando, marca un recuadro falso desde la esquina de la pantalla hasta que se mueve el ratón.
+local shoot = capture("area")
+local function area()
+    if hl.is_key_down("Shift_L") or hl.is_key_down("Shift_R") then
+        hl.timer(area, { timeout = 10, type = "oneshot" })
+    else
+        shoot()
+    end
+end
 bind("Print",          capture("screen"), "Capturar toda la pantalla")
-bind("SHIFT + Print",  capture("area"),   "Capturar una zona")
+bind("SHIFT + Print",  area,              "Capturar una zona")
 bind(mod .. " + Print", capture("window"), "Capturar la ventana activa")
-bind(mod .. " + C",    capture("area"),   "Capturar una zona")
+bind(mod .. " + C",    area,              "Capturar una zona")
 -- Lo que envía la tecla de captura de muchos portátiles.
-bind(mod .. " + SHIFT + S", capture("area"), "Capturar una zona")
+bind(mod .. " + SHIFT + S", area, "Capturar una zona")
 
 -- Teclas multimedia (la interfaz muestra el indicador al detectar el cambio)
 local held, locked = { locked = true, repeating = true }, { locked = true }
