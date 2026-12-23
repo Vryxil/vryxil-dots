@@ -76,9 +76,10 @@ local function capture(what)
 end
 -- La zona espera a que se suelte Mayús. slurp 1.5 usa esa tecla para dibujar cuadrados y, si la ve soltarse
 -- sin estar arrastrando, marca un recuadro falso desde la esquina de la pantalla hasta que se mueve el ratón.
-local shoot = capture("area")
+-- Hyprland 0.55 no sabe decir qué teclas están pulsadas: ahí se abre sin esperar.
+local shoot, down = capture("area"), hl.is_key_down or function() return false end
 local function area()
-    if hl.is_key_down("Shift_L") or hl.is_key_down("Shift_R") then
+    if down("Shift_L") or down("Shift_R") then
         hl.timer(area, { timeout = 10, type = "oneshot" })
     else
         shoot()
