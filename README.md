@@ -8,7 +8,7 @@
 
 ![Galería de fondos](docs/img/galeria.jpg)
 
-Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, reproductor, notificaciones, rendimiento, lanzador, calendario, sesión y bloqueo, con Kitty, Dolphin y la pantalla de entrada (SDDM) vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
+Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, reproductor, notificaciones, rendimiento, energía, lanzador, calendario, sesión y bloqueo, con Kitty, Dolphin y la pantalla de entrada (SDDM) vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
 
 | | |
 |---|---|
@@ -93,6 +93,7 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `R` | Reproductor |
 | `Super` `N` | Notificaciones |
 | `Super` `P` | Rendimiento del equipo |
+| `Super` `K` | Perfil de energía: ahorro, equilibrado o rendimiento |
 | `Super` `Espacio` | Aplicaciones |
 | `Super` `A` | Tocador: calendario, interruptores, sonido y micrófono |
 | `Super` `,` | Ajustes |
@@ -106,6 +107,7 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `⇧` `T` | Claro u oscuro |
 | `Super` `⇧` `W` | Fondo al azar |
 | `Super` `Intro` · `E` · `Q` | Terminal · Archivos · Cerrar ventana |
+| `Super` `F` | Maximizar |
 | `Super` `⇧` `⌫` | Deshacer una prueba de pantalla |
 
 La lista completa está en **Ajustes › Atajos**, leída de Hyprland en vivo, así que incluye los tuyos.
@@ -134,7 +136,7 @@ plisse doctor
 
 ## Documentación
 
-- [Uso](docs/uso.md): ajustes, pantallas, conectividad, sonido, notificaciones, rendimiento, portapapeles, privacidad y orden `plisse`.
+- [Uso](docs/uso.md): ajustes, pantallas, conectividad, sonido, notificaciones, rendimiento, energía, portapapeles, privacidad y orden `plisse`.
 - [Diseño](docs/diseno.md): la idea, la forma, el movimiento y el color.
 - [Arquitectura](docs/arquitectura.md): piezas, flujo, tecnologías elegidas y descartadas, desarrollo.
 - [Limitaciones](docs/limitaciones.md): lo que no se puede hacer, y qué se hace en su lugar.

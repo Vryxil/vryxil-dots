@@ -172,6 +172,27 @@ Se guardan los 40 últimos y se olvidan al cerrar la sesión.
 - En disco y red un arco no es un 10 %: usan una escala que comprime lo grande, porque si no un vídeo no se vería al lado de una copia de archivos. La cifra sí es exacta.
 - Solo mide mientras está a la vista. Cerrado no gasta nada, y por eso no guarda historia.
 
+## Energía
+
+`Super` `K`, o el botón del molinillo en el tocador. Un molinillo de papel enseña el perfil puesto: en **Ahorro** es un capullo, en **Equilibrado** se abre a medias y en **Rendimiento** se despliega entero y gira. El cambio se aplica al elegirlo.
+
+![Energía](img/energia.jpg)
+
+- `↑` `↓` cambian de perfil; `1` a `3` van directas; `Espacio` pasa al siguiente; `Esc` o `Intro` cierran. También puedes pulsar un perfil, pulsar el molinillo o usar la rueda sobre él.
+- En un portátil dice cuánta batería queda, en tiempo, y lo que está gastando.
+- Si el equipo frena por calor, o por estar sobre las piernas, lo dice. Si una aplicación pidió un perfil, dice cuál; al elegir otro, deja de mantenerlo.
+- El perfil se conserva al apagar.
+
+Los perfiles los pone `power-profiles-daemon`; el instalador lo ofrece como opcional. Si lo añades después:
+
+```bash
+sudo pacman -S --needed power-profiles-daemon
+```
+
+No hace falta activar nada ni reiniciar: abre el menú y ya está.
+
+**Si usas TLP, TuneD, auto-cpufreq o system76-power**, ese programa sigue al mando: `power-profiles-daemon` lo detendría al arrancar, así que Plissé ni lo ofrece ni lo despierta mientras haya otro en marcha. Con el paquete `tlp-pd` (TLP) o `tuned-ppd` (TuneD), el menú maneja esos perfiles.
+
 ## Touchpad
 
 En las listas y en Ajustes la hoja va pegada a los dedos y sigue con inercia al soltarla. También se puede arrastrar la barra lateral, o pulsar en su carril para saltar. Con las animaciones en *Serenas* la inercia es más corta y con *Ninguna* desaparece.
@@ -286,10 +307,11 @@ Si ya tenías abierto el tocador cuando lo activaste, ciérralo y vuelve a abrir
 | `plisse sound status` · `mode` · `port` · `move` | Tarjetas, conectores y salida de cada aplicación |
 | `plisse sound test left` · `right` · `both` | Prueba los altavoces |
 | `plisse perf` | Uso del equipo, en texto |
+| `plisse energy` · `saver` · `balanced` · `performance` · `next` | Muestra o cambia el perfil de energía |
 | `plisse brightness up` · `down` | Brillo; sin pantalla integrada, el del monitor en uso |
 | `plisse ddc list` | Qué monitores externos responden y con qué brillo |
 | `plisse library [--force]` | Actualiza la biblioteca |
-| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `notifications` · `performance` · `session` · `settings [sección]` | Abre una pantalla |
+| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `notifications` · `performance` · `energy` · `session` · `settings [sección]` | Abre una pantalla |
 | `plisse media toggle` · `next` · `previous` · `stop` · `status` | Lo que esté sonando |
 | `plisse media sources` · `source NOMBRE` · `source auto` | Fuentes del reproductor |
 | `plisse clip wipe` · `pause on` · `pause off` | Portapapeles |

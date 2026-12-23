@@ -22,6 +22,7 @@ ShellRoot {
     Control {}
     Player {}
     Performance {}
+    Energy {}
     Notifications {}
     Session {}
     Trial {}
@@ -37,9 +38,12 @@ ShellRoot {
         control: "Tocador",
         player: "Reproductor",
         performance: "Rendimiento",
+        energy: "Perfil de energía",
         notifications: "Notificaciones",
         session: "Salir, suspender o apagar"
     })
+    // QML no crea `Power` hasta que alguien lo nombra, y sin eso el perfil elegido no volvería al encender el equipo.
+    Timer { running: true; interval: 1200; onTriggered: Power.look() }
     IpcHandler {
         target: "ui"
         function settings(section: string): void { section === "bluetooth" ? Ui.settings("network", section) : Ui.settings(section); }

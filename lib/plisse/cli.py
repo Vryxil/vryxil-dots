@@ -276,6 +276,28 @@ def performance(a: argparse.Namespace) -> int:
     return 0
 
 
+def powering(a: argparse.Namespace) -> int:
+    from . import energy
+
+    if a.what != "status":
+        print(energy.NAMES[energy.choose(a.what)])
+        return 0
+    now = energy.status()
+    if a.json:
+        _out(now)
+        return 0
+    if not now["ready"]:
+        raise RuntimeError(energy.excuse(now))
+    for kind in now["profiles"]:
+        print(f"{'●' if kind == now['profile'] else ' '} {kind:<12} {energy.NAMES[kind]}")
+    print("Lo lleva " + now["service"] + (f" ({now['driver']})" if now["driver"] else ""))
+    if now["held"]:
+        print("Lo mantiene " + ", ".join(now["held"]))
+    if now["slowed"]:
+        print("Frenado: " + energy.REASONS.get(now["slowed"], now["slowed"]))
+    return 0
+
+
 def media(a: argparse.Namespace) -> int:
     if a.what == "status":
         now = json.loads(shell.call("media", "status"))
@@ -446,6 +468,9 @@ def parser(only: str = "") -> argparse.ArgumentParser:
     s = cmd("perf", performance, "uso del equipo: procesador, memoria, gráfica y discos")
     s.add_argument("what", nargs="?", default="status", choices=["status", "watch"])
     s.add_argument("--json", action="store_true")
+    s = cmd("energy", powering, "perfil de energía: ahorro, equilibrado o rendimiento")
+    s.add_argument("what", nargs="?", default="status", choices=["status", "saver", "balanced", "performance", "next"])
+    s.add_argument("--json", action="store_true", help="solo para status")
     s = cmd("display", displays, "pantallas, con reversión automática")
     s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard", "range"])
     s.add_argument("value", nargs="?")
@@ -477,7 +502,7 @@ def parser(only: str = "") -> argparse.ArgumentParser:
     return p
 
 
-COMMANDS = ("wallpaper", "library", "theme", "icons", "apps", "link", "sound", "perf", "display", "clip", "open", "media",
+COMMANDS = ("wallpaper", "library", "theme", "icons", "apps", "link", "sound", "perf", "energy", "display", "clip", "open", "media",
             "brightness", "capture", "shell", "config", "lock", "session", "doctor", "about", "uninstall")
 
 

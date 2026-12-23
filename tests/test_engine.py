@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, icons, library, link, perf, settings, sound, theme
+from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, energy, icons, library, link, perf, settings, sound, theme
 from plisse.color import extract, palette, presets
 from plisse.targets import gtk, ini, kde
 
@@ -909,6 +909,83 @@ class Company(unittest.TestCase):
             # La salida es de los dos: solo se cierra cuando ya no queda ninguno.
             left = process.stdout.read()
         self.assertEqual((left, len(said)), ("", 1))
+
+
+class Energy(Home):
+    """Perfiles de energía, con un bus del sistema de mentira."""
+
+    def setUp(self):
+        super().setUp()
+        os.environ["PLISSE_SYSROOT"] = str(self.home / "raiz")
+        self.calls, self.running, self.active, self.rival, self.refusal = [], True, "balanced", "", ""
+        self.kinds = ["power-saver", "balanced", "performance"]
+        for where in (energy, link):
+            patch = mock.patch.object(where, "_run", self.answer)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def provide(self, unit):
+        path = self.home / "raiz/usr/share/dbus-1/system-services" / f"{energy.NAME}.service"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"[D-BUS Service]\nName={energy.NAME}\nExec=/bin/false\nUser=root\nSystemdService={unit}.service\n")
+
+    def answer(self, *args, timeout=15, text=None):
+        self.calls.append(" ".join(args))
+        code, out, err = 0, "", ""
+        if "ListNames" in args:
+            out = f'as 2 "org.freedesktop.DBus" "{energy.NAME if self.running else ":1.7"}"'
+        elif "StartServiceByName" in args:
+            self.running = True
+        elif "is-active" in args:
+            out = "\n".join("active" if unit == self.rival else "inactive" for unit in energy.RIVALS)
+            code = 0 if self.rival else 3
+        elif "get-property" in args:
+            rows = [{"Profile": {"type": "s", "data": k}, "CpuDriver": {"type": "s", "data": "amd_pstate"}, "Driver": {"type": "s", "data": "multiple"}} for k in self.kinds]
+            out = "\n".join(json.dumps({"type": "?", "data": d}) for d in (self.active, rows, "", []))
+        elif "set-property" in args:
+            code, err = (1, self.refusal) if self.refusal else (0, "")
+            self.active = self.active if code else args[-1]
+        return subprocess.CompletedProcess(args, code, out, err)
+
+    def test_tells_and_changes_the_profile(self):
+        self.provide("power-profiles-daemon")
+        now = energy.status()
+        self.assertEqual((now["ready"], now["profile"], now["profiles"], now["driver"]), (True, "balanced", ["saver", "balanced", "performance"], "amd_pstate"))
+        self.assertEqual([energy.choose(k) for k in ("performance", "next", "next")], ["performance", "saver", "balanced"])
+        self.assertEqual([c.split()[-1] for c in self.calls if "set-property" in c], ["performance", "power-saver", "balanced"])
+
+    def test_a_sleeping_service_is_woken(self):
+        self.running = False
+        self.provide("power-profiles-daemon")
+        self.assertTrue(energy.status()["ready"])
+
+    def test_whoever_is_in_charge_is_never_stopped(self):
+        """Al arrancar, power-profiles-daemon detiene a TLP."""
+        self.running, self.rival = False, "tlp"
+        self.provide("power-profiles-daemon")
+        now = energy.status()
+        self.assertEqual((now["ready"], now["rival"]), (False, "TLP"))
+        self.assertFalse([c for c in self.calls if "StartServiceByName" in c])
+        self.assertIn("tlp-pd", energy.excuse(now))
+        # tlp-pd ofrece lo mismo sin quitarle el sitio.
+        self.provide("tlp-pd")
+        self.assertTrue(energy.status()["ready"])
+
+    def test_nobody_in_charge(self):
+        self.running = False
+        with self.assertRaisesRegex(RuntimeError, "pacman -S --needed power-profiles-daemon"):
+            energy.choose("saver")
+
+    def test_what_the_machine_lacks_or_forbids_is_said(self):
+        self.provide("power-profiles-daemon")
+        self.kinds.remove("performance")
+        with self.assertRaisesRegex(RuntimeError, "no ofrece"):
+            energy.choose("performance")
+        self.assertEqual(energy.choose("next"), "saver")
+        self.refusal = "Failed to set property: Access denied"
+        with self.assertRaisesRegex(RuntimeError, "no deja"):
+            energy.choose("balanced")
+        self.assertEqual(self.active, "power-saver")
 
 
 class Performance(Home):

@@ -330,7 +330,7 @@ def install(args: argparse.Namespace) -> int:
         ui.text("Cierra la sesión de Hyprland y vuelve a entrar para estrenarlo.")
     print()
     for keys, what in (("Super + W", "galería de fondos"), ("Super + V", "portapapeles"), ("Super + R", "reproductor"), ("Super + Espacio", "aplicaciones"),
-                       ("Super + N", "notificaciones"), ("Super + A", "calendario, interruptores y sonido"), ("Super + ,", "ajustes"), ("Super + Intro", "terminal")):
+                       ("Super + N", "notificaciones"), ("Super + K", "perfil de energía"), ("Super + A", "calendario, interruptores y sonido"), ("Super + ,", "ajustes"), ("Super + Intro", "terminal")):
         print(f"    {ui.ink(f'{keys:<17}', ui.ROSE)}{what}")
     print()
     ui.quiet(f"Tus fondos van en {paths.tilde(layout.wallpapers_folder())}. Tus cambios de Hyprland, en ~/.config/hypr/user.lua.")

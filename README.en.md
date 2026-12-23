@@ -10,7 +10,7 @@
 
 ![Wallpaper gallery](docs/img/galeria.jpg)
 
-Plissé is a complete environment: bar, wallpaper gallery, settings, clipboard, player, notifications, performance, launcher, calendar, session and lock screen, with Kitty, Dolphin and the login screen (SDDM) dressed in the same material. Matte surfaces, grazing light, book typography and a single gesture for everything: unfolding.
+Plissé is a complete environment: bar, wallpaper gallery, settings, clipboard, player, notifications, performance, energy, launcher, calendar, session and lock screen, with Kitty, Dolphin and the login screen (SDDM) dressed in the same material. Matte surfaces, grazing light, book typography and a single gesture for everything: unfolding.
 
 | | |
 |---|---|
@@ -95,6 +95,7 @@ It removes what belongs to Plissé, gives you back what you had and sets aside (
 | `Super` `R` | Player |
 | `Super` `N` | Notifications |
 | `Super` `P` | System performance |
+| `Super` `K` | Power profile: saver, balanced or performance |
 | `Super` `Space` | Applications |
 | `Super` `A` | Control panel: calendar, switches, sound and microphone |
 | `Super` `,` | Settings |
@@ -108,6 +109,7 @@ It removes what belongs to Plissé, gives you back what you had and sets aside (
 | `Super` `⇧` `T` | Light or dark |
 | `Super` `⇧` `W` | Random wallpaper |
 | `Super` `Enter` · `E` · `Q` | Terminal · Files · Close window |
+| `Super` `F` | Maximize |
 | `Super` `⇧` `⌫` | Undo a display test |
 
 The full list is in **Ajustes › Atajos** (Settings › Shortcuts), read live from Hyprland, so it includes yours.
@@ -136,7 +138,7 @@ plisse doctor
 
 ## Documentation
 
-- [Usage](docs/en/usage.md): settings, displays, connectivity, sound, notifications, performance, clipboard, privacy and the `plisse` command.
+- [Usage](docs/en/usage.md): settings, displays, connectivity, sound, notifications, performance, energy, clipboard, privacy and the `plisse` command.
 - [Design](docs/en/design.md): the idea, the shape, the motion and the color.
 - [Architecture](docs/en/architecture.md): components, flow, technologies chosen and discarded, development.
 - [Limitations](docs/en/limitations.md): what cannot be done, and what is done instead.

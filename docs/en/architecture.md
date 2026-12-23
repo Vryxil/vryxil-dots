@@ -12,6 +12,7 @@ lib/plisse/                 Python engine (standard library + Pillow)
   library · display · clipboard · theme · icons · apps · settings · doctor · cli
   link · pairing              radios, hidden networks, VPN and Bluetooth codes; Quickshell provides the lists
   sound · perf                cards, ports and sound tests; sensors, graphics and the heaviest applications
+  energy                      who manages the power profiles, and changing them
   brightness.sh               dimming on idle and brightness keys when the interface is not running
   ddc                         external monitor brightness over the video cable (DDC/CI)
   process                     ties helpers to the interface: if it closes, even abruptly, so do they
@@ -21,7 +22,7 @@ shell/                      QML interface for Quickshell
   core/                       state: theme, settings, motion, audio, music, notifications…
   design/                     design system: Sheet, Pleat, Button, Toggle…
   surfaces/                   screens: Gallery, Settings, Clipboard, Player, Bar…
-  shaders/                    fold, leaf, stage, niche, envelope, letter (GLSL and compiled .qsb)
+  shaders/                    fold, leaf, stage, niche, pinwheel, envelope, letter (GLSL and compiled .qsb)
 config/                     hypr/, kitty/, dolphin/, sddm/
 share/                      original wallpapers, typefaces and icons
 tools/                      icon and wallpaper generators
@@ -102,6 +103,7 @@ The gesture of opening an envelope comes from a single value, `lift`, from 0 to 
 | **Wallpaper drawn by the interface** | The gallery becomes the wallpaper without a seam. | hyprpaper, awww: another process and without that continuity. |
 | **Own color engine** | Guarantees contrast in both modes and has its own character. | matugen and pywal: they give the Material look or palettes without guaranteed contrast. |
 | **NetworkManager and BlueZ, through Quickshell** | Almost everyone uses them and they report every change without being polled. NetworkManager is not installed on its own: changing who manages the network is your decision. | nm-applet and blueman: other windows with another design. |
+| **power-profiles-daemon** | It reports every change over D-Bus, asks for no password, and TLP and TuneD offer the same interface. It starts by itself when used. | Writing to `/sys`: it needs administrator rights and clashes with whoever already manages power. |
 | **cliphist + wl-clipboard** | Reliable, small, with text and images. | A history of our own: more code with no advantage. |
 | **plasma-integration + Breeze** | Dolphin reads the KDE scheme and repaints live, without losing features. | Kvantum and qt6ct: they break part of the KDE integration. |
 | **Configuration in Lua** | It is Hyprland's current format. | `hyprland.conf`: the previous format. |

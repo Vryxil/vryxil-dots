@@ -74,6 +74,9 @@ def optional() -> dict[str, str]:
         extra["brightnessctl"] = "brillo de la pantalla"
     if any(Path("/sys/class/bluetooth").glob("hci*")) or any(p.read_text().strip() == "bluetooth" for p in Path("/sys/class/rfkill").glob("*/type")):
         extra |= {"bluez": "Bluetooth", "python-gobject": "códigos al emparejar por Bluetooth"}
+    # Al arrancar detendría a cualquiera de estos: a quien ya use uno no se le ofrece. tuned-ppd y tlp-pd cuentan como instalado.
+    if not any(map(shutil.which, ("tlp", "auto-cpufreq", "tuned-adm", "system76-power"))):
+        extra["power-profiles-daemon"] = "perfiles de energía"
     return extra
 
 

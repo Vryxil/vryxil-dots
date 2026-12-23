@@ -174,6 +174,27 @@ The last 40 are kept and forgotten when you log out.
 - For disk and network an arch is not 10%: they use a scale that compresses large values, otherwise a video would be invisible next to a file copy. The figure is exact.
 - It only measures while it is visible. Closed, it costs nothing, and so it keeps no history.
 
+## Energy
+
+`Super` `K`, or the pinwheel button in the control panel. A paper pinwheel shows the current profile: in **Ahorro** (saver) it is a bud, in **Equilibrado** (balanced) it opens halfway and in **Rendimiento** (performance) it unfolds completely and spins. The change applies as soon as you choose it.
+
+![Energy](../img/energia.jpg)
+
+- `↑` `↓` change profile; `1` to `3` jump directly; `Space` moves to the next one; `Esc` or `Enter` close. You can also click a profile, click the pinwheel or use the wheel over it.
+- On a laptop it tells how much battery time is left and how much power is being drawn.
+- If the machine slows down because of heat, or because it is on your lap, it says so. If an application asked for a profile, it says which one; choosing another releases it.
+- The profile survives a shutdown.
+
+Profiles come from `power-profiles-daemon`; the installer offers it as optional. To add it later:
+
+```bash
+sudo pacman -S --needed power-profiles-daemon
+```
+
+There is nothing to enable or restart: open the menu and it is there.
+
+**If you use TLP, TuneD, auto-cpufreq or system76-power**, that program stays in charge: `power-profiles-daemon` would stop it when starting, so Plissé neither offers it nor wakes it while another one is running. With the `tlp-pd` package (TLP) or `tuned-ppd` (TuneD), the menu drives those profiles.
+
 ## Touchpad
 
 In lists and in Settings the sheet sticks to your fingers and keeps going with inertia when you let go. You can also drag the scrollbar, or click on its track to jump. With animations set to *Serenas* (calm) inertia is shorter, and with *Ninguna* (none) it disappears.
@@ -288,10 +309,11 @@ If the control panel was already open when you enabled it, close it and open it 
 | `plisse sound status` · `mode` · `port` · `move` | Cards, ports and each application's output |
 | `plisse sound test left` · `right` · `both` | Test the speakers |
 | `plisse perf` | System usage, as text |
+| `plisse energy` · `saver` · `balanced` · `performance` · `next` | Show or change the power profile |
 | `plisse brightness up` · `down` | Brightness; with no built-in screen, that of the monitor in use |
 | `plisse ddc list` | Which external monitors respond and at what brightness |
 | `plisse library [--force]` | Update the library |
-| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `notifications` · `performance` · `session` · `settings [section]` | Open a screen |
+| `plisse open gallery` · `clipboard` · `player` · `launcher` · `control` · `notifications` · `performance` · `energy` · `session` · `settings [section]` | Open a screen |
 | `plisse media toggle` · `next` · `previous` · `stop` · `status` | Whatever is playing |
 | `plisse media sources` · `source NAME` · `source auto` | Player sources |
 | `plisse clip wipe` · `pause on` · `pause off` | Clipboard |

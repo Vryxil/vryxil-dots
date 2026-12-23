@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-from . import apps, ddc, display, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
+from . import apps, ddc, display, energy, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
 from .targets import gtk
 
 TOOLS = {
@@ -59,6 +59,16 @@ def _links() -> list[Check]:
                          + {"hard": " · apagado con una tecla o interruptor", "soft": " · bloqueado; se desbloquea al encenderlo"}.get(blue["blocked"], "")
                          + ("" if blue["agent"] else " · sin python-gobject no se puede emparejar con código"), "sudo pacman -S --needed bluez python-gobject"))
     return out
+
+
+def _energy() -> Check:
+    """Que los lleve otro programa, o nadie, es una elección. Que no arranque lo que está instalado, no."""
+    now = energy.status()
+    title = "Perfiles de energía"
+    if now["ready"]:
+        return Check(True, title, " · ".join(filter(None, (energy.NAMES.get(now["profile"], now["profile"]), now["service"], now["driver"],
+                                                           "" if "performance" in now["profiles"] else "este equipo no ofrece Rendimiento"))))
+    return Check(bool(now["rival"]) or not now["service"], title, energy.excuse(now), "systemctl status " + now["service"])
 
 
 def _screens() -> list[Check]:
@@ -132,6 +142,7 @@ def run() -> list[Check]:
         out.append(Check(manager in ("sddm", ""), "SDDM al encender", {"sddm": "activado", "": "sin activar (sudo systemctl enable sddm.service)"}.get(manager, f"arranca {manager}"),
                          "sudo systemctl enable --force sddm.service"))
     out += _links()
+    out.append(_energy())
     if hypr.available():
         errors = [e for e in hypr.query("configerrors") if e]
         out.append(Check(not errors, "Configuración de Hyprland", "sin errores" if not errors else " · ".join(map(str, errors))[:300], "hyprctl configerrors"))
