@@ -160,6 +160,12 @@ With the mouse: one click on an envelope opens it and another on a fold extends 
 
 **No molestar** (do not disturb) silences on-screen notifications, except urgent ones, and keeps them here. Toggle it with `D`, with the bell at the top, by middle-clicking the letter in the bar or in the control panel.
 
+**On hold.** With something in fullscreen (a video, a game, `Super` `F`) or with the session locked, no notification appears or makes a sound, not even urgent ones. When you leave or unlock, you are told once. If it was a single one, it appears as is; if there were several, a sheet unfolds with how many there are and who they are from. Urgent ones appear separately, in full. Click the summary to open this menu, or right-click to put it away: they stay unread.
+
+- With several monitors, the one you are using counts, which is where they would appear.
+- `Super` `M` enlarges without covering the bar, so notifications appear there as usual.
+- Switching to another workspace also counts as leaving. If you go back to fullscreen while the summary is still showing, it waits again.
+
 The last 40 are kept and forgotten when you log out.
 
 ## Performance

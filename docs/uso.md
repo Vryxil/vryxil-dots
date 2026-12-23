@@ -158,6 +158,12 @@ Con el ratón: un clic en un sobre lo abre y otro en un pliego lo extiende; el b
 
 **No molestar** calla los avisos en pantalla, salvo los urgentes, y los guarda aquí. Se activa con `D`, con la campana de arriba, con el botón central sobre la carta de la barra o en el tocador.
 
+**En espera.** Con algo a pantalla completa (un vídeo, un juego, `Super` `F`) o con la sesión bloqueada no sale ni suena ningún aviso, tampoco los urgentes. Al salir o al desbloquear se te cuenta una vez. Si era uno, sale tal cual; si eran varios, un papel se despliega con cuántos son y de quién. Los urgentes salen aparte, enteros. Pulsa el resumen para abrir este menú, o con el botón derecho para retirarlo: seguirán sin leer.
+
+- Con varias pantallas cuenta la que estás usando, que es donde saldrían.
+- `Super` `M` amplía sin tapar la barra, así que ahí los avisos salen como siempre.
+- Cambiar a otro escritorio también es salir. Si vuelves a la pantalla completa con el resumen todavía a la vista, espera otra vez.
+
 Se guardan los 40 últimos y se olvidan al cerrar la sesión.
 
 ## Rendimiento

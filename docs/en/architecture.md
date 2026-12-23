@@ -85,6 +85,8 @@ Hyprland does not offer it and the kernel only accepts it from whoever controls 
 
 In a session there is **one** Quickshell instance, a clipboard watcher with two `wl-paste`, `hypridle` and the permission agent. All of them check whether they already exist before starting. The one that handles Bluetooth codes only lives while its tab is open. The same goes for `plisse sound watch` and `plisse perf watch`, which only measure while **Sonido** (sound) or **Rendimiento** (performance) is being viewed. `plisse ddc serve` handles external monitors: it starts with the first brightness command and exits after 20 seconds of disuse. While alive it does not wake up: it waits for commands, and out of a burst keeps the last one, so as not to flood the cable. Hyprland launches the permanent ones once per session, not on every reload.
 
+Notifications on hold do not poll either. Fullscreen is reported by the windows themselves, and for the lock `plisse lock` gives its process number, which `hyprlock` inherits, and a `waitpid` sleeps until it ends. New audio streams are only watched while on hold. They are silenced with `softMute`, which is separate from the mixer's mute and which WirePlumber does not save.
+
 At rest there is no timer left measuring anything: Performance reads `/proc` every two seconds, but only while it is open. All of Plissé, left alone, uses around 0.1% of one core.
 
 A continuous animation forces the whole screen to be redrawn sixty times per second, however small it is. That is why the Performance arches do not animate at the screen's refresh rate: with each reading they advance in six steps and stop, and the interface figures and the engine figures are requested together so that they share a redraw.

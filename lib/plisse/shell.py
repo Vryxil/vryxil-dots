@@ -39,6 +39,15 @@ def call(target: str, function: str, *args: str) -> str:
     return done.stdout.strip()
 
 
+def tell(target: str, function: str, *args: str) -> None:
+    """Como `call`, pero sin esperar respuesta. El `sh` intermedio lo suelta: no deja un proceso terminado a cargo de quien llama."""
+    try:
+        subprocess.run(["sh", "-c", '"$@" & exit 0', "sh", "quickshell", "ipc", "-p", str(root()), "call", target, function, *args],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    except OSError:
+        pass
+
+
 def start() -> None:
     if not (root() / "shell.qml").exists():
         raise RuntimeError(f"Falta la interfaz en {paths.tilde(root())}")

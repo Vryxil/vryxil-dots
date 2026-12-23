@@ -85,6 +85,8 @@ Hyprland no lo ofrece y el núcleo solo se lo acepta a quien controla la pantall
 
 En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Lo mismo hacen `plisse sound watch` y `plisse perf watch`, que miden solo mientras se mira **Sonido** o **Rendimiento**. `plisse ddc serve` atiende los monitores externos: arranca con la primera orden de brillo y se cierra a los 20 segundos de no usarse. Mientras vive no despierta: espera órdenes, y de una ráfaga se queda con la última, para no saturar el cable. Hyprland lanza los fijos una vez por sesión, no en cada recarga.
 
+Los avisos en espera tampoco preguntan. La pantalla completa la cuentan las propias ventanas, y para el bloqueo `plisse lock` da su número de proceso, que `hyprlock` hereda, y un `waitpid` duerme hasta que termina. Las salidas de sonido nuevas solo se miran durante la espera. Se callan con `softMute`, que es aparte del silencio del mezclador y WirePlumber no guarda.
+
 En reposo no queda ningún temporizador que mida nada: Rendimiento lee `/proc` cada dos segundos, pero solo mientras está abierto. Todo Plissé, sin tocarlo, gasta alrededor del 0,1 % de un núcleo.
 
 Una animación continua obliga a redibujar la pantalla entera sesenta veces por segundo, por pequeña que sea. Por eso los arcos de Rendimiento no se animan a la frecuencia de la pantalla: con cada lectura avanzan en seis pasos y se paran, y las cifras de la interfaz y las del motor se piden a la vez para que compartan redibujado.

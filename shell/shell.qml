@@ -48,6 +48,11 @@ ShellRoot {
         target: "ui"
         function settings(section: string): void { section === "bluetooth" ? Ui.settings("network", section) : Ui.settings(section); }
     }
+    // `plisse lock` cuenta que bloquea, para que los avisos esperen.
+    IpcHandler {
+        target: "lock"
+        function watch(pid: int): void { Notifs.guardLock(pid); }
+    }
     // Mandos del reproductor: las teclas multimedia y `plisse media` llegan aquí.
     readonly property var controls: ({
         toggle: { text: "Reproducir o pausar", run: () => Media.toggle() },

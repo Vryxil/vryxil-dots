@@ -345,6 +345,9 @@ def lock(_: argparse.Namespace) -> int:
     conf = paths.config_home() / "hypr" / "plisse" / "hyprlock.conf"
     if subprocess.run(["pgrep", "-x", "-u", str(os.getuid()), "hyprlock"], stdout=subprocess.DEVNULL, check=False).returncode == 0:
         return 0
+    # hyprlock conserva este número de proceso: con él, la interfaz sabe cuándo se desbloquea y retiene los avisos hasta
+    # entonces. Se le cuenta sin esperarla, para no retrasar el bloqueo ni depender de que esté en marcha.
+    shell.tell("lock", "watch", str(os.getpid()))
     os.execvp("hyprlock", ["hyprlock", "-c", str(conf)])
 
 

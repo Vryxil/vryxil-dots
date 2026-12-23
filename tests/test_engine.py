@@ -1159,6 +1159,26 @@ class Library(Home):
         self.assertEqual(library.step("next"), folder / "Viaje" / "mar.jpg")
         self.assertEqual(library.step("prev"), folder / "Viaje" / "mar.jpg")
 
+    def test_locking_tells_the_interface_which_process_to_wait_for(self):
+        """Los avisos esperan hasta que termina el proceso que da `plisse lock`: tiene que ser el de hyprlock."""
+        tools = self.home / "tools"
+        tools.mkdir()
+        for name, body in {"pgrep": "exit 1", "hyprlock": 'echo "$$ $(ps -o stat= --ppid $$ | grep -c Z)" >"$HOME/lock"; sleep 0.3',
+                           "quickshell": 'echo "$*" >"$HOME/told"'}.items():
+            (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+            (tools / name).chmod(0o755)
+        lock = [sys.executable, "-c", f"import sys; sys.path.insert(0, {str(ROOT / 'lib')!r}); from plisse import cli; cli.lock(None)"]
+        env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}
+        self.assertEqual(subprocess.run(lock, env=env, check=False).returncode, 0)
+        pid, leftovers = (self.home / "lock").read_text().split()
+        self.assertTrue((self.home / "told").read_text().endswith(f"call lock watch {pid}\n"))
+        self.assertEqual(leftovers, "0", "no deja procesos terminados a cargo de hyprlock")
+        # Sin interfaz se bloquea igual.
+        (tools / "quickshell").unlink()
+        (self.home / "lock").unlink()
+        self.assertEqual(subprocess.run(lock, env=env, check=False).returncode, 0)
+        self.assertTrue((self.home / "lock").exists())
+
     def test_wallpaper_from_outside_keeps_its_files(self):
         settings.put("wallpapers.bundled", False)
         Image.new("RGB", (640, 400), "#446677").save(self.home / "suelta.bmp")
