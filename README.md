@@ -16,6 +16,8 @@ Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles
 | **Oscuro.** Kitty y Dolphin toman los colores del fondo | **Claro.** Su propia paleta, no una inversión |
 | ![Notificaciones](docs/img/notificaciones.jpg) | ![Rendimiento](docs/img/rendimiento.jpg) |
 | **Notificaciones.** Un sobre por aplicación, con su carta dentro | **Rendimiento.** Cada arco que se levanta es un 10 % de trabajo |
+| ![Energía en Rendimiento](docs/img/energia.jpg) | ![Energía en Ahorro](docs/img/energia-claro.jpg) |
+| **Energía.** En Rendimiento, el molinillo se despliega entero y gira | **Energía.** En Ahorro se recoge y pierde el color |
 | ![Reproductor](docs/img/reproductor.jpg) | ![Portapapeles](docs/img/portapapeles.jpg) |
 | **Reproductor.** El borde plisado mide la canción | **Portapapeles.** Texto, imágenes, enlaces y colores |
 | ![Lanzador](docs/img/lanzador.jpg) | ![Tocador](docs/img/tocador.jpg) |

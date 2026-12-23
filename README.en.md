@@ -18,6 +18,8 @@ Plissé is a complete environment: bar, wallpaper gallery, settings, clipboard, 
 | **Dark.** Kitty and Dolphin take their colors from the wallpaper | **Light.** Its own palette, not an inversion |
 | ![Notifications](docs/img/notificaciones.jpg) | ![Performance](docs/img/rendimiento.jpg) |
 | **Notifications.** One envelope per application, with its letter inside | **Performance.** Each arch that rises is 10% of load |
+| ![Energy, performance profile](docs/img/energia.jpg) | ![Energy, saver profile](docs/img/energia-claro.jpg) |
+| **Energy.** In Rendimiento (performance) the pinwheel unfolds completely and spins | **Energy.** In Ahorro (saver) it folds up and loses its color |
 | ![Player](docs/img/reproductor.jpg) | ![Clipboard](docs/img/portapapeles.jpg) |
 | **Player.** The pleated edge measures the song | **Clipboard.** Text, images, links and colors |
 | ![Launcher](docs/img/lanzador.jpg) | ![Control panel](docs/img/tocador.jpg) |
