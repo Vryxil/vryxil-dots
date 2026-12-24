@@ -4,7 +4,9 @@
 
 ## Galería de fondos
 
-Al aplicar un fondo, la hoja central crece hasta ocupar la pantalla y se convierte en el fondo. En los demás monitores cae como una cortina. A la vez se calcula la paleta y se tiñe todo el escritorio.
+Al aplicar un fondo, el libro se cierra y el escenario se levanta como un estor: detrás está el fondo que tenías. La hoja elegida se pliega en acordeón y se abre del centro a los bordes hasta convertirse en el nuevo. En los demás monitores cae como una cortina. A la vez se calcula la paleta y se tiñe todo el escritorio.
+
+Ese gesto es la transición *Cortina plisada* de **Ajustes › Fondos**. Con *Velo* o *Ninguna*, la galería se cierra y el fondo se funde o cambia al instante.
 
 - Formatos: JPEG, PNG, WebP, BMP, TIFF y GIF (primer fotograma). AVIF, HEIC y JXL si Pillow los admite en tu sistema.
 - `R` o el botón de actualizar vuelven a leer las carpetas. También se hace al abrir la galería.

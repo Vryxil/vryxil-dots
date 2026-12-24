@@ -6,7 +6,9 @@ The interface is in Spanish only. Labels you will see on screen appear here in S
 
 ## Wallpaper gallery
 
-When you apply a wallpaper, the central leaf grows until it fills the screen and becomes the wallpaper. On the other monitors it drops like a curtain. Meanwhile the palette is computed and the whole desktop is tinted.
+When you apply a wallpaper, the book closes and the stage lifts like a blind, showing the wallpaper you had. The chosen leaf folds like an accordion and opens from the center to the edges until it becomes the new one. On the other monitors it drops like a curtain. Meanwhile the palette is computed and the whole desktop is tinted.
+
+That gesture is the *Cortina plisada* (pleated curtain) transition in **Ajustes › Fondos** (Settings › Wallpapers). With *Velo* (veil) or *Ninguna* (none), the gallery closes and the wallpaper fades in or changes instantly.
 
 - Formats: JPEG, PNG, WebP, BMP, TIFF and GIF (first frame). AVIF, HEIC and JXL if Pillow supports them on your system.
 - `R` or the refresh button reads the folders again. This also happens when the gallery opens.

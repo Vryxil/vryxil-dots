@@ -40,6 +40,8 @@ Overlay {
             jumping = false;
         }
         function go(i: int): void {
+            if (leaving || wish)
+                return;
             if (i < 0 || i >= items.length) {
                 bounce.to = i < 0 ? 1 : -1;
                 bounce.restart();
@@ -50,7 +52,7 @@ Overlay {
         }
         function goGroup(d: int): void {
             const n = groupIndex + d;
-            if (n < 0 || n >= groups.length || turning.running)
+            if (n < 0 || n >= groups.length || turning.running || leaving || wish)
                 return;
             turning.next = groups[n].id;
             turning.start();
@@ -58,15 +60,27 @@ Overlay {
         function apply(stay: bool): void {
             if (!item || leaving)
                 return;
+            // Con el libro aún a medio abrir no hay hoja que desplegar: en cuanto la haya.
+            if (!stay && p < ripe) {
+                wish = true;
+                return;
+            }
             const was = items.findIndex(i => i.path === Wallpapers.current.path);
             const from = was < 0 || was === index ? 0 : index > was ? 1 : -1;
-            Wallpapers.apply(item, from, stay ? "" : Ui.screen.name);
+            // Con la cortina plisada es la propia hoja la que se despliega; con el velo, la galería se cierra y después cambia el fondo.
+            const unfolds = !stay && Wallpapers.style === "pleat";
+            if (unfolds) {
+                sharp.take();
+                cloth.lift();
+                leaving = true;
+            }
+            Wallpapers.apply(item, from, stay || Wallpapers.style === "none" ? "" : Ui.screen.name, unfolds);
             if (stay)
                 pulse.restart();
-            else {
-                leaving = true;
+            else if (unfolds)
                 growing.start();
-            }
+            else
+                Ui.hide();
         }
         // Si la biblioteca cambia con la galería abierta, la selección se conserva.
         property string keep: ""
@@ -107,16 +121,44 @@ Overlay {
             const t = Math.max(0, Math.min(1, (p - from) / (to - from)));
             return 1 - Math.pow(1 - t, 3.2);
         }
-        property bool leaving: false        // el fondo elegido se queda con toda la pantalla
+        // Al elegir, la hoja se despliega hasta ser el fondo: el libro se cierra tras ella, el escenario se levanta como un
+        // estor y deja ver el fondo que había, y la hoja lo va cubriendo.
+        property bool leaving: false
+        property bool wish: false           // han elegido antes de que el libro acabara de abrirse
+        readonly property real ripe: 0.62
+        onPChanged: if (wish && p >= ripe) { wish = false; apply(false); }
+        // Con la galería ya quieta se dibuja una vez, sin que se vea, lo que hará falta al elegir: el sombreador y el fondo
+        // que había quedan listos y el gesto responde al momento.
+        property bool warming: false
+        Timer { id: warm; interval: 60; onTriggered: root.warming = false }
+        function rehearse(): void { if (!leaving) { warming = true; warm.restart(); } }
+        Component.onDestruction: { Wallpapers.commit(); if (!covered) Wallpapers.settled = ""; }
         property real grow: 0
+        onGrowChanged: if (grow > 0.5) Wallpapers.commit()
+        function part(from: real, to: real): real { const t = Math.max(0, Math.min(1, (grow - from) / (to - from))); return t * t * (3 - 2 * t); }
+        readonly property bool covered: grow === 1
         property real fan: 1                // se cierra y se abre al cambiar de colección
-        readonly property real spread: leaving ? 1 : phase(0.28, 1) * fan
+        readonly property real spread: leaving ? 1 - part(0, 0.34) : phase(0.28, 1) * fan
         opacity: leaving && !overlay.open ? p : 1
 
         SequentialAnimation {
             id: growing
-            Move { target: root; property: "grow"; to: 1; ms: 820; curve: [0.55, 0, 0.1, 1, 1, 1] }
-            ScriptAction { script: if (Wallpapers.settled === "" || Motion.none) Ui.hide(); else handoff.start() }
+            NumberAnimation { target: root; property: "grow"; to: 1; duration: Motion.d(1500) }
+            ScriptAction { script: { handoff.start(); Wallpapers.covered = true; } }
+        }
+        // Si se cierra a medio gesto, lo termina el fondo por su cuenta.
+        Connections {
+            target: overlay
+            function onOpenChanged(): void {
+                if (overlay.open)
+                    return;
+                root.wish = false;
+                if (root.leaving && !root.covered) {
+                    growing.stop();
+                    Wallpapers.commit();
+                    Wallpapers.settled = "";
+                }
+            }
         }
         // No se retira hasta que el fondo de verdad esté dibujado debajo.
         Timer { id: handoff; interval: 1500; onTriggered: Ui.hide() }
@@ -176,12 +218,28 @@ Overlay {
         Behavior on lookY { Move { ms: 700 } }
 
         // ---------------------------------------------------------- escenario
+        // El fondo que había. Espera cargado: al elegir tiene que estar ya ahí cuando el escenario se levante.
+        Wall {
+            id: before
+            property string path
+            readonly property bool shows: root.leaving && !root.covered && status === Image.Ready
+            source: path
+            visible: shows || root.warming
+            drift: Wallpapers.drift(Ui.screen)
+            density: Screen.devicePixelRatio || 1
+            onStatusChanged: if (status === Image.Ready) root.rehearse()
+            function take(): void { if (!root.leaving && root.p > 0.99) path = Wallpapers.current.render ?? ""; }
+            Connections { target: Wallpapers; function onCurrentChanged(): void { before.take(); } }
+            Connections { target: overlay; function onProgressChanged(): void { if (before.path === "") before.take(); } }
+        }
         property color wall: item?.stage[Theme.mode] ?? Theme.stage
         Behavior on wall { ColorAnimation { duration: Motion.d(800); easing.type: Easing.OutCubic } }
 
         Pleat {
             anchors.fill: parent
-            progress: root.leaving ? 1 : root.phase(0, 0.62)
+            visible: !root.covered
+            still: root.leaving
+            progress: !root.leaving ? root.phase(0, 0.62) : before.shows ? 1 - root.part(0.05, 0.5) : 1
             folds: 7
             stagger: 0.5
             strength: 0.7
@@ -228,6 +286,7 @@ Overlay {
         readonly property real camera: 1500
         readonly property point eye: Qt.point(width / 2 + lookX * 46, heroTop + heroH * 0.46 + lookY * 26)
         function project(h: point): real { return eye.x + (h.x - eye.x) * camera / (camera + h.y); }
+        function corners(hero: real): vector4d { const r = 6 + 8 * hero; return Qt.vector4d(r, r, 6 + heroH * 0.12 * hero, r); }
 
         DragHandler {
             id: drag
@@ -256,7 +315,7 @@ Overlay {
         }
         Item {
             anchors.fill: parent
-            visible: root.p > 0.001
+            visible: root.p > 0.001 && root.spread > 0.001
             Repeater {
                 id: leaves
                 model: root.reachable * 2 + 1
@@ -269,39 +328,36 @@ Overlay {
                     readonly property var entry: root.items[at] ?? null
                     readonly property real off: at - root.here
                     readonly property real hero: Math.max(0, 1 - Math.abs(off))     // cuánto tiene de hoja central
-                    readonly property real g: at === root.index ? root.grow : 0
                     readonly property point h0: root.hinge(off)
                     readonly property point h1: root.hinge(off + 1)
                     readonly property real len: Math.max(1, Math.hypot(h1.x - h0.x, h1.y - h0.y))
-                    readonly property real gap: Math.min(0.2, 4 / len) * (1 - g)
+                    readonly property real gap: Math.min(0.2, 4 / len)
                     readonly property real lean: (h1.y - h0.y) / len
 
                     width: 100; height: 100
-                    visible: entry !== null && Math.abs(off) < root.reachable
-                    z: g > 0 ? 100 : 50 - Math.abs(off)
+                    visible: entry !== null && Math.abs(off) < root.reachable && !(root.leaving && at === root.index)
+                    z: 50 - Math.abs(off)
 
                     readonly property real camera: root.camera
                     readonly property real aspect: entry ? entry.width / entry.height : 1.6
                     readonly property vector2d eye: Qt.vector2d(root.eye.x, root.eye.y)
                     readonly property vector2d view: Qt.vector2d(root.width, root.height)
                     readonly property real sink: 26 * root.press * hero - 34 * hero * (1 - root.press) * root.spread
-                    readonly property vector2d from: Qt.vector2d((h0.x + (h1.x - h0.x) * gap) * (1 - g), (h0.y + (h1.y - h0.y) * gap + sink) * (1 - g))
-                    readonly property vector2d to: Qt.vector2d((h1.x - (h1.x - h0.x) * gap) * (1 - g) + root.width * g, (h1.y - (h1.y - h0.y) * gap + sink) * (1 - g))
-                    readonly property vector2d face: Qt.vector2d(len * (1 - g) + root.width * g, root.heroH * (1 - g) + root.height * g)
-                    readonly property real roof: root.heroTop * (1 - g)
-                    readonly property real shade: 1 - (0.52 * Math.max(0, lean) - 0.05 * Math.max(0, -lean) + 0.16 * Math.max(0, -lean)) * (1 - g)
+                    readonly property vector2d from: Qt.vector2d(h0.x + (h1.x - h0.x) * gap, h0.y + (h1.y - h0.y) * gap + sink)
+                    readonly property vector2d to: Qt.vector2d(h1.x - (h1.x - h0.x) * gap, h1.y - (h1.y - h0.y) * gap + sink)
+                    readonly property vector2d face: Qt.vector2d(len, root.heroH)
+                    readonly property real roof: root.heroTop
+                    readonly property real shade: 1 - (0.52 * Math.max(0, lean) - 0.05 * Math.max(0, -lean) + 0.16 * Math.max(0, -lean))
                     readonly property real gloss: 0.55 * (1 - hero)
-                    readonly property real dim: Math.min(0.86, Math.max(0, Math.abs(off) - 0.6) * 0.105 + (root.leaving && at !== root.index ? root.grow : 0))
-                    readonly property vector4d radii: {
-                        const k = 1 - g, r = (6 + 8 * hero) * k;
-                        return Qt.vector4d(r, r, (6 + root.heroH * 0.12 * hero) * k, r);
-                    }
+                    readonly property real dim: Math.min(0.86, Math.max(0, Math.abs(off) - 0.6) * 0.105)
+                    readonly property vector4d radii: root.corners(hero)
                     readonly property color fog: root.wall
-                    readonly property vector2d pan: Qt.vector2d(-root.lookX * hero * 0.9 * (1 - g), -root.lookY * hero * 0.9 * (1 - g))
+                    readonly property vector2d pan: Qt.vector2d(-root.lookX * hero * 0.9, -root.lookY * hero * 0.9)
                     property real ready: image.status === Image.Ready ? 1 : 0
                     Behavior on ready { enabled: leaf.entry !== null; NumberAnimation { duration: Motion.d(320) } }
                     property var source: at === root.index && sharp.ready ? sharp : image
                     readonly property bool loading: image.status === Image.Loading
+                    readonly property alias picture: image
 
                     vertexShader: Qt.resolvedUrl("../shaders/panel.vert.qsb")
                     fragmentShader: Qt.resolvedUrl("../shaders/panel.frag.qsb")
@@ -329,17 +385,52 @@ Overlay {
             mipmap: true
             autoTransform: true         // fotos de móvil con orientación EXIF
             source: path
-            sourceSize.width: root.width * (Screen.devicePixelRatio || 1)
+            // Como la carga el fondo: al desplegarse tiene que llegar igual de nítida, también en una pantalla vertical.
+            property real wide: 1
+            sourceSize.width: wide
+            function take(): void {
+                if (path === root.item.render)
+                    return;
+                path = "";
+                wide = Math.ceil(Math.max(root.width, root.height * root.item.width / root.item.height) * Wallpapers.over * (Screen.devicePixelRatio || 1));
+                path = root.item.render;
+            }
         }
         Timer {
             running: root.item !== null && sharp.path !== root.item?.render && root.p > 0.99
             interval: 420
-            onTriggered: sharp.path = root.item.render
+            onTriggered: sharp.take()
+        }
+
+        // La hoja elegida, ya suelta del libro.
+        Cloth {
+            id: cloth
+            anchors.fill: parent
+            z: 90
+            visible: root.leaving || root.warming
+            opacity: root.leaving ? 1 : 0.004
+            t: root.grow
+            source: sharp.ready || !held ? sharp : held
+            property var held: null
+            drift: before.drift
+            // Sale de donde esté la hoja en ese momento, aunque el libro aún se esté moviendo.
+            function lift(): void {
+                const off = root.index - root.here, hero = Math.max(0, 1 - Math.abs(off)), a = root.hinge(off), b = root.hinge(off + 1);
+                const len = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)), gap = Math.min(0.2, 4 / len), sink = 26 * root.press * hero - 34 * hero * (1 - root.press) * root.spread;
+                const at = k => Qt.point(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + sink), left = at(gap), right = at(1 - gap);
+                const x = root.project(left), k = root.camera / (root.camera + (left.y + right.y) / 2), face = len / root.heroH;
+                from = Qt.rect(x, root.eye.y + (root.heroTop - root.eye.y) * k, root.project(right) - x, root.heroH * k);
+                corners = root.corners(hero).times(k);
+                aspect = root.item.width / root.item.height;
+                const w = (face > aspect ? 1 : face / aspect) * 0.965, h = (face > aspect ? aspect / face : 1) * 0.965;
+                cropFrom = Qt.vector4d(w, h, -root.lookX * hero * 0.45 * (1 - w), -root.lookY * hero * 0.45 * (1 - h));
+                for (let i = 0; i < leaves.count; i++) if (leaves.itemAt(i)?.at === root.index) held = leaves.itemAt(i).picture;
+            }
         }
 
         // Marcapáginas de satén: señala el fondo en uso.
         Item {
-            readonly property real shown: root.inUse && root.grow === 0 ? 1 : 0
+            readonly property real shown: root.inUse && !root.leaving ? 1 : 0
             property real fall: shown
             Behavior on fall { Move { ms: 620; curve: Motion.swing } }
             x: root.width / 2 + root.heroW / 2 - 74
@@ -366,7 +457,7 @@ Overlay {
         }
 
         // ---------------------------------------------------------- cabecera
-        readonly property real chrome: (1 - grow * 1.6) * phase(0.55, 1)
+        readonly property real chrome: (1 - part(0, 0.16)) * phase(0.55, 1)
         readonly property color ink: Theme.ink
         Item {
             id: head

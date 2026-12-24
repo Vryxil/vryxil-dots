@@ -3,6 +3,7 @@ pragma Singleton
 // Biblioteca de fondos y fondo actual.
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 Singleton {
@@ -17,8 +18,20 @@ Singleton {
     property string error: ""
     // De dónde nace la transición: -1 izquierda, 0 centro, 1 derecha.
     property int direction: 0
-    // Pantalla que ya muestra el fondo nuevo (la galería lo despliega hasta llenarla).
+    // Pantalla en la que el cambio lo hace la galería, desplegando la hoja elegida. Allí el fondo tiene el nuevo preparado
+    // detrás, pero no lo enseña hasta que la hoja cubre la pantalla.
     property string settled: ""
+    property bool covered: false
+
+    // Cómo se cambia y cómo se encuadra. Lo comparten el fondo y la galería, para que al pasar de una a otro no se mueva nada.
+    readonly property string style: Motion.none ? "none" : !Motion.full ? "veil" : (Config.wallpapers.transition ?? "pleat")
+    readonly property bool cover: (Config.wallpapers.fit ?? "cover") === "cover"
+    readonly property bool parallax: Motion.full && (Config.wallpapers.parallax ?? true) && cover
+    readonly property real over: parallax ? 1.03 : 1
+    // El fondo se desliza un poco según el escritorio en que estés: de -0,5 a 0,5.
+    function drift(screen: var): real {
+        return parallax ? (Math.max(1, Math.min(10, Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1)) - 1) / 9 - 0.5 : 0;
+    }
 
     readonly property var collections: {
         const out = [{ id: "all", name: "Todos", items: items }];
@@ -42,12 +55,23 @@ Singleton {
         if (!scan.running)
             scan.running = true;
     }
-    function apply(item: var, from: int, screen: string): void {
+    function apply(item: var, from: int, screen: string, later: bool): void {
         error = "";
         direction = from;
+        covered = false;
         settled = screen;
         current = item;             // respuesta inmediata; el proceso valida y reparte el tema
-        setter.exec([Config.bin, "wallpaper", "set", item.path]);
+        chosen = item.path;
+        if (!later)
+            commit();
+    }
+    // Guarda la elección y reparte los colores. La galería lo pide a mitad del gesto: así no le quita sitio al empezar, y los
+    // colores nuevos llegan cuando el escritorio vuelve a verse.
+    property string chosen: ""
+    function commit(): void {
+        if (chosen)
+            setter.exec([Config.bin, "wallpaper", "set", chosen]);
+        chosen = "";
     }
     function toggleFavorite(path: string): void {
         favorites = favorites.includes(path) ? favorites.filter(p => p !== path) : [...favorites, path];

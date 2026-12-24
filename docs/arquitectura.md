@@ -25,7 +25,7 @@ shell/                      interfaz en QML para Quickshell
   design/                     sistema de diseño: Sheet, Pleat, Button, Toggle…
   surfaces/                   pantallas: Gallery, Settings, Clipboard, Player, Bar…
   sounds/                     los cuatro sonidos de los avisos
-  shaders/                    pliegue, hoja, escenario, nicho, molinillo, sobre, carta (GLSL y .qsb compilado)
+  shaders/                    pliegue, hoja, tela, escenario, nicho, molinillo, sobre, carta (GLSL y .qsb compilado)
 config/                     hypr/, kitty/, dolphin/, portal/, sddm/
 share/                      fondos, tipografías, iconos y tema de sonido
 tools/                      generadores de iconos, fondos y sonidos

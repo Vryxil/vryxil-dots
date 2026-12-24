@@ -25,7 +25,7 @@ shell/                      QML interface for Quickshell
   design/                     design system: Sheet, Pleat, Button, Toggle…
   surfaces/                   screens: Gallery, Settings, Clipboard, Player, Bar…
   sounds/                     the four notification sounds
-  shaders/                    fold, leaf, stage, niche, pinwheel, envelope, letter (GLSL and compiled .qsb)
+  shaders/                    fold, leaf, cloth, stage, niche, pinwheel, envelope, letter (GLSL and compiled .qsb)
 config/                     hypr/, kitty/, dolphin/, portal/, sddm/
 share/                      wallpapers, typefaces, icons and sound theme
 tools/                      icon, wallpaper and sound generators

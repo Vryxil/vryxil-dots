@@ -12,6 +12,7 @@ Item {
     property real stagger: 0.7
     property real bleed: 0              // margen alrededor para que la sombra también se pliegue
     property real strength: Theme.dark ? 0.85 : 0.55
+    property bool still: false          // lo de dentro no cambia mientras se pliega: basta con dibujarlo una vez
     default property alias content: inner.data
     readonly property bool folding: progress < 0.9995
 
@@ -25,6 +26,8 @@ Item {
         sourceItem: root.folding ? inner : null
         sourceRect: Qt.rect(-root.bleed, -root.bleed, root.width + root.bleed * 2, root.height + root.bleed * 2)
         hideSource: root.folding
+        live: !root.still
+        onSourceItemChanged: if (sourceItem) scheduleUpdate()     // esa única vez hay que pedirla
         visible: false
         smooth: true
     }

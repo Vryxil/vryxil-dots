@@ -2,7 +2,6 @@
 // plisada sobre el anterior; terminado el gesto solo queda una imagen en memoria.
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.core
 import qs.design
@@ -20,17 +19,13 @@ Variants {
         WlrLayershell.namespace: "plisse-backdrop"
 
         readonly property string wanted: Wallpapers.current.render ?? ""
-        readonly property string style: Motion.none ? "none" : !Motion.full ? "veil" : (Config.wallpapers.transition ?? "pleat")
-        readonly property bool cover: (Config.wallpapers.fit ?? "cover") === "cover"
+        readonly property string style: Wallpapers.style
         property bool firstIsTop: false
         readonly property Item top: firstIsTop ? a : b
         readonly property Item below: firstIsTop ? b : a
         property real t: 1
 
-        // Parallax: el fondo se desliza un poco según el escritorio en que estés.
-        readonly property bool parallax: Motion.full && (Config.wallpapers.parallax ?? true) && cover
-        readonly property int workspace: Math.max(1, Math.min(10, Hyprland.monitorFor(screen)?.activeWorkspace?.id ?? 1))
-        property real drift: parallax ? (workspace - 1) / 9 - 0.5 : 0
+        property real drift: Wallpapers.drift(screen)
         Behavior on drift { Move { ms: 900; curve: Motion.glide } }
 
         onWantedChanged: swap()
@@ -43,11 +38,29 @@ Variants {
             t = 1;
             below.path = wanted;        // se carga detrás; el gesto empieza cuando está lista
         }
+        // Si el gesto lo hace la galería, el nuevo espera cargado detrás hasta que ella haya cubierto la pantalla.
+        property Item held: null
+        Connections {
+            target: Wallpapers
+            function onCoveredChanged(): void { win.arrive(); }
+            function onSettledChanged(): void { win.arrive(); }     // la galería se ha cerrado antes de tiempo
+        }
+        function arrive(): void {
+            if (held)
+                ready(held);
+            else if (Wallpapers.covered && Wallpapers.settled === screen.name && top.path === wanted)
+                Wallpapers.settled = "";                            // han elegido el que ya estaba
+        }
         function ready(which: Item): void {
+            held = null;
             if (which.path !== wanted || which === top)
                 return;
             const first = top.path === "";
             const settled = Wallpapers.settled === screen.name;
+            if (settled && !first && !Wallpapers.covered) {
+                held = which;
+                return;
+            }
             firstIsTop = !firstIsTop;
             if (settled)
                 Wallpapers.settled = "";    // la galería espera esta señal para retirarse
@@ -88,19 +101,10 @@ Variants {
                 stagger: 0.55
                 strength: 0.8
                 opacity: slide.front && win.style === "veil" ? win.t : 1
-                Image {
-                    readonly property real over: win.parallax ? 1.03 : 1
-                    width: win.width * over
-                    height: win.height * over
-                    x: (win.width - width) * (0.5 + win.drift)
-                    y: (win.height - height) / 2
+                Wall {
+                    drift: win.drift
+                    density: win.devicePixelRatio
                     source: slide.path
-                    fillMode: win.cover ? Image.PreserveAspectCrop : Image.PreserveAspectFit
-                    autoTransform: true
-                    asynchronous: true
-                    cache: false
-                    // Nunca se decodifica más de lo que la pantalla puede mostrar.
-                    sourceSize: Qt.size(Math.ceil(width * win.devicePixelRatio), Math.ceil(height * win.devicePixelRatio))
                     onStatusChanged: {
                         if (status === Image.Ready)
                             win.ready(slide);
