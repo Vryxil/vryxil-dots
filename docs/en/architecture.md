@@ -112,6 +112,8 @@ A continuous animation forces the whole screen to be redrawn sixty times per sec
 
 Preparing a screen for the first time (shaders, fonts, textures) costs more than one frame. That is why `Overlay` draws it folded for three frames and only then starts moving it: the dimming responds to the key and the gesture plays out whole, without a jerk at the start. Whatever appears halfway through the gesture is also drawn in those frames, at an invisible opacity: otherwise its shader would compile then. The gallery loads its leaves from the chosen one outwards, and each Settings page is created before its leaf opens.
 
+`Pleat` only has an effect while it moves: flat, its content is drawn directly; closed, it neither draws nor keeps any texture. Its folding law (`bend`, in `shell/shaders/fold.glsl`) is repeated in `Pleat.qml`, which is how it knows where the edge of the paper falls (`reach`) and how far to unfold it to get somewhere (`fit`). If you change one, change the other. A sheet has at most 16 faces: that is what the shader walks through.
+
 The `plisse` command is used by the shortcuts, so it starts with the bare minimum: it loads only the modules of the requested verb, and the clipboard and screenshots go straight to their module. The batch of fixed palettes is computed once per version and saved.
 
 The gesture of opening an envelope comes from a single value, `lift`, from 0 to 1: position, rotation, flap and letter are segments of it. That way you can switch envelopes halfway through opening and everything goes back the way it came.

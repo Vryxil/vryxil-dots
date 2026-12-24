@@ -37,7 +37,11 @@ Seis curvas para todo (`shell/core/Motion.qml`):
 
 Un pliegue que no se ve no cuenta. Al abrir, las caras se estiran una tras otra durante todo el gesto; al cerrar, se recogen en orden inverso hasta el borde. Las ventanas de las aplicaciones hacen lo mismo en Hyprland (`config/hypr/plisse/motion.lua`): se abren desde una línea y se pliegan hasta ella antes de desvanecerse. Cambiar de escritorio es pasar la página: uno empuja al otro de lado a lado de la pantalla, con un lomo en medio.
 
-Los pliegues son geometría real: un sombreador de vértices dobla una malla con perspectiva y otro calcula la luz de cada cara según su ángulo (`shell/shaders`). Las animaciones ocurren solo como respuesta a algo. En reposo la interfaz no dibuja: 0 % de CPU medido durante 15 segundos.
+Las caras son una cadena de bisagras. Cada una arranca un poco después que la anterior y sin tirón, como si la que ya se mueve se la llevara por el doblez. Cerrada del todo, una hoja no ocupa nada: sale de una línea y vuelve a ella por el mismo camino. Lo que hay detrás se apoya en su borde: al desplegarse una fila, las de debajo bajan lo que baja el papel, y al cambiar de sección lo que suelta una hoja lo toma la siguiente. El color de lo elegido no espera: contesta enseguida, y el papel se toma lo suyo.
+
+La luz entra siempre rasante desde arriba a la izquierda, también en una hoja que se abre desde la derecha. Lo que cambia es hacia dónde mira cada cara: la que se vuelve hacia la luz se aclara, la que le da la espalda se apaga, y una cara muy levantada deja su sombra en la de al lado hasta que se tumba. Al quedar lisa no debe notarse que estuvo doblada. La cámara está lejos y a la altura de la bisagra: se ve el doblez, no la perspectiva.
+
+Los pliegues son geometría real: un sombreador de vértices dobla una malla y otro calcula la luz de cada cara según su ángulo (`shell/shaders`). Para una pieza nueva bastan `Pleat`, que dobla lo que lleve dentro, y `Crease`, que le da el gesto. Las animaciones ocurren solo como respuesta a algo. En reposo la interfaz no dibuja: 0 % de CPU medido durante 15 segundos.
 
 ## El sonido
 

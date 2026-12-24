@@ -53,17 +53,6 @@ Overlay {
             else e.accepted = false;
         }
 
-        // Ancho visible de una hoja a medio plegar, con la misma ley que el sombreador.
-        function span(p: real, folds: int, stagger: real): real {
-            p *= (1 + stagger * (folds - 1) / folds) / (1 + stagger);
-            let sum = 0;
-            for (let i = 0; i < folds; i++) {
-                const t = Math.max(0, Math.min(1, p * (1 + stagger) - stagger * i / folds));
-                sum += Math.cos((1 - t) * (1 - t) * 1.52);
-            }
-            return Math.max(0, (sum / folds - 0.05) / 0.95);
-        }
-
         Pleat {
             id: book
             anchors.centerIn: parent
@@ -93,9 +82,11 @@ Overlay {
                         required property int index
                         readonly property bool on: index === root.active
                         property real open: on ? 1 : 0
-                        Behavior on open { Move { ms: 680; curve: Motion.glide } }
-                        readonly property real share: open > 0.001 ? root.span(open, 3, 0.7) + 0.0001 : 0
-                        width: book.spine + (book.total > 0 ? book.room * share / book.total : 0)
+                        Behavior on open { Move { ms: 620; curve: Motion.steady } }
+                        // La que se abre tira de los lomos y la que se cierra cede ese mismo sitio: entre las dos llenan el libro.
+                        readonly property real share: open > 0.001 ? page.reachAt(open) + 0.0001 : 0
+                        readonly property real part: book.total > 0 ? share / book.total : 0
+                        width: book.spine + book.room * part
                         height: book.height
 
                         // Lomo
@@ -153,12 +144,20 @@ Overlay {
                             height: parent.height
                             clip: true
                             Pleat {
+                                id: page
                                 width: book.room
                                 height: parent.height
-                                progress: leaf.open
+                                progress: fit(leaf.part)        // el papel llega justo hasta el lomo siguiente
                                 vertical: false
                                 folds: 3
-                                strength: 0.6
+                                // Quieta, la página no tiene papel propio: es el del libro. Solo hace falta para que se doble.
+                                Sheet {
+                                    readonly property bool last: leaf.index === root.sections.length - 1
+                                    anchors.fill: parent
+                                    visible: page.folding
+                                    radii: Qt.vector4d(0, last ? 14 : 0, last ? 60 : 0, 0)
+                                    borderOpacity: last ? 0.5 : 0
+                                }
                                 Loader {
                                     anchors.fill: parent
                                     active: leaf.on || leaf.open > 0.001     // la página se crea antes de que la hoja empiece a moverse

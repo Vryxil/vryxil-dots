@@ -13,9 +13,9 @@ Item {
     }
     SequentialAnimation {
         id: flip
-        Move { target: root; property: "turn"; to: 0; ms: 150; curve: Motion.fold }
+        Move { target: root; property: "turn"; to: 0; ms: 190; curve: Motion.gather }
         ScriptAction { script: root.shown = Perf.chosen }
-        Move { target: root; property: "turn"; to: 1; ms: 460 }
+        Move { target: root; property: "turn"; to: 1; ms: 420; curve: Motion.steady }
     }
 
     // Medida con su nombre, sus pliegues y su cifra.
@@ -197,10 +197,11 @@ Item {
     readonly property var pages: ({ cpu: cpu, memory: memory, graphics: graphics, disk: disk, network: network })
 
     Pleat {
+        id: page
         anchors.fill: parent
         progress: root.turn
         folds: 3
-        strength: 0.5
+        Sheet { anchors.fill: parent; visible: page.folding; color: Theme.raised; borderOpacity: 0; radii: Qt.vector4d(14, 14, 58, 14) }
         Loader { x: 30; y: 22; width: root.width - 60; height: root.height - 40; sourceComponent: root.pages[root.shown] }
     }
 }

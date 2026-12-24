@@ -112,6 +112,8 @@ Una animación continua obliga a redibujar la pantalla entera sesenta veces por 
 
 Preparar una pantalla por primera vez (sombreadores, letras, texturas) cuesta más que un fotograma. Por eso `Overlay` la dibuja plegada durante tres fotogramas y solo entonces empieza a moverla: la penumbra responde a la tecla y el gesto sale entero, sin un tirón al principio. Lo que aparece a mitad del gesto también se dibuja en esos fotogramas, con una opacidad que no se ve: si no, su sombreador se compilaría entonces. La galería carga sus hojas desde la elegida hacia fuera, y cada página de Ajustes se crea antes de que su hoja se abra.
 
+`Pleat` solo tiene efecto mientras se mueve: lisa, su contenido se dibuja directamente; cerrada, no dibuja ni guarda ninguna textura. Su ley de plegado (`bend`, en `shell/shaders/fold.glsl`) está repetida en `Pleat.qml`, que así sabe dónde cae el borde del papel (`reach`) y cuánto hay que desplegarlo para que llegue a un sitio (`fit`). Si cambias una, cambia la otra. Una hoja tiene como mucho 16 caras: es lo que recorre el sombreador.
+
 La orden `plisse` la usan los atajos, así que arranca con lo mínimo: carga solo los módulos del verbo pedido, y el portapapeles y las capturas entran directos a su módulo. El lote de paletas fijas se calcula una vez por versión y se guarda.
 
 El gesto de abrir un sobre sale de un solo valor, `lift`, de 0 a 1: posición, giro, solapa y carta son tramos suyos. Así se puede cambiar de sobre a medio abrir y todo vuelve por donde iba.

@@ -218,11 +218,12 @@ Overlay {
                         // -------------------------- carpeta nueva
                         Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 50 * openness
+                            Layout.preferredHeight: 50 * slip.reach
                             property real openness: root.making ? 1 : 0
-                            Behavior on openness { Move { ms: 360 } }
+                            Crease on openness { ms: 360 }
                             visible: openness > 0.001
                             Pleat {
+                                id: slip
                                 width: parent.width; height: 50
                                 progress: parent.openness
                                 folds: 2
@@ -280,13 +281,14 @@ Overlay {
                 Item {
                     id: exists
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 62 * openness
+                    Layout.preferredHeight: 62 * warning.reach
                     property real openness: Chooser.confirm !== "" ? 1 : 0
                     property string about       // se queda mientras se pliega
                     Connections { target: Chooser; function onConfirmChanged(): void { if (Chooser.confirm) exists.about = Chooser.confirm; } }
-                    Behavior on openness { Move { ms: 440 } }
+                    Crease on openness { ms: 440 }
                     visible: openness > 0.001
                     Pleat {
+                        id: warning
                         y: 8; width: parent.width; height: 54
                         progress: parent.openness
                         folds: 2

@@ -80,7 +80,7 @@ Variants {
             from: 0; to: 1
             duration: Motion.d(win.style === "pleat" ? 1250 : 700)
             easing.type: Easing.BezierSpline
-            easing.bezierCurve: win.style === "pleat" ? [0.3, 0.0, 0.12, 1, 1, 1] : Motion.glide
+            easing.bezierCurve: win.style === "pleat" ? Motion.steady : Motion.glide
             onFinished: win.below.path = ""
         }
 

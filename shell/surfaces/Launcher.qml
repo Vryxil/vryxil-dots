@@ -76,12 +76,12 @@ Overlay {
                 width: card.width - x - 20
                 spacing: 3
                 T { width: parent.width; role: openness > 0.4 ? "serif" : "body"; size: 15 + 7 * openness; text: entry.name; color: on ? Theme.ink : Theme.ink2 }
-                T { width: parent.width; role: "caption"; size: 13; opacity: openness; visible: openness > 0.05; text: entry.comment || entry.genericName || "Aplicación" }
+                T { width: parent.width; role: "caption"; size: 13; opacity: Math.min(1, openness * 3); visible: openness > 0.01; text: entry.comment || entry.genericName || "Aplicación" }
                 Row {
                     spacing: 6
                     topPadding: 6
-                    opacity: openness
-                    visible: openness > 0.4
+                    opacity: Math.min(1, openness * 3)
+                    visible: openness > 0.01
                     Repeater {
                         model: entry.actions.slice(0, 3)
                         Item {

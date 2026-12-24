@@ -165,7 +165,7 @@ Item {
     }
     SequentialAnimation {
         id: fall
-        Move { target: curtain; property: "progress"; from: 0; to: 1; ms: 1100 }
+        Move { target: curtain; property: "progress"; from: 0; to: 1; ms: 1100; curve: Motion.steady }
         ScriptAction { script: under.source = over.source }
     }
 

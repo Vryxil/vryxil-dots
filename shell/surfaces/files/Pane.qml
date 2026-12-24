@@ -80,7 +80,7 @@ Item {
     Timer { id: late; interval: 60; onTriggered: root.swap() }      // la pantalla puede no estar pidiendo fotogramas
     SequentialAnimation {
         id: folding
-        Move { target: root; property: "turn"; from: 0; to: 1; ms: 620 }
+        Move { target: root; property: "turn"; from: 0; to: 1; ms: 560; curve: Motion.steady }
         ScriptAction { script: ghost.sourceItem = null }
     }
     Connections {
@@ -96,13 +96,15 @@ Item {
     }
     Pleat {
         anchors.fill: parent
-        visible: root.turn < 0.999 && ghost.sourceItem !== null
-        progress: Math.max(0.001, 1 - root.turn * 1.02)
+        visible: ghost.sourceItem !== null
+        // Lisa y a la vista hasta tener la copia: escondida no se copiaría nada, y se iría una hoja en blanco. Después, las dos
+        // comparten el borde: lo que una gana lo pierde la otra.
+        progress: root.pending ? 1 : fit(1 - coming.reach)
         vertical: false
         folds: 7
         stagger: 0.3
         hinge: root.way > 0 ? 0 : 1
-        Paper {}
+        Paper { visible: root.turn < 1 }
         ShaderEffectSource {
             id: ghost
             anchors.fill: parent
@@ -113,6 +115,7 @@ Item {
     }
 
     Pleat {
+        id: coming
         anchors.fill: parent
         progress: Math.min(root.arrive, root.turn)
         vertical: root.arrive < 1

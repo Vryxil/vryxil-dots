@@ -13,7 +13,9 @@ Scope {
     property var data: null
     property real left: 0
     readonly property bool active: data !== null
-    onActiveChanged: Ui.trial = active
+    property bool alive: false          // sigue en pantalla: abierta, o plegándose tras responder
+    onActiveChanged: { Ui.trial = active; if (active) alive = true; }
+    Timer { running: root.alive && !root.active; interval: Motion.d(440); onTriggered: root.alive = false }
 
     function read(text: string): void {
         try {
@@ -54,7 +56,7 @@ Scope {
     }
 
     Variants {
-        model: root.active ? Quickshell.screens : []
+        model: root.alive ? Quickshell.screens : []
         PanelWindow {
             id: win
             required property var modelData
@@ -65,10 +67,12 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "plisse-trial"
             // Todas las copias aceptan Intro y Escape: al cambiar la disposición el foco puede saltar de monitor.
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: root.active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: root.active ? null : nowhere
+            Region { id: nowhere }
             property real progress: 0
-            Component.onCompleted: progress = 1
-            Behavior on progress { Move { ms: 560; curve: Motion.steady } }
+            Component.onCompleted: progress = Qt.binding(() => root.active ? 1 : 0)
+            Crease on progress { ms: 560 }
 
             Rectangle { anchors.fill: parent; color: Theme.shadow; opacity: 0.55 * win.progress }
             FocusScope {

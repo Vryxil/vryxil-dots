@@ -83,7 +83,7 @@ Overlay {
             T {
                 x: 48; y: 13
                 width: card.width - x - 18
-                opacity: 1 - openness * 1.6
+                opacity: 1 - openness * 3
                 visible: opacity > 0
                 text: entry.kind === "image" ? `Imagen ${entry.format}, ${entry.text}` : entry.text
                 color: Theme.ink2
@@ -92,7 +92,7 @@ Overlay {
             // Desplegada: el contenido.
             Item {
                 anchors { fill: parent; leftMargin: 48; topMargin: 14; rightMargin: 20; bottomMargin: 12 }
-                opacity: Math.max(0, openness * 1.6 - 0.6)
+                opacity: Math.min(1, openness * 3)
                 visible: opacity > 0
                 Masked {
                     visible: entry.kind === "image"
