@@ -120,7 +120,7 @@ It removes what belongs to Plissé, gives you back what you had and sets aside (
 | `Super` `F` | Maximize |
 | `Super` `⇧` `⌫` | Undo a display test |
 
-The full list is in **Ajustes › Atajos y touchpad** (Settings › Shortcuts and touchpad), read live from Hyprland, so it includes yours.
+The full list is in **Ajustes › Atajos y touchpad** (Settings › Shortcuts and touchpad), read live from Hyprland, so it includes yours, under the name you give them in `description`.
 
 In the gallery: `←` `→` choose, `↑` `↓` change collection, `Enter` applies, `Space` previews without closing, `F` marks a favorite, `Esc` closes. Mouse, wheel and dragging work too.
 

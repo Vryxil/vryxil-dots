@@ -1,4 +1,4 @@
-// Tecla y lo que hace, para los pies de página.
+// Tecla y lo que hace. Un espacio separa dos teclas; uno duro (\u00a0) queda dentro del nombre de una.
 import QtQuick
 import qs.core
 
@@ -27,5 +27,5 @@ Row {
             Glyph { anchors.centerIn: parent; visible: cap.arrow !== ""; name: cap.arrow || "left"; size: 11; stroke: 1.8; color: root.ink }
         }
     }
-    T { role: "caption"; text: root.does; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
+    T { visible: text !== ""; role: "caption"; text: root.does; color: root.ink; anchors.verticalCenter: parent.verticalCenter }
 }

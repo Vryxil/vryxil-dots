@@ -118,7 +118,7 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `F` | Maximizar |
 | `Super` `⇧` `⌫` | Deshacer una prueba de pantalla |
 
-La lista completa está en **Ajustes › Atajos y touchpad**, leída de Hyprland en vivo, así que incluye los tuyos.
+La lista completa está en **Ajustes › Atajos y touchpad**, leída de Hyprland en vivo, así que incluye los tuyos, con el nombre que les pongas en `description`.
 
 En la galería: `←` `→` eligen, `↑` `↓` cambian de colección, `Intro` aplica, `Espacio` prueba sin cerrar, `F` marca favorito, `Esc` cierra. También con ratón, rueda y arrastre.
 
