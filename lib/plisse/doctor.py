@@ -20,6 +20,7 @@ TOOLS = {
     "hyprlock": ("hyprlock", "pantalla de bloqueo"), "hypridle": ("hypridle", "bloqueo por inactividad"),
     "grim": ("grim", "capturas"), "slurp": ("slurp", "elegir la zona a capturar"),
     "wpctl": ("wireplumber", "volumen"), "brightnessctl": ("brightnessctl", "brillo"),
+    "notify-send": ("libnotify", "aviso de un error en user.lua"),
     "dbus-send": ("dbus", "aviso a aplicaciones KDE"), "gsettings": ("glib2", "modo claro/oscuro en GTK"),
 }
 
