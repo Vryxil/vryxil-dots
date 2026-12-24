@@ -40,7 +40,8 @@ if [ -z "$here" ]; then
     here="${XDG_CACHE_HOME:-$HOME/.cache}/plisse/source"
     if [ -d "$here/.git" ]; then
         say "Actualizando la copia de Plissé…"
-        git -C "$here" fetch --quiet --depth 1 origin main && git -C "$here" reset --quiet --hard FETCH_HEAD
+        # Sin el mantenimiento que git deja en segundo plano: coincidiría con la limpieza de abajo y la dejaría a medias.
+        git -C "$here" -c maintenance.auto=false fetch --quiet --depth 1 origin main && git -C "$here" reset --quiet --hard FETCH_HEAD
         # Solo hace falta la última: sin esto, cada actualización dejaría guardada la anterior.
         { git -C "$here" reflog expire --expire=now --all && git -C "$here" gc --quiet --prune=now; } || true
     else

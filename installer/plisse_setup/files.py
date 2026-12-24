@@ -40,6 +40,12 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _original(path: Path, row: dict[str, Any]) -> Path | None:
+    """La copia de lo que había en ese sitio antes de Plissé. En su propia carpeta no había nada: lo guardado de ahí es suyo, retocado."""
+    copy = Path(row["original"]) if row.get("original") and paths.data() not in path.parents else None
+    return copy if copy and (copy.exists() or copy.is_symlink()) else None
+
+
 @dataclass
 class Copy:
     """Un archivo del proyecto y su destino. `data` sustituye al contenido cuando se genera."""
@@ -204,9 +210,10 @@ class Session:
         temp.write_bytes(data)
         temp.chmod(0o755 if copy.executable else 0o644)
         os.replace(temp, target)
+        new = str(target) not in self.record["files"]       # si ya estaba apuntado, lo que hay es de Plissé, retocado
         row = self.record["files"].setdefault(str(target), {})
         row["sha"] = hashlib.sha256(data).hexdigest()
-        if foreign and "original" not in row:
+        if foreign and new:
             row["original"] = str(old)
         if copy.once:
             row["yours"] = True
@@ -234,8 +241,7 @@ class Session:
         """Retira lo que ya no se usa. `keep`: está cambiado, así que antes se guarda una copia."""
         self.undo.append(("file", path, self.backup(path) if keep else self._scratch(path)))
         path.unlink()
-        original = self.record["files"].pop(str(path), {}).get("original")
-        if original and (Path(original).exists() or Path(original).is_symlink()):
+        if original := _original(path, self.record["files"].pop(str(path), {})):
             shutil.copy2(original, path, follow_symlinks=False)     # vuelve el que había antes de Plissé
 
     def tidy(self, folders: list[Path]) -> None:
@@ -296,8 +302,7 @@ def removal(record: dict[str, Any]) -> Removal:
         path = Path(name)
         if path.is_file():
             (out.remove if digest(path) == row["sha"] else out.edited).append(path)
-        original = Path(row["original"]) if row.get("original") else None
-        if original and (original.exists() or original.is_symlink()):
+        if original := _original(path, row):
             out.restore.append((original, path))
     for name, row in record["blocks"].items():
         path = Path(name)

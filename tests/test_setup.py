@@ -270,6 +270,53 @@ class Installer(unittest.TestCase):
         self.assertFalse(set(json.loads(record.read_text())["files"]) & {str(edited), str(gone), str(moved)})
         self.assertIn("ya estaban al día", self.install().stdout)
 
+    def test_a_retouched_file_does_not_come_back_as_if_it_were_older_than_plisse(self):
+        """Lo que se retoca es de Plissé: al actualizar se aparta y al desinstalar no vuelve. Lo que ya estaba antes, sí."""
+        mine = self.put(".config/hypr/hyprland.lua", "-- la mía\n")
+        self.install()
+        fold, look = self.home / ".local/share/plisse/shell/design/Fold.qml", self.home / ".config/hypr/plisse/look.lua"
+        for path in (fold, look, mine):
+            path.write_text("retocado")
+        self.install()
+        self.assertNotIn("retocado", [p.read_text() for p in (fold, look, mine)])
+        kept = [p.name for p in (self.home / ".local/state/plisse/backups").rglob("*") if p.is_file() and p.read_bytes() == b"retocado"]
+        self.assertEqual(sorted(kept), ["Fold.qml", "hyprland.lua", "look.lua"])
+        # Un registro perdido, o escrito por una versión que lo apuntaba mal, tampoco los convierte en anteriores.
+        fold.write_text("retocado")
+        record = self.home / ".local/state/plisse/install.json"
+        data = json.loads(record.read_text())
+        del data["files"][str(fold)]
+        record.write_text(json.dumps(data))
+        self.install()
+        self.run_setup("uninstall", "--yes", "--purge")
+        self.assertFalse((self.home / ".local/share/plisse").exists())
+        self.assertFalse(look.exists())
+        self.assertEqual(mine.read_text(), "-- la mía\n")
+
+    @unittest.skipUnless(shutil.which("git"), "hace falta git")
+    def test_the_downloaded_copy_keeps_only_the_last_version(self):
+        """install.sh sin copia propia: de la versión anterior no queda nada, y git no deja en segundo plano otra limpieza que choque con la suya."""
+        git = ["git", "-c", "user.name=x", "-c", "user.email=x@x", "-c", "commit.gpgsign=false"]
+        repo = self.home / "repo"
+        shutil.copytree(ROOT / "installer", repo / "installer")
+        (repo / "installer/plisse_setup/__main__.py").write_text("")       # solo interesa la descarga
+        subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+        release = self.put("etc/os-release", "ID=arch\n")
+        script = (ROOT / "install.sh").read_text().replace("/etc/os-release", str(release)).replace("command -v pacman", "true").replace('[ "$(id -u)" -ne 0 ]', "true")
+        env = {**self.env, "PLISSE_REPO": f"file://{repo}", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TRACE": str(self.home / "git.log")}
+        for turn in range(3):
+            self.put("repo/shell/shell.qml", f"versión {turn}")
+            subprocess.run([*git, "-C", repo, "add", "-A"], check=True)
+            subprocess.run([*git, "-C", repo, "commit", "-q", "-m", str(turn)], check=True)
+            subprocess.run(["bash", "-c", script], env=env, check=True, capture_output=True, timeout=60, stdin=subprocess.DEVNULL)
+            copy = self.home / ".cache/plisse/source"
+            held = subprocess.run(["git", "-C", copy, "cat-file", "--batch-all-objects", "--batch-check"], capture_output=True, text=True, check=True).stdout
+            self.assertEqual(held.count(" commit "), 1, f"vuelta {turn}")
+            self.assertEqual((copy / "shell/shell.qml").read_text(), f"versión {turn}")
+        trace = (self.home / "git.log").read_text()
+        self.assertIn("fetch --quiet", trace)
+        self.assertNotIn("maintenance run", trace)
+
     def test_the_chooser_is_only_announced_if_it_can_run(self):
         """Un selector anunciado que no arranca dejaría a las aplicaciones sin poder abrir ni guardar."""
         home = self.home / ".local/share"
