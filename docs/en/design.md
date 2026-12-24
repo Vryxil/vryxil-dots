@@ -37,7 +37,11 @@ Six curves for everything (`shell/core/Motion.qml`):
 
 A fold nobody sees does not count. When opening, the faces stretch one after another throughout the gesture; when closing, they gather in reverse order back to the edge. Application windows do the same in Hyprland (`config/hypr/plisse/motion.lua`): they open from a line and fold back into it before fading out. Switching workspaces turns the page: one pushes the other across the screen, with a spine in between.
 
-The folds are real geometry: a vertex shader bends a mesh in perspective and another computes the light of each face from its angle (`shell/shaders`). Animations happen only in response to something. At rest the interface does not draw: 0% CPU measured over 15 seconds.
+The faces are a chain of hinges. Each one starts a little after the previous one and without a jerk, as if the one already moving pulled it along by the crease. Fully closed, a sheet takes up no room: it comes out of a line and goes back into it the same way. Whatever is behind rests on its edge: when a row unfolds, the ones below go down as far as the paper does, and when you change section, what one sheet lets go the next one takes. The color of what is chosen does not wait: it answers at once, and the paper takes its time.
+
+The light always comes in at a grazing angle from the top left, even on a sheet that opens from the right. What changes is where each face looks: the one turning towards the light brightens, the one turning its back on it dims, and a face standing upright leaves its shadow on the next one until it lies down. Once flat, nothing should tell it was ever folded. The camera is far away and level with the hinge: you see the crease, not the perspective.
+
+The folds are real geometry: a vertex shader bends a mesh and another computes the light of each face from its angle (`shell/shaders`). A new piece only needs `Pleat`, which folds whatever is inside it, and `Crease`, which gives it the gesture. Animations happen only in response to something. At rest the interface does not draw: 0% CPU measured over 15 seconds.
 
 ## The sound
 
