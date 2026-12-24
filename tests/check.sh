@@ -41,9 +41,33 @@ if want hyprland; then
         mkdir -p "$home/.config/hypr" "$home/run"; chmod 700 "$home/run"
         cp -R config/hypr/. "$home/.config/hypr/"
         sed -i 's/@KB_LAYOUT@/es/; s/@KB_VARIANT@//' "$home/.config/hypr/user.lua"
-        HOME="$home" XDG_RUNTIME_DIR="$home/run" Hyprland --verify-config -c "$home/.config/hypr/hyprland.lua" >"$home/log" 2>&1
-        code=$?; [ $code -eq 0 ] || tail -20 "$home/log"
-        result $code "configuración de Hyprland"
+        verify() {
+            HOME="$home" XDG_RUNTIME_DIR="$home/run" Hyprland --verify-config -c "$home/.config/hypr/hyprland.lua" >"$home/log" 2>&1
+            code=$?; [ $code -eq 0 ] || tail -20 "$home/log"
+            result $code "configuración de Hyprland$1"
+        }
+        verify ""
+        # Lo que Plissé escribe por su cuenta, con cada opción que lo cambia. Sin la sesión de quien lo prueba: no debe tocarla.
+        for turn in 0 1 2; do
+            env -u HYPRLAND_INSTANCE_SIGNATURE -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME \
+                HOME="$home" XDG_RUNTIME_DIR="$home/run" PYTHONPATH=lib:. python3 - $turn <<'PY'; result $? "archivos generados, tanda $((turn + 1))"
+import sys
+from plisse import apps, display, settings, theme, touchpad
+from plisse.targets import hyprland
+from tests.test_engine import screen
+turn = int(sys.argv[1])
+settings.put("appearance.mode", ("dark", "light", "dark")[turn])
+settings.put("appearance.motion", ("full", "calm", "none")[turn])
+settings.put("touchpad.scroll", ("fingers", "edge", "fingers")[turn])
+settings.put("touchpad.natural", turn != 1)
+cfg = settings.load()
+hyprland.apply(theme.describe(cfg), cfg)
+touchpad.apply()
+apps.sync()
+display.save([screen(vrr=turn, bitdepth=(8, 10, 8)[turn], scale=(1.0, 1.25, 2.0)[turn], transform=turn), screen("HDMI-A-1", x=2560, enabled=turn != 1, mirror=("", "", "DP-1")[turn])])
+PY
+            verify " con ellos"
+        done
     else echo "· Hyprland no está instalado"; fi
 fi
 exit $failed

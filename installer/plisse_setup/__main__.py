@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from plisse import NAME, VERSION, apps, library, paths, settings, shell, theme
+from plisse import NAME, VERSION, apps, library, paths, settings, shell, theme, touchpad
 from plisse import doctor as health
 from plisse.targets import gtk, kde
 
@@ -257,12 +257,17 @@ def finish(record: dict) -> None:
             subprocess.run(["kbuildsycoca6", "--noincremental"], env={**os.environ, "XDG_MENU_PREFIX": "arch-"}, check=False, timeout=60,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+    def pad() -> str:
+        touchpad.apply()
+        return "" if touchpad.present() else "no hay ninguno; queda listo por si lo conectas"
+
     step("Tipografías registradas", fonts)
     step("Biblioteca de fondos", wallpapers)
     step("Primer fondo", first)
     step("Tema aplicado", colours)
     step("Menú de aplicaciones para Dolphin", menus)
     step("Terminal y gestor de archivos", apps.sync)
+    step("Touchpad", pad)
 
 
 def install(args: argparse.Namespace) -> int:

@@ -8,8 +8,8 @@ from typing import Any
 
 from . import hypr, paths, settings
 
-# libinput admite un método o el otro, nunca los dos. Vacío: el que traiga cada touchpad, que son dos dedos.
-METHODS = {"fingers": "", "edge": "edge"}
+# libinput admite un método o el otro, nunca los dos. Lo que un dispositivo no sabe hacer, un ratón por ejemplo, no lo cambia.
+METHODS = {"fingers": "2fg", "edge": "edge"}
 OPTIONS = {"scroll": "scroll_method", "natural": "natural_scroll"}      # cómo lo llama Hyprland
 
 

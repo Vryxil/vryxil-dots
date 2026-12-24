@@ -1032,7 +1032,7 @@ class Touchpad(Home):
         self.assertIn('scroll_method = "edge", touchpad = { natural_scroll = false }', self.made.read_text())
         self.assertIn(sent[-1].strip(), self.made.read_text())
         touchpad.choose("scroll", "fingers")
-        self.assertIn('scroll_method = ""', self.made.read_text())
+        self.assertIn('scroll_method = "2fg"', self.made.read_text())        # Hyprland rechaza el valor vacío
         with self.assertRaises(ValueError):
             touchpad.choose("scroll", "codo")
 
