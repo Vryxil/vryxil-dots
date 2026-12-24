@@ -80,55 +80,53 @@ Overlay {
             readonly property bool able: Power.can(modelData) || !Power.ready
             readonly property real start: 0.26 + Math.abs(index - root.first) * 0.06
             property real openness: on ? 1 : 0
-            Behavior on openness { Move { ms: 680 } }
-            width: 384; height: 60 + 64 * openness
+            Crease on openness { ms: 520 }
+            property real glow: on ? 1 : 0             // el color contesta enseguida; el papel se toma lo suyo
+            Behavior on glow { Move { ms: 240 } }
+            width: 384; height: 60 + 64 * leaf.reach
             opacity: root.shown(start, start + 0.36)
             transform: Translate { x: root.priming ? 0 : -46 * (1 - root.phase(strip.start, strip.start + 0.45)) }
             scale: tap.pressed ? 0.985 : 1
             Behavior on scale { Move { ms: 260; curve: Motion.swing } }
-            Sheet {
-                anchors.fill: parent
-                radii: Qt.vector4d(12, 12, 14 + 40 * strip.openness + (tap.hovered && !strip.on ? 10 : 0), 12)
-                color: Theme.mix(tap.hovered && strip.able ? Theme.raised : Theme.mix(Theme.paper, Theme.raised, 0.45), Theme.bloom, strip.openness)
-                border: Theme.mix(Theme.line, Theme.accent, strip.openness)
-                borderOpacity: 0.7
-                Behavior on color { enabled: strip.openness === 0; Tint {} }
-            }
-            Pinwheel {
-                id: mark
-                anchors.verticalCenter: name.verticalCenter
-                x: 8; radius: 19
-                power: strip.index / 2
-                asleep: !strip.able
-                opacity: strip.able ? 1 : 0.5
-            }
-            T {
-                id: name
-                x: 64; y: 15 + 2 * strip.openness
-                // Crece con la escala: cada cuerpo distinto de una letra variable es una fuente nueva, y se queda en memoria.
-                role: "serif"; size: 26; scale: 0.85 + 0.15 * strip.openness
-                transformOrigin: Item.Left
-                font.italic: strip.on
-                text: Power.names[strip.modelData]
-                color: strip.on ? Theme.bloomInk : !strip.able ? Theme.ink3 : tap.hovered ? Theme.ink : Theme.ink2
-                Behavior on color { Tint {} }
-            }
-            T {
-                visible: !strip.able
-                anchors { right: parent.right; rightMargin: 20; verticalCenter: name.verticalCenter }
-                role: "caption"; text: "Este equipo no lo ofrece"
-            }
-            Item {
-                x: 64; y: 60; width: strip.width - 100; height: Math.max(0, strip.height - 64)
-                clip: strip.openness < 1
-                visible: strip.openness > 0.001
-                opacity: Math.max(0, strip.openness * 1.5 - 0.5)
-                Pleat {
-                    width: parent.width; height: 46
-                    progress: strip.openness
-                    folds: 2
-                    T { width: parent.width; height: 44; wrapMode: Text.WordWrap; size: 13; color: Theme.bloomInk; opacity: 0.86; text: root.says[strip.modelData] }
+            Pleat {
+                id: leaf
+                width: parent.width; height: 124
+                head: 60
+                progress: strip.openness
+                folds: 2
+                Sheet {
+                    width: parent.width; height: 60 + 64 * Math.min(1, strip.openness * 5)
+                    radii: Qt.vector4d(12, 12, 14 + 40 * strip.openness + (tap.hovered && !strip.on ? 10 : 0), 12)
+                    color: Theme.mix(tap.hovered && strip.able ? Theme.raised : Theme.mix(Theme.paper, Theme.raised, 0.45), Theme.bloom, strip.glow)
+                    border: Theme.mix(Theme.line, Theme.accent, strip.glow)
+                    borderOpacity: 0.7
+                    Behavior on color { enabled: strip.glow === 0; Tint {} }
                 }
+                Pinwheel {
+                    id: mark
+                    anchors.verticalCenter: name.verticalCenter
+                    x: 8; radius: 19
+                    power: strip.index / 2
+                    asleep: !strip.able
+                    opacity: strip.able ? 1 : 0.5
+                }
+                T {
+                    id: name
+                    x: 64; y: 15 + 2 * strip.glow
+                    // Crece con la escala: cada cuerpo distinto de una letra variable es una fuente nueva, y se queda en memoria.
+                    role: "serif"; size: 26; scale: 0.85 + 0.15 * strip.glow
+                    transformOrigin: Item.Left
+                    font.italic: strip.on
+                    text: Power.names[strip.modelData]
+                    color: strip.on ? Theme.bloomInk : !strip.able ? Theme.ink3 : tap.hovered ? Theme.ink : Theme.ink2
+                    Behavior on color { Tint {} }
+                }
+                T {
+                    visible: !strip.able
+                    anchors { right: parent.right; rightMargin: 20; verticalCenter: name.verticalCenter }
+                    role: "caption"; text: "Este equipo no lo ofrece"
+                }
+                T { visible: !leaf.shut; x: 64; y: 60; width: parent.width - 100; height: 44; wrapMode: Text.WordWrap; size: 13; color: Theme.bloomInk; opacity: 0.86; text: root.says[strip.modelData] }
             }
             Tap { id: tap; enabled: strip.able; onEntered: mark.gust(0.5, 900); onClicked: Power.choose(strip.modelData) }
         }
