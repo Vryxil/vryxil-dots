@@ -6,6 +6,7 @@ hl.config({
         repeat_rate        = 34,
         repeat_delay       = 280,
         numlock_by_default = true,
+        -- El sentido y el método se eligen en Ajustes › Atajos y touchpad (generated/touchpad.lua).
         touchpad = {
             natural_scroll       = true,
             tap_to_click         = true,

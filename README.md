@@ -8,7 +8,7 @@
 
 ![Galería de fondos](docs/img/galeria.jpg)
 
-Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, reproductor, notificaciones, rendimiento, energía, lanzador, calendario, sesión y bloqueo, con Kitty, Dolphin y la pantalla de entrada (SDDM) vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
+Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles, reproductor, notificaciones, rendimiento, energía, lanzador, selector de archivos, calendario, sesión y bloqueo, con Kitty, Dolphin y la pantalla de entrada (SDDM) vestidos con el mismo material. Superficies mate, luz rasante, tipografía de libro y un solo gesto para todo: desplegar.
 
 | | |
 |---|---|
@@ -18,6 +18,8 @@ Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles
 | **Notificaciones.** Un sobre por aplicación, con su carta dentro | **Rendimiento.** Cada arco que se levanta es un 10 % de trabajo |
 | ![Energía en Rendimiento](docs/img/energia.jpg) | ![Energía en Ahorro](docs/img/energia-claro.jpg) |
 | **Energía.** En Rendimiento, el molinillo se despliega entero y gira | **Energía.** En Ahorro se recoge y pierde el color |
+| ![Abrir archivos](docs/img/archivos.jpg) | ![Guardar un archivo](docs/img/archivos-claro.jpg) |
+| **Selector de archivos.** El que abren las aplicaciones, con vista previa | **Guardar.** Con los colores del fondo y a la medida de la pantalla |
 | ![Reproductor](docs/img/reproductor.jpg) | ![Portapapeles](docs/img/portapapeles.jpg) |
 | **Reproductor.** El borde plisado mide la canción | **Portapapeles.** Texto, imágenes, enlaces y colores |
 | ![Lanzador](docs/img/lanzador.jpg) | ![Tocador](docs/img/tocador.jpg) |
@@ -29,7 +31,7 @@ Plissé es un entorno completo: barra, galería de fondos, ajustes, portapapeles
 
 ### Ajustes
 
-Nueve secciones en un acordeón: pantalla, conectividad, sonido, fondos, apariencia, aplicaciones, portapapeles, atajos y acerca de.
+Nueve secciones en un acordeón: pantalla, conectividad, sonido, fondos, apariencia, aplicaciones, portapapeles, atajos y touchpad, y acerca de.
 
 | | |
 |---|---|
@@ -78,6 +80,10 @@ Solo dos cosas viven fuera de tu carpeta personal, y por eso piden permiso de ad
 
 Las copias quedan en `~/.local/state/plisse/backups/` (la de SDDM, en `/var/lib/plisse/copias/`) y no se borran nunca. Repetir la instalación no duplica nada, y si algo falla al copiar, se deshace todo.
 
+### Actualizar
+
+Vuelve a ejecutar el instalador. Copia lo nuevo y **retira lo que Plissé ya no usa**, también lo que quedara de versiones antiguas. Si habías editado alguno de esos archivos, no se borra: se aparta en las copias. Tus ajustes, tus fondos y `user.lua` no se tocan.
+
 ### Desinstalar
 
 ```bash
@@ -112,7 +118,7 @@ Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas 
 | `Super` `F` | Maximizar |
 | `Super` `⇧` `⌫` | Deshacer una prueba de pantalla |
 
-La lista completa está en **Ajustes › Atajos**, leída de Hyprland en vivo, así que incluye los tuyos.
+La lista completa está en **Ajustes › Atajos y touchpad**, leída de Hyprland en vivo, así que incluye los tuyos.
 
 En la galería: `←` `→` eligen, `↑` `↓` cambian de colección, `Intro` aplica, `Espacio` prueba sin cerrar, `F` marca favorito, `Esc` cierra. También con ratón, rueda y arrastre.
 
@@ -125,7 +131,8 @@ Van en `~/Imágenes/Wallpapers` (la carpeta de imágenes de tu sistema). Cada su
 - Lo visual, en **Ajustes**.
 - Wi-Fi, cable, VPN y Bluetooth, en **Ajustes › Conectividad**.
 - Salida, micrófono, equilibrio y volumen de cada aplicación, en **Ajustes › Sonido**.
-- Qué programa abre cada cosa, en **Ajustes › Aplicaciones**.
+- Qué programa abre cada cosa, y con qué ventana se eligen los archivos, en **Ajustes › Aplicaciones**.
+- Desplazarse con dos dedos o por el borde del touchpad, y en qué sentido, en **Ajustes › Atajos y touchpad**.
 - Hyprland, en `~/.config/hypr/user.lua`: se carga al final y siempre manda.
 - Kitty, en `~/.config/kitty/kitty.conf`, entre los dos bloques de Plissé.
 - Todo lo de la interfaz también se puede hacer desde la terminal: `plisse --help`.
@@ -138,7 +145,7 @@ plisse doctor
 
 ## Documentación
 
-- [Uso](docs/uso.md): ajustes, pantallas, conectividad, sonido, notificaciones, rendimiento, energía, portapapeles, privacidad y orden `plisse`.
+- [Uso](docs/uso.md): ajustes, pantallas, conectividad, sonido, notificaciones, rendimiento, energía, archivos, touchpad, portapapeles, privacidad y orden `plisse`.
 - [Diseño](docs/diseno.md): la idea, la forma, el movimiento y el color.
 - [Arquitectura](docs/arquitectura.md): piezas, flujo, tecnologías elegidas y descartadas, desarrollo.
 - [Limitaciones](docs/limitaciones.md): lo que no se puede hacer, y qué se hace en su lugar.

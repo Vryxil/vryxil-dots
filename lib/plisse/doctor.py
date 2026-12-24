@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 from . import apps, ddc, display, energy, greeter_root, hypr, icons, library, link, paths, settings, shell, theme
 from .targets import gtk
@@ -69,6 +71,30 @@ def _energy() -> Check:
         return Check(True, title, " · ".join(filter(None, (energy.NAMES.get(now["profile"], now["profile"]), now["service"], now["driver"],
                                                            "" if "performance" in now["profiles"] else "este equipo no ofrece Rendimiento"))))
     return Check(bool(now["rival"]) or not now["service"], title, energy.excuse(now), "systemctl status " + now["service"])
+
+
+def _chooser(cfg: dict) -> Check:
+    """Con qué se eligen archivos en las aplicaciones. Quedarse con el de GTK es una elección; que falte una pieza, no."""
+    title, again = "Selector de archivos", "vuelve a ejecutar install.sh"
+    if not cfg["files"]["picker"]:
+        return Check(True, title, "el de GTK, elegido en Ajustes")
+    # El portal usa solo el primero que encuentra, y en cada carpeta manda el del escritorio.
+    for folder in (paths.config_home(), Path("/etc/xdg"), paths.data_home(), Path("/usr/local/share"), Path("/usr/share")):
+        for name in ("hyprland-portals.conf", "portals.conf"):
+            path = folder / "xdg-desktop-portal" / name
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            found = re.search(r"^\s*org\.freedesktop\.impl\.portal\.FileChooser\s*=\s*([\w-]+)", text, re.M)
+            if not found or found[1] != "plisse":
+                return Check(folder != paths.data_home() and not str(folder).startswith("/usr"), title, f"lo decide {paths.tilde(path)}", again)
+            if not importlib.util.find_spec("gi"):
+                return Check(False, title, "falta el módulo gi", "sudo pacman -S --needed python-gobject")
+            files = (paths.data_home() / "xdg-desktop-portal/portals/plisse.portal", paths.data_home() / "dbus-1/services/org.freedesktop.impl.portal.desktop.plisse.service")
+            lost = [paths.tilde(p) for p in files if not p.is_file()]
+            return Check(not lost, title, "falta " + " y ".join(lost) if lost else "el de Plissé", again)
+    return Check(False, title, "no está anunciado al sistema", again)
 
 
 def _screens() -> list[Check]:
@@ -143,6 +169,7 @@ def run() -> list[Check]:
                          "sudo systemctl enable --force sddm.service"))
     out += _links()
     out.append(_energy())
+    out.append(_chooser(cfg))
     if hypr.available():
         errors = [e for e in hypr.query("configerrors") if e]
         out.append(Check(not errors, "Configuración de Hyprland", "sin errores" if not errors else " · ".join(map(str, errors))[:300], "hyprctl configerrors"))

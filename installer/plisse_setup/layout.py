@@ -9,6 +9,8 @@ from plisse import paths, settings
 
 from .files import Block, Copy, Plan
 
+CHOOSER = "Selector de archivos"
+
 
 def _tree(source: Path, target: Path, group: str, skip: tuple[str, ...] = ()) -> list[Copy]:
     return [Copy(target / f.relative_to(source), f, group=group) for f in sorted(source.rglob("*"))
@@ -19,7 +21,18 @@ def wallpapers_folder() -> Path:
     return paths.pictures() / "Wallpapers"
 
 
-def build(repo: Path, layout: str, variant: str) -> Plan:
+def portal(repo: Path) -> list[Copy]:
+    """Lo que presenta el selector de archivos a las aplicaciones. D-Bus exige la ruta entera de la orden, así que se escribe aquí."""
+    home, group = paths.data_home(), CHOOSER
+    service = f"[D-BUS Service]\nName=org.freedesktop.impl.portal.desktop.plisse\nExec={Path.home() / '.local/bin/plisse'} portal\n"
+    return [
+        Copy(home / "xdg-desktop-portal/portals/plisse.portal", repo / "config/portal/plisse.portal", group=group),
+        Copy(home / "xdg-desktop-portal/hyprland-portals.conf", repo / "config/portal/hyprland-portals.conf", group=group),
+        Copy(home / "dbus-1/services/org.freedesktop.impl.portal.desktop.plisse.service", data=service.encode(), group=group),
+    ]
+
+
+def build(repo: Path, layout: str, variant: str, chooser: bool = True) -> Plan:
     data, config = paths.data(), paths.config_home()
     hypr, kitty = config / "hypr", config / "kitty"
     user = (repo / "config/hypr/user.lua").read_text(encoding="utf-8").replace("@KB_LAYOUT@", layout).replace("@KB_VARIANT@", variant)
@@ -37,6 +50,7 @@ def build(repo: Path, layout: str, variant: str) -> Plan:
         Copy(hypr / "hyprland.lua", repo / "config/hypr/hyprland.lua", group="Hyprland"),
         *_tree(repo / "config/hypr/plisse", hypr / "plisse", "Hyprland"),
         Copy(hypr / "user.lua", data=user.encode(), once=True, group="Hyprland"),
+        *(portal(repo) if chooser else ()),
         Copy(kitty / "plisse/kitty.conf", repo / "config/kitty/kitty.conf", group="Kitty"),
         Copy(config / "dolphinrc", repo / "config/dolphin/dolphinrc", once=True, group="Dolphin"),
         Copy(settings.file(), data=(json.dumps(settings.DEFAULTS, ensure_ascii=False, indent=2) + "\n").encode(), once=True, group="Ajustes"),
@@ -45,7 +59,7 @@ def build(repo: Path, layout: str, variant: str) -> Plan:
     # sigan mandando, y los colores al final, para que el tema se vea.
     blocks = [Block(kitty / "kitty.conf", head="include plisse/kitty.conf", tail="include plisse/colors.conf",
                     fresh="# Tus ajustes de Kitty. Van entre los dos bloques de Plissé.\n\n")]
-    return Plan(copies, blocks, [wallpapers_folder()])
+    return Plan(copies, blocks, [wallpapers_folder()], code=[data / "shell", data / "lib", data / "installer"])
 
 
 def generated() -> list[Path]:

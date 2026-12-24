@@ -57,6 +57,7 @@ El **brillo** de un monitor externo también está aquí y se aplica al momento:
 - Al abrir la pestaña busca durante 40 segundos, salvo que haya algo conectado: buscar entrecorta el sonido de unos auriculares. **Buscar** lo hace en cualquier momento.
 - Pulsa un dispositivo para emparejarlo. Si usa un código, se muestra o se pide en la propia fila.
 - **Visible para otros** permite emparejar desde un teléfono durante 3 minutos. Solo se aceptan peticiones con la pestaña abierta, y siempre se pregunta.
+- Si lo apagas, **sigue apagado al reiniciar**. El modo avión también lo respeta.
 - Encenderlo quita también el bloqueo del sistema y, si el servicio está parado, lo activa. Esto último pide la contraseña de administrador una vez.
 
 El **modo avión** apaga todas las radios. Después puedes encender solo el Bluetooth o el Wi-Fi.
@@ -146,7 +147,7 @@ El Tocador (`Super` `A`) tiene un control plisado para el sonido y otro para el 
 | `↑` `↓` | Cambiar de aviso |
 | `Intro` | Abrir lo que propone el aviso; si no propone nada, su aplicación |
 | `1` a `9` | Pulsar uno de sus botones |
-| `Supr` | Descartar el aviso |
+| `Supr` | Descartar el aviso. También puedes pulsar la tecla dibujada abajo |
 | `⇧` `Supr` | Descartar todos los de esa aplicación |
 | `D` | No molestar |
 
@@ -200,6 +201,13 @@ No hace falta activar nada ni reiniciar: abre el menú y ya está.
 **Si usas TLP, TuneD, auto-cpufreq o system76-power**, ese programa sigue al mando: `power-profiles-daemon` lo detendría al arrancar, así que Plissé ni lo ofrece ni lo despierta mientras haya otro en marcha. Con el paquete `tlp-pd` (TLP) o `tuned-ppd` (TuneD), el menú maneja esos perfiles.
 
 ## Touchpad
+
+**Ajustes › Atajos y touchpad › Touchpad** decide cómo te desplazas:
+
+- **Dos dedos**, como siempre, o **el borde**: un solo dedo arriba y abajo por el lado derecho, y de lado a lado por el inferior.
+- **Desplazamiento natural**: el contenido sigue a los dedos, como en un teléfono. Apagado, va al revés, como la rueda de un ratón. Vale para las dos formas.
+
+El cambio se nota al momento y se conserva. Es una forma o la otra: con el borde, dos dedos dejan de desplazar. Si `user.lua` fija alguna de las dos cosas, manda, y la página lo dice.
 
 En las listas y en Ajustes la hoja va pegada a los dedos y sigue con inercia al soltarla. También se puede arrastrar la barra lateral, o pulsar en su carril para saltar. Con las animaciones en *Serenas* la inercia es más corta y con *Ninguna* desaparece.
 
@@ -278,6 +286,33 @@ También desde la terminal:
 plisse apps set browser firefox
 ```
 
+## Selector de archivos
+
+Cuando una aplicación pide abrir, guardar o elegir una carpeta, la ventana es de Plissé: con los colores del fondo y siempre dentro de la pantalla. En una pequeña esconde primero la vista previa y deja los sitios en iconos.
+
+![Selector de archivos](img/archivos.jpg)
+
+| Teclas | |
+|---|---|
+| Escribir | Busca aquí y en las subcarpetas. Si empieza por `/` o `~`, es una ruta, y `Tab` la completa |
+| `↑` `↓` · `Intro` | Moverse · abrir la carpeta o elegir el archivo |
+| `Retroceso` · `Alt` `←` `→` | Subir una carpeta · atrás y adelante |
+| `Espacio` · `⇧` + flechas · `Ctrl` `A` | Marcar varios, si la aplicación lo admite |
+| `Ctrl` `1` · `2` | Lista · láminas |
+| `Ctrl` `N` · `Ctrl` `H` | Carpeta nueva · enseñar los ocultos |
+| `Ctrl` `L` | Escribir la ruta |
+| `Ctrl` `Intro` | Elegir la carpeta en la que estás |
+
+- Un clic fuera no cancela: la ventana se recoge en una pestaña abajo, para mirar lo que hay detrás. Púlsala para seguir. `Esc` cancela.
+- A la izquierda están tus carpetas, lo que tengas fijado en Dolphin y las unidades conectadas.
+- Si vas a reemplazar un archivo, pregunta antes.
+- Recuerda la vista, el orden y la última carpeta.
+- Las miniaturas son las mismas que usa Dolphin.
+
+Para volver a la ventana de GTK, apaga **Ajustes › Aplicaciones › Elegir archivos con Plissé**.
+
+**Firefox** usa la suya hasta que se le dice lo contrario: abre `about:config`, busca `widget.use-xdg-desktop-portal.file-picker` y pon un `1`.
+
 ## Brillo
 
 Las teclas cambian el brillo de **la pantalla que estás usando**, sea la del portátil o un monitor externo. En el tocador hay un deslizador por pantalla, y en **Ajustes › Pantalla**, el de la elegida.
@@ -295,6 +330,8 @@ Si ya tenías abierto el tocador cuando lo activaste, ciérralo y vuelve a abrir
 
 *Completas*, *Serenas* (fundidos cortos, sin perspectiva ni parallax) o *Ninguna*.
 
+Los escritorios llegan desde donde están: al ir a un número mayor el nuevo entra por la derecha, y a uno menor, por la izquierda.
+
 ## La orden `plisse`
 
 | Orden | |
@@ -308,7 +345,9 @@ Si ya tenías abierto el tocador cuando lo activaste, ciérralo y vuelve a abrir
 | `plisse link bluetooth on` · `off` | Bluetooth; al encenderlo quita el bloqueo |
 | `plisse link airplane on` · `off` | Modo avión |
 | `plisse link hidden NOMBRE` | Conecta con una red oculta; pide la contraseña |
-| `plisse open settings bluetooth` | Abre directamente esa pestaña |
+| `plisse open settings bluetooth` · `touchpad` | Abre directamente esa pestaña |
+| `plisse touchpad scroll fingers` · `scroll edge` | Desplazarse con dos dedos o por el borde |
+| `plisse touchpad natural on` · `off` | Desplazamiento natural |
 | `plisse link status` | Estado de red y radios |
 | `plisse sound status` · `mode` · `port` · `move` | Tarjetas, conectores y salida de cada aplicación |
 | `plisse sound test left` · `right` · `both` | Prueba los altavoces |

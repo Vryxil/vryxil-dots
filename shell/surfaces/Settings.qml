@@ -21,7 +21,7 @@ Overlay {
             { id: "appearance", name: "Apariencia", icon: "palette", page: appearance },
             { id: "apps", name: "Aplicaciones", icon: "apps", page: programs },
             { id: "clipboard", name: "Portapapeles", icon: "clipboard", page: clipboard },
-            { id: "keys", name: "Atajos", icon: "keyboard", page: keys },
+            { id: "keys", name: "Atajos y touchpad", icon: "keyboard", page: keys },
             { id: "about", name: "Acerca de", icon: "info", page: about }
         ]
         readonly property int active: Math.max(0, sections.findIndex(s => s.id === Ui.section))

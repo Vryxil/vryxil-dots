@@ -9,6 +9,7 @@ Item {
     property vector4d radii: Qt.vector4d(10, 10, 24, 10)
     property int decode: 640
     readonly property bool ready: image.status === Image.Ready
+    readonly property real ratio: image.implicitHeight > 0 ? image.implicitWidth / image.implicitHeight : 1
     Image {
         id: image
         visible: false
@@ -21,7 +22,7 @@ Item {
         // Mientras la imagen llega se dibuja sin que se vea: así el sombreador ya está preparado y no da un tirón a mitad del gesto.
         visible: root.ready || image.status === Image.Loading
         property var source: image
-        readonly property real aspect: image.implicitHeight > 0 ? image.implicitWidth / image.implicitHeight : 1
+        readonly property real aspect: root.ratio
         readonly property vector2d size: Qt.vector2d(width, height)
         readonly property vector4d radii: root.radii
         fragmentShader: Qt.resolvedUrl("../shaders/mask.frag.qsb")

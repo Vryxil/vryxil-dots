@@ -364,6 +364,32 @@ def config(a: argparse.Namespace) -> int:
         settings.put(a.key, value)
         if a.key.startswith("appearance."):
             theme.apply()
+        elif a.key.startswith("touchpad."):
+            from . import touchpad
+
+            touchpad.apply()
+    return 0
+
+
+def pad(a: argparse.Namespace) -> int:
+    from . import touchpad
+
+    if a.what == "status":
+        now = touchpad.status()
+        if a.json:
+            _out(now)
+            return 0
+        print("Desplazarse con " + ("el borde" if now["scroll"] == "edge" else "dos dedos"))
+        print("Desplazamiento natural: " + ("sí" if now["natural"] else "no"))
+        for name in now["pinned"]:
+            print(f"Tu user.lua fija «{touchpad.OPTIONS[name]}», y manda sobre esto.")
+        if not now["present"]:
+            print("No aparece ningún touchpad.")
+        return 0
+    allowed = {"scroll": {"fingers": "fingers", "edge": "edge"}, "natural": {"on": True, "off": False}}[a.what]
+    if a.value not in allowed:
+        raise ValueError(f"Uso: plisse touchpad {a.what} " + "|".join(allowed))
+    touchpad.choose(a.what, allowed[a.value])
     return 0
 
 
@@ -379,11 +405,11 @@ def session(_: argparse.Namespace) -> int:
             theme.apply()           # sin fondo utilizable, al menos los colores
             raise
 
-    from . import apps
+    from . import apps, touchpad
 
-    steps = [shell.start, library.scan, restore, apps.sync]
+    steps = [shell.start, library.scan, restore, apps.sync, touchpad.apply]
     if not theme.palette_file().exists():
-        steps = [library.scan, restore, shell.start, apps.sync]
+        steps = [library.scan, restore, shell.start, apps.sync, touchpad.apply]
     failed = 0
     for step in steps:
         try:
@@ -474,6 +500,10 @@ def parser(only: str = "") -> argparse.ArgumentParser:
     s = cmd("energy", powering, "perfil de energía: ahorro, equilibrado o rendimiento")
     s.add_argument("what", nargs="?", default="status", choices=["status", "saver", "balanced", "performance", "next"])
     s.add_argument("--json", action="store_true", help="solo para status")
+    s = cmd("touchpad", pad, "desplazamiento del touchpad: dos dedos o el borde, natural o no")
+    s.add_argument("what", nargs="?", default="status", choices=["status", "scroll", "natural"], help="scroll fingers|edge · natural on|off")
+    s.add_argument("value", nargs="?")
+    s.add_argument("--json", action="store_true", help="solo para status")
     s = cmd("display", displays, "pantallas, con reversión automática")
     s.add_argument("what", choices=["list", "try", "confirm", "revert", "guard", "range"])
     s.add_argument("value", nargs="?")
@@ -505,7 +535,7 @@ def parser(only: str = "") -> argparse.ArgumentParser:
     return p
 
 
-COMMANDS = ("wallpaper", "library", "theme", "icons", "apps", "link", "sound", "perf", "energy", "display", "clip", "open", "media",
+COMMANDS = ("wallpaper", "library", "theme", "icons", "apps", "link", "sound", "perf", "energy", "touchpad", "display", "clip", "open", "media",
             "brightness", "capture", "shell", "config", "lock", "session", "doctor", "about", "uninstall")
 
 

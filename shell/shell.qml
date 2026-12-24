@@ -28,6 +28,8 @@ ShellRoot {
     Trial {}
     Osd {}
     Capture {}
+    Files {}
+    FilesTab {}
     Toasts {}
 
     readonly property var surfaces: ({
@@ -46,7 +48,10 @@ ShellRoot {
     Timer { running: true; interval: 1200; onTriggered: Power.look() }
     IpcHandler {
         target: "ui"
-        function settings(section: string): void { section === "bluetooth" ? Ui.settings("network", section) : Ui.settings(section); }
+        function settings(section: string): void {
+            const inside = { bluetooth: "network", touchpad: "keys" }[section];     // son pestañas de otra
+            inside ? Ui.settings(inside, section) : Ui.settings(section);
+        }
     }
     // `plisse lock` cuenta que bloquea, para que los avisos esperen.
     IpcHandler {

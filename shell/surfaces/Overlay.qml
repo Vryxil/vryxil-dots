@@ -14,6 +14,8 @@ Scope {
     property int openMs: 620
     property int closeMs: 300
     property bool linear: false         // la pantalla reparte el tiempo por su cuenta
+    property bool sticky: false         // pulsar fuera no la cierra: lo decide ella
+    signal outside()
     default property Component content
 
     readonly property bool open: Ui.open === name
@@ -87,7 +89,7 @@ Scope {
             MouseArea {
                 anchors.fill: parent
                 enabled: root.open
-                onClicked: Ui.hide()
+                onClicked: root.sticky ? root.outside() : Ui.hide()
             }
             FocusScope {
                 id: scope

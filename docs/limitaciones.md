@@ -18,9 +18,13 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Redes.** Elegir redes necesita NetworkManager; con iwd, systemd-networkd u otros, la sección lo dice y [los pasos para cambiar](uso.md#si-la-red-la-lleva-otro-programa) son manuales. Las redes de empresa o universidad, que piden usuario o certificado, se añaden con `nm-connection-editor` y después se usan desde aquí. Una VPN debe tener guardada su contraseña. No se puede compartir la conexión ni cambiar la IP o el DNS a mano.
 
-**Bluetooth.** Sin `python-gobject` solo se emparejan los dispositivos que no usan código. No se envían ni reciben archivos. BlueZ apenas explica por qué falla una conexión, así que el aviso es genérico. Si el servicio se activa con la sesión ya abierta, la interfaz se reinicia una vez para verlo.
+**Bluetooth.** Sin `python-gobject` solo se emparejan los dispositivos que no usan código. No se envían ni reciben archivos. BlueZ apenas explica por qué falla una conexión, así que el aviso es genérico. Si el servicio se activa con la sesión ya abierta, la interfaz se reinicia una vez para verlo. Apagado desde Plissé queda bloqueado en el sistema, que es lo que lo mantiene así al reiniciar: `bluetoothctl power on` no lo enciende; hazlo desde aquí o con `rfkill unblock bluetooth`.
+
+**Touchpad.** El borde y los dos dedos no funcionan a la vez: el controlador solo admite una forma. Hay modelos que no ofrecen el borde. La franja y su ancho los decide el controlador.
 
 **Aplicaciones predeterminadas.** Cada programa puede ignorarlas: algunos preguntan o traen su propia lista. Los colores de Plissé solo visten a Kitty y Dolphin; si eliges otra terminal u otro gestor de archivos, conservan los suyos. Una aplicación GTK que abra un programa de consola usa la terminal que ella conozca, no la elegida.
+
+**Selector de archivos.** Lo ven las aplicaciones que preguntan al sistema: Chromium y los navegadores que derivan de él, las de Electron y las de Flatpak. [Firefox](uso.md#selector-de-archivos) necesita un ajuste. Las que traen su propia ventana la conservan: las de KDE la enseñan con los colores de Plissé, y las de GTK, con los suyos, pero nunca más grande que la pantalla. No borra ni renombra archivos, y solo hace miniaturas de imágenes; las de vídeo aparecen si ya las hizo Dolphin. Si la interfaz no está en marcha, sale la de GTK.
 
 **Portapapeles.** Un texto que copias a mano de una web no lleva ninguna marca de secreto. Si es una contraseña normal, Plissé no puede distinguirla: usa el modo privado. Las exclusiones por aplicación miran la ventana activa en el momento de copiar.
 

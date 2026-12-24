@@ -19,5 +19,6 @@ case "${1:-}" in
     capture) shift; exec python3 -m plisse.capture "$@" ;;
     clip)    shift; exec python3 -m plisse.clipboard "$@" ;;
     ddc)     shift; exec python3 -m plisse.ddc "$@" ;;
+    portal)  exec python3 -m plisse.portal ;;
 esac
 exec python3 -m plisse "$@"

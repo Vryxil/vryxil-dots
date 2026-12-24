@@ -33,7 +33,7 @@ def choose_keyboard(args: argparse.Namespace, fresh: bool) -> tuple[str, str]:
     return code, variant
 
 
-def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.Door, screens: bool) -> None:
+def describe(plan: files.Plan, need: list[str], extra: list[str], spare: list[str], door: greeter.Door, screens: bool) -> None:
     ui.section("Qué se va a hacer")
     if need:
         ui.item("Instalar un paquete de los repositorios oficiales" if len(need) == 1 else f"Instalar {len(need)} paquetes de los repositorios oficiales")
@@ -43,6 +43,8 @@ def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.
         ui.flow([f"{p} ({system.optional()[p]})" for p in extra])
     if not need and not extra:
         ui.item("Paquetes: no falta ninguno")
+    if spare:
+        ui.item("Ofrecer quitar " + ", ".join(spare), "lo instaló una versión anterior y ya no se usa")
 
     groups: dict[str, int] = {}
     for copy in plan.create:
@@ -54,6 +56,12 @@ def describe(plan: files.Plan, need: list[str], extra: list[str], door: greeter.
         ui.item(f"Actualizar {len(plan.update)} archivos de una instalación anterior")
     if plan.stale:
         ui.item(f"Retirar {len(plan.stale)} archivos que ya no usa esta versión")
+    if plan.aside:
+        ui.item(f"Apartar {len(plan.aside)} archivos que sobran de versiones anteriores", "están cambiados: se guarda una copia")
+        for path in plan.aside[:8]:
+            ui.quiet(paths.tilde(path))
+    if plan.junk:
+        ui.item(f"Borrar {len(plan.junk)} restos", "cachés de Python sin uso y archivos a medio escribir")
     for block in plan.edits:
         old = block.target.exists()
         ui.item(("Añadir dos líneas a " if old else "Crear ") + paths.tilde(block.target), "con copia previa" if old else "")
@@ -127,6 +135,19 @@ def install_packages(need: list[str], args: argparse.Namespace, vital: bool = Tr
     return left
 
 
+def remove_packages(spare: list[str], record: dict, args: argparse.Namespace) -> None:
+    """Los de versiones anteriores. Quitar un paquete lo decide su dueño: con --yes solo se dice cómo."""
+    command = ["sudo", "pacman", "-Rs", *spare]
+    if args.yes:
+        ui.quiet("Ya no hace falta " + ", ".join(spare) + ". Para quitarlo:")
+        ui.command(" ".join(command))
+        return
+    if ui.ask("¿Quitar " + ", ".join(spare) + "? Lo instaló una versión anterior de Plissé y ya no lo usa."):
+        subprocess.run(command, check=False)
+    # Quitado o no, deja de ser cosa de Plissé: no se vuelve a preguntar.
+    record["packages"] = [p for p in record["packages"] if p not in spare]
+
+
 def write_files(plan: files.Plan, record: dict) -> files.Session:
     job = files.Session(record)
     try:
@@ -144,6 +165,13 @@ def write_files(plan: files.Plan, record: dict) -> files.Session:
             job.edit(block)
         for path in plan.stale:
             job.drop(path)
+        for path in plan.aside:
+            job.drop(path, keep=True)
+        for path in plan.junk:
+            path.unlink(missing_ok=True)
+        for name in plan.gone:
+            record["files"].pop(name)
+        job.tidy(plan.code)
         job.commit(version=VERSION)
     except BaseException as error:
         count = job.rollback()
@@ -266,13 +294,16 @@ def install(args: argparse.Namespace) -> int:
     record = files.load_record()
     fresh = not (paths.config_home() / "hypr/user.lua").exists()
     keyboard = choose_keyboard(args, fresh)
-    plan = layout.build(repo, *keyboard).compare(record)
+    # Anunciar un selector de archivos que no puede arrancar dejaría a las aplicaciones sin ninguno.
+    chooser = "python-gobject" in need or system.chooser()
+    plan = layout.build(repo, *keyboard, chooser=chooser).compare(record)
     door = greeter.plan(repo, wanted=args.sddm, packages=not args.no_packages, keyboard=keyboard)
     if door.wanted and not door.present:
         need = [*need, "sddm"]
 
     screens = args.monitor and monitors.pending()
-    describe(plan, need, extra, door, screens)
+    spare = [] if args.no_packages else system.retired(record["packages"], paths.config_home())
+    describe(plan, need, extra, spare, door, screens)
     if args.dry_run:
         print()
         ui.text("Es una simulación: no se ha cambiado nada.")
@@ -293,10 +324,21 @@ def install(args: argparse.Namespace) -> int:
         return 1
     record["packages"] = sorted({*record["packages"], *(p for p in [*need, *extra] if p not in system.missing([*need, *extra]))}) if need or extra else record["packages"]
 
+    if spare:
+        remove_packages(spare, record, args)
+
     ui.section("Archivos")
+    if "python-gobject" in left:
+        chooser, plan = False, layout.build(repo, *keyboard, chooser=False).compare(record)
+    if not chooser:
+        ui.quiet("Sin python-gobject, las aplicaciones eligen archivos con la ventana de GTK.")
+    rung = any(c.group == layout.CHOOSER for c in [*plan.create, *plan.update, *plan.replace]) or any("portal" in p.name for p in plan.stale)
     with ui.working("Copiando"):
         job = write_files(plan, record)
-    ui.good(f"{len(plan.create)} creados, {len(plan.update) + len(plan.replace)} actualizados, {len(plan.same)} sin cambios")
+    if rung:
+        system.doorbell()
+    gone = len(plan.stale) + len(plan.aside) + len(plan.junk)
+    ui.good(f"{len(plan.create)} creados, {len(plan.update) + len(plan.replace)} actualizados, {len(plan.same)} sin cambios" + (f", {gone} retirados" if gone else ""))
     if job.saved:
         ui.good(f"Copia de seguridad de {len(job.saved)} archivos", paths.tilde(job.vault))
 
@@ -404,6 +446,7 @@ def uninstall(args: argparse.Namespace) -> int:
         except Exception as error:  # noqa: BLE001
             ui.quiet(f"{label}: {error}")
     aside = files.undo_all(record, todo, layout.generated())
+    system.doorbell()
     ui.good("Archivos retirados y configuraciones anteriores en su sitio")
     if aside:
         ui.good("Lo que habías editado está en", paths.tilde(aside))

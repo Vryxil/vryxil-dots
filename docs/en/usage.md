@@ -59,6 +59,7 @@ The **brightness** of an external monitor is here too and applies at once: see [
 - When you open the tab it scans for 40 seconds, unless something is connected: scanning makes headphone audio stutter. **Buscar** (search) scans at any time.
 - Click a device to pair it. If it uses a code, it is shown or requested in the row itself.
 - **Visible para otros** (visible to others) allows pairing from a phone for 3 minutes. Requests are only accepted while the tab is open, and you are always asked.
+- If you turn it off, **it stays off after a restart**. Airplane mode respects it too.
 - Turning it on also removes the system block and, if the service is stopped, starts it. The latter asks for the administrator password once.
 
 **Modo avión** (airplane mode) turns off all radios. Afterwards you can turn on just Bluetooth or Wi-Fi.
@@ -148,7 +149,7 @@ The control panel (`Super` `A`) has a pleated control for sound and another for 
 | `↑` `↓` | Change notification |
 | `Enter` | Open what the notification offers; if it offers nothing, its application |
 | `1` to `9` | Press one of its buttons |
-| `Delete` | Dismiss the notification |
+| `Delete` | Dismiss the notification. You can also click the key drawn at the bottom |
 | `⇧` `Delete` | Dismiss all of that application's |
 | `D` | Do not disturb |
 
@@ -202,6 +203,13 @@ There is nothing to enable or restart: open the menu and it is there.
 **If you use TLP, TuneD, auto-cpufreq or system76-power**, that program stays in charge: `power-profiles-daemon` would stop it when starting, so Plissé neither offers it nor wakes it while another one is running. With the `tlp-pd` package (TLP) or `tuned-ppd` (TuneD), the menu drives those profiles.
 
 ## Touchpad
+
+**Ajustes › Atajos y touchpad › Touchpad** (Settings › Shortcuts and touchpad) decides how you scroll:
+
+- **Dos dedos** (two fingers), as usual, or **el borde** (the edge): a single finger up and down the right side, and sideways along the bottom.
+- **Desplazamiento natural** (natural scrolling): the content follows your fingers, as on a phone. Turned off, it goes the other way, like a mouse wheel. It applies to both methods.
+
+The change takes effect immediately and is kept. It is one method or the other: with the edge, two fingers stop scrolling. If `user.lua` sets either of them, it wins, and the page says so.
 
 In lists and in Settings the sheet sticks to your fingers and keeps going with inertia when you let go. You can also drag the scrollbar, or click on its track to jump. With animations set to *Serenas* (calm) inertia is shorter, and with *Ninguna* (none) it disappears.
 
@@ -280,6 +288,33 @@ Also from the terminal:
 plisse apps set browser firefox
 ```
 
+## File chooser
+
+When an application asks to open, save or choose a folder, the window is Plissé's: in the wallpaper's colors and always within the screen. On a small one it first hides the preview and reduces the places to icons.
+
+![File chooser](../img/archivos.jpg)
+
+| Keys | |
+|---|---|
+| Typing | Searches here and in subfolders. If it starts with `/` or `~` it is a path, and `Tab` completes it |
+| `↑` `↓` · `Enter` | Move · open the folder or choose the file |
+| `Backspace` · `Alt` `←` `→` | Up one folder · back and forward |
+| `Space` · `⇧` + arrows · `Ctrl` `A` | Mark several, if the application allows it |
+| `Ctrl` `1` · `2` | List · tiles |
+| `Ctrl` `N` · `Ctrl` `H` | New folder · show hidden files |
+| `Ctrl` `L` | Type the path |
+| `Ctrl` `Enter` | Choose the folder you are in |
+
+- Clicking outside does not cancel: the window folds into a tab at the bottom so you can look at what is behind it. Click the tab to go on. `Esc` cancels.
+- On the left are your folders, whatever you have pinned in Dolphin and the connected drives.
+- If you are about to replace a file, it asks first.
+- It remembers the view, the sort order and the last folder.
+- Thumbnails are the same ones Dolphin uses.
+
+To go back to the GTK window, turn off **Ajustes › Aplicaciones › Elegir archivos con Plissé** (choose files with Plissé).
+
+**Firefox** uses its own until told otherwise: open `about:config`, look for `widget.use-xdg-desktop-portal.file-picker` and set it to `1`.
+
 ## Brightness
 
 The keys change the brightness of **the screen you are using**, whether the laptop's or an external monitor. The control panel has one slider per screen, and **Ajustes › Pantalla** has the one for the selected screen.
@@ -297,6 +332,8 @@ If the control panel was already open when you enabled it, close it and open it 
 
 *Completas* (full), *Serenas* (calm: short fades, no perspective or parallax) or *Ninguna* (none).
 
+Workspaces arrive from where they are: going to a higher number, the new one comes in from the right; to a lower one, from the left.
+
 ## The `plisse` command
 
 | Command | |
@@ -310,7 +347,9 @@ If the control panel was already open when you enabled it, close it and open it 
 | `plisse link bluetooth on` · `off` | Bluetooth; turning it on removes the block |
 | `plisse link airplane on` · `off` | Airplane mode |
 | `plisse link hidden NAME` | Connect to a hidden network; asks for the password |
-| `plisse open settings bluetooth` | Open that tab directly |
+| `plisse open settings bluetooth` · `touchpad` | Open that tab directly |
+| `plisse touchpad scroll fingers` · `scroll edge` | Scroll with two fingers or along the edge |
+| `plisse touchpad natural on` · `off` | Natural scrolling |
 | `plisse link status` | Network and radio status |
 | `plisse sound status` · `mode` · `port` · `move` | Cards, ports and each application's output |
 | `plisse sound test left` · `right` · `both` | Test the speakers |

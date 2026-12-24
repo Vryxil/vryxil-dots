@@ -18,9 +18,16 @@ Singleton {
     readonly property string icon: on ? "bluetooth" : "bluetooth-off"
     readonly property string note: turning ? "Encendiendo…" : !on ? "Apagado" : linked.length > 1 ? linked.length + " dispositivos" : linked.length ? linked[0].name : "Sin dispositivos"
 
+    property var wish: null             // lo último pedido mientras `plisse link` estaba con otra orden
+    Connections { target: Link; function onBusyChanged(): void { if (!Link.busy && root.wish !== null) Qt.callLater(root.resume); } }
+    function resume(): void { const want = wish; wish = null; if (want !== null) set(want); }
+
     function set(want: bool): void {
         if (turning) return;
-        if (!want) { if (adapter) adapter.enabled = false; return; }
+        // Se apaga ya. Lo que sigue lo bloquea, que es lo que hace que siga apagado al reiniciar.
+        if (!want && adapter) adapter.enabled = false;
+        if (Link.busy) { wish = want; return; }
+        if (!want) { Link.run(["bluetooth", "off"]); return; }
         // Quickshell no enciende un adaptador bloqueado ni arranca el servicio, y no avisa. `plisse` sí.
         turning = Link.run(["bluetooth", "on"], ok => {
             turning = false;
@@ -28,7 +35,9 @@ Singleton {
             else Ui.settings("network", "bluetooth");       // allí se lee qué ha pasado
         });
     }
-    function toggle(): void { set(!on); }
+    function toggle(): void { set(wish !== null ? !wish : !on); }
+    // Si lo enciende otro programa, lo que se sabía de su bloqueo ya no vale.
+    onOnChanged: if (on && !turning && Link.bluetooth?.blocked) Link.scan()
     // Si el servicio arrancó después que la interfaz, Quickshell no lo verá nunca: hay que empezar de nuevo.
     Timer {
         id: late

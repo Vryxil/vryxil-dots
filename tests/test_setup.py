@@ -1,5 +1,6 @@
 """El instalador, en una carpeta personal de usar y tirar: nunca toca la real."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -219,11 +220,105 @@ class Installer(unittest.TestCase):
         record = self.home / ".local/state/plisse/install.json"
         old = self.put(".local/share/plisse/shell/viejo.qml", "x")
         data = json.loads(record.read_text())
-        import hashlib
         data["files"][str(old)] = {"sha": hashlib.sha256(b"x").hexdigest()}
         record.write_text(json.dumps(data))
         self.install()
         self.assertFalse(old.exists())
+
+    def test_an_update_leaves_no_leftovers(self):
+        """Lo que se puede haber quedado por el camino desde la primera versión, sin perder nada de nadie."""
+        self.install()
+        clean = self.snapshot()
+        code, state = ".local/share/plisse/", self.home / ".local/state/plisse"
+        tag = sys.implementation.cache_tag
+        cache = code + "lib/plisse/__pycache__/"
+        for name in (f"retirado.{tag}.pyc", "cli.cpython-39.pyc", f"cli.{tag}.pyc"):
+            self.put(cache + name, "x")
+        self.put(code + "shell/surfaces/.Bar.qml.plisse-nuevo", "a medias")
+        self.put(".config/hypr/plisse/.look.lua.plisse-nuevo", "a medias")
+        self.put(".local/state/plisse/backups/.2026-01-01_000000/abc", "copia de trabajo")
+        self.put(code + "shell/viejas/Suelta.qml", "sin registrar")
+        edited = self.put(code + "shell/surfaces/Lantern.qml", "cambiada por mí")
+        moved = self.put(".config/kitty/plisse/vieja/tema.conf", "de Plissé")
+        original = self.put(".local/state/plisse/backups/antes/tema.conf", "la mía")
+        gone = self.home / code / "shell/ya-no-esta.qml"
+        self.put(code + "wallpapers/mio.jpg", "mío")
+        record = state / "install.json"
+        data = json.loads(record.read_text())
+        data["files"] |= {str(edited): {"sha": "0" * 64}, str(gone): {"sha": "0" * 64},
+                          str(moved): {"sha": hashlib.sha256(b"de Pliss\xc3\xa9").hexdigest(), "original": str(original)}}
+        data["folders"].append(str(moved.parent))
+        record.write_text(json.dumps(data))
+
+        before = self.snapshot()
+        plan = self.install("--dry-run").stdout
+        self.assertIn("Retirar 1 archivos", plan)
+        self.assertIn("Apartar 2 archivos", plan)
+        self.assertIn("Lantern.qml", plan)
+        self.assertIn("Borrar 4 restos", plan)
+        self.assertEqual(before, self.snapshot())
+
+        self.install()
+        after = self.snapshot()
+        extra = {n for n in after if n not in clean and "/backups/" not in n}
+        self.assertEqual(extra, {cache + f"cli.{tag}.pyc", code + "wallpapers/mio.jpg", ".config/kitty/plisse/vieja/tema.conf"})
+        self.assertEqual(moved.read_text(), "la mía")                   # vuelve la que había antes de Plissé
+        kept = {p.name: p.read_text() for p in (state / "backups").rglob("*") if p.is_file()}
+        self.assertEqual(kept, {"Lantern.qml": "cambiada por mí", "Suelta.qml": "sin registrar", "tema.conf": "la mía"})
+        self.assertFalse((self.home / code / "shell/viejas").exists())
+        self.assertFalse(list((state / "backups").glob(".*")))
+        self.assertFalse(set(json.loads(record.read_text())["files"]) & {str(edited), str(gone), str(moved)})
+        self.assertIn("ya estaban al día", self.install().stdout)
+
+    def test_the_chooser_is_only_announced_if_it_can_run(self):
+        """Un selector anunciado que no arranca dejaría a las aplicaciones sin poder abrir ni guardar."""
+        home = self.home / ".local/share"
+        files = [home / "xdg-desktop-portal/portals/plisse.portal", home / "xdg-desktop-portal/hyprland-portals.conf",
+                 home / "dbus-1/services/org.freedesktop.impl.portal.desktop.plisse.service"]
+        fake = self.put("falso/gi/repository/__init__.py", "Gio = None\n").parents[2]
+        (fake / "gi/__init__.py").write_text("")
+        plain = self.env["PYTHONPATH"]
+        self.env["PYTHONPATH"] = f"{plain}:{fake}"
+        self.install()
+        self.assertTrue(all(f.is_file() for f in files))
+        self.assertIn(f"Exec={self.home}/.local/bin/plisse portal\n", files[2].read_text())
+        self.assertIn("ya estaban al día", self.install().stdout)
+        # Si la pieza desaparece, también el anuncio. En los equipos con el módulo de verdad se tapa.
+        (fake / "gi/__init__.py").write_text("raise ImportError\n")
+        self.env["PYTHONPATH"] = f"{fake}:{plain}"
+        self.assertIn("ventana de GTK", self.install().stdout)
+        self.assertFalse(any(f.exists() for f in files))
+        (fake / "gi/__init__.py").write_text("")
+        self.install()
+        self.assertTrue(all(f.is_file() for f in files))
+        self.run_setup("uninstall", "--yes")
+        self.assertFalse(any(f.exists() for f in files))
+
+    def test_a_linked_folder_is_not_searched(self):
+        self.install()
+        shell = self.home / ".local/share/plisse/shell"
+        mine = self.home / "mi-copia"
+        shell.rename(mine)
+        shell.symlink_to(mine)
+        self.put("mi-copia/surfaces/MiPantalla.qml", "la estoy escribiendo")
+        self.install()
+        self.assertEqual((mine / "surfaces/MiPantalla.qml").read_text(), "la estoy escribiendo")
+
+    def test_only_offers_to_remove_packages_nobody_needs(self):
+        tools = self.home / "bin"
+        tools.mkdir()
+        fake = tools / "pacman"
+        env = {**self.env, "PATH": f"{tools}:/usr/bin:/bin"}
+        ask = "from pathlib import Path; from plisse_setup import system; print(system.retired(%r, Path.home() / '.config'))"
+        for owned, needed, want in ((["playerctl"], "None", ["playerctl"]), (["playerctl"], "waybar", []), (["kitty"], "None", [])):
+            fake.write_text(f"#!/bin/sh\necho 'Required By     : {needed}'\n")
+            fake.chmod(0o755)
+            done = subprocess.run([sys.executable, "-c", ask % owned], env=env, capture_output=True, text=True, check=True)
+            self.assertEqual(done.stdout.strip(), str(want))
+        fake.write_text("#!/bin/sh\necho 'Required By     : None'\n")
+        self.put(".config/hypr/user.lua", 'hl.bind("SUPER + B", hl.dsp.exec_cmd("playerctl next"))\n')
+        done = subprocess.run([sys.executable, "-c", ask % ["playerctl"]], env=env, capture_output=True, text=True, check=True)
+        self.assertEqual(done.stdout.strip(), "[]")
 
 
 if __name__ == "__main__":

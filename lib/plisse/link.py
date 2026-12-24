@@ -16,6 +16,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
+from . import paths
+
 MANAGER, BLUEZ = "org.freedesktop.NetworkManager", "org.bluez"
 # Quién puede estar llevando la red si no es NetworkManager, por su nombre en el bus del sistema.
 OTHERS = {"net.connman.iwd": "iwd", "net.connman": "ConnMan", "org.freedesktop.network1": "systemd-networkd"}
@@ -43,7 +45,7 @@ def _wait(probe: Callable[[], Any], seconds: float) -> Any:
 
 
 # ---------------------------------------------------------------- estado
-def radios(kind: str = "") -> list[dict[str, bool]]:
+def radios(kind: str = "") -> list[dict[str, Any]]:
     """Interruptores del kernel (rfkill): por programa o físicos."""
     out = []
     for path in sorted(sysfs().glob("rfkill/rfkill*")):
@@ -52,7 +54,7 @@ def radios(kind: str = "") -> list[dict[str, bool]]:
         except OSError:
             continue
         if kind in ("", row["type"]):
-            out.append({"soft": row["soft"] == "1", "hard": row["hard"] == "1"})
+            out.append({"type": row["type"], "soft": row["soft"] == "1", "hard": row["hard"] == "1"})
     return out
 
 
@@ -76,36 +78,61 @@ def _services() -> set[str]:
 def status() -> dict[str, Any]:
     running = _services()
     switches = radios()
+    memory = _memory()
+    if memory.exists() and radios("bluetooth") and not _blocked("bluetooth"):
+        memory.unlink(missing_ok=True)      # lo ha encendido otro programa
+    off = memory.exists()
     return {
         "network": {"ready": MANAGER in running, "installed": bool(shutil.which("nmcli")), "other": next((name for bus, name in OTHERS.items() if bus in running), "")},
         "wifi": {"card": any(sysfs().glob("net/*/phy80211")) or bool(radios("wlan")), "blocked": _blocked("wlan")},
         # Algunos portátiles desconectan la radio al bloquearla: queda el interruptor, pero no el adaptador.
-        "bluetooth": {"card": bool(_adapters() or radios("bluetooth")), "blocked": _blocked("bluetooth"), "ready": BLUEZ in running,
+        "bluetooth": {"card": bool(_adapters() or radios("bluetooth")), "blocked": _blocked("bluetooth"), "off": off, "ready": BLUEZ in running,
                       "installed": Path("/usr/lib/bluetooth/bluetoothd").exists(), "agent": importlib.util.find_spec("gi") is not None},
-        "airplane": bool(switches) and all(r["soft"] or r["hard"] for r in switches),
+        # Tener apagados a la vez el Bluetooth y el Wi-Fi no es el modo avión, si no se ha pedido.
+        "airplane": bool(switches) and all(r["soft"] or r["hard"] for r in switches) and (not off or memory.read_text(encoding="utf-8") == PLANE),
         **(profiles() if MANAGER in running else {"vpn": [], "saved": []}),
     }
 
 
 # ---------------------------------------------------------------- radios
-def _switch(action: str, kind: str) -> None:
-    done = _run("rfkill", action, kind)
+PLANE = "avión"
+
+
+def _memory() -> Path:
+    """Existe mientras el Bluetooth esté apagado a propósito. Dice «avión» si además se ha puesto el modo avión."""
+    return paths.state() / "bluetooth-off"
+
+
+def _switch(action: str, *kinds: str) -> None:
+    done = _run("rfkill", action, *kinds)
     if done.returncode:
         raise RuntimeError(f"No se ha podido cambiar la radio: {done.stderr.strip() or 'rfkill ha fallado'}")
 
 
 def airplane(on: bool) -> None:
-    _switch("block" if on else "unblock", "all")
+    """Al salir del modo avión, el Bluetooth que ya estaba apagado sigue apagado."""
+    off = _memory().exists()
+    if on or not off:
+        _switch("block" if on else "unblock", "all")
+    elif kinds := sorted({r["type"] for r in radios()} - {"bluetooth"}):
+        _switch("unblock", *kinds)
+    if off:
+        paths.write(_memory(), PLANE if on else "")
 
 
 def bluetooth(on: bool) -> None:
-    """Enciende de verdad: quita el bloqueo, arranca el servicio si hace falta y da corriente al adaptador."""
+    """Enciende de verdad: quita el bloqueo, arranca el servicio si hace falta y da corriente al adaptador.
+
+    Al apagar, bloquea la radio: BlueZ enciende todos los adaptadores cada vez que arranca, pero el bloqueo lo guarda el
+    sistema (systemd-rfkill) y lo repone al encender el equipo, antes incluso de la pantalla de entrada.
+    """
     if on:
         blocked = _blocked("bluetooth")
         if blocked == "hard":
             raise RuntimeError(SWITCH.format(what="Bluetooth"))
         if blocked:
             _switch("unblock", "bluetooth")
+        _memory().unlink(missing_ok=True)
         if BLUEZ not in _services():
             if not Path("/usr/lib/bluetooth/bluetoothd").exists():
                 raise RuntimeError("Falta el paquete bluez: sudo pacman -S bluez")
@@ -113,17 +140,25 @@ def bluetooth(on: bool) -> None:
             done = _run("systemctl", "enable", "--now", "bluetooth.service", timeout=120)
             if done.returncode:
                 raise RuntimeError("No se ha podido activar el servicio de Bluetooth: no se ha dado permiso o ha fallado al arrancar.")
-    if not _wait(_adapters, 5 if on else 0):
+    if not _wait(_adapters, 5 if on else 0) and (on or not radios("bluetooth")):
         raise RuntimeError("No aparece ningún adaptador de Bluetooth.")
     for name in _adapters():
         order = ("busctl", "--system", "set-property", BLUEZ, f"/org/bluez/{name}", "org.bluez.Adapter1", "Powered", "b", str(on).lower())
+        if not on:
+            _run(*order, timeout=3)     # se despide de lo conectado; si no contesta, basta el bloqueo
         # Recién desbloqueado, el adaptador tarda un instante en aceptar órdenes.
-        if not _wait(lambda: _run(*order).returncode == 0, 6 if on else 1):
+        elif not _wait(lambda: _run(*order).returncode == 0, 6):
             raise RuntimeError(f"El adaptador no responde: {_run(*order).stderr.strip()[-160:]}")
+    if not on:
+        _switch("block", "bluetooth")
+        paths.write(_memory(), "")
 
 
 def wake_bluetooth() -> None:
     """Quickshell solo ve el Bluetooth si el servicio ya está en marcha cuando arranca. Si no está activado, no hace nada."""
+    if _memory().exists() and not _blocked("bluetooth"):
+        # Apagado a propósito y el sistema no lo ha repuesto: con TLP, por ejemplo, se desactiva systemd-rfkill.
+        _run("rfkill", "block", "bluetooth")
     if (sysfs() / "bluetooth").is_dir():
         _run(*BUS, "StartServiceByName", "su", BLUEZ, "0", timeout=6)
 

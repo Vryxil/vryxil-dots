@@ -19,7 +19,8 @@ Item {
 
     readonly property int index: Math.max(0, notes.indexOf(current))
     readonly property int tail: 84          // papel que se queda dentro
-    readonly property Item reading: leaves.itemAt(index)
+    // Al abrir el sobre los pliegos se crean después que esto: sin mirar cuántos hay, seguiría sin ver el primero.
+    readonly property Item reading: { leaves.count; return leaves.itemAt(index); }
     readonly property real length: strip.height - tail
     // Cuánta tira sigue dentro del sobre: nada si cabe entera; si no, lo justo para tener a la vista lo que se lee.
     property real sunk: length <= room ? 0 : Math.max(0, Math.min(length - room, length - room * 0.56 - (reading ? reading.y + reading.height / 2 : 0)))

@@ -43,7 +43,7 @@ ColumnLayout {
             : !Link.bluetooth?.installed ? "Falta el paquete bluez. Instálalo y vuelve aquí: sudo pacman -S bluez python-gobject"
             : !Link.bluetooth?.ready ? "El servicio está parado. Al encenderlo se te pedirá la contraseña de administrador, solo esta vez."
             : Link.airplane ? "Apagado por el modo avión. Puedes encenderlo sin salir de él."
-            : Link.bluetooth?.blocked ? "El sistema lo tiene bloqueado para ahorrar energía. Al encenderlo se desbloquea." : "Apagado."
+            : Link.bluetooth?.blocked && !Link.bluetooth.off ? "El sistema lo tiene bloqueado para ahorrar energía. Al encenderlo se desbloquea." : "Apagado. Seguirá así al reiniciar."
     }
 
     // Alguien quiere emparejarse con este equipo.

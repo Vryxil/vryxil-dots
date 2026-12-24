@@ -41,7 +41,9 @@ local levels = {
 
 -- Nivel elegido en Ajustes › Apariencia: "full", "calm" o "none".
 function plisse.motion(level)
-    hl.config({ animations = { enabled = level ~= "none", workspace_wraparound = true } })
+    -- Cada escritorio llega desde donde está: uno mayor, por la derecha; uno menor, por la izquierda. Con `wraparound`
+    -- Hyprland lo invierte entre el primero y el último, que con solo dos abiertos es siempre.
+    hl.config({ animations = { enabled = level ~= "none", workspace_wraparound = false } })
     for _, animation in ipairs(levels[level] or {}) do
         animation.enabled = true
         hl.animation(animation)

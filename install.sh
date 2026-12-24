@@ -41,6 +41,8 @@ if [ -z "$here" ]; then
     if [ -d "$here/.git" ]; then
         say "Actualizando la copia de Plissé…"
         git -C "$here" fetch --quiet --depth 1 origin main && git -C "$here" reset --quiet --hard FETCH_HEAD
+        # Solo hace falta la última: sin esto, cada actualización dejaría guardada la anterior.
+        { git -C "$here" reflog expire --expire=now --all && git -C "$here" gc --quiet --prune=now; } || true
     else
         say "Descargando Plissé…"
         mkdir -p "$(dirname "$here")"

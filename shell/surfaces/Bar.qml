@@ -290,7 +290,8 @@ Variants {
                     spacing: 9
                     Repeater {
                         id: tray
-                        model: SystemTray.items
+                        // El de NetworkManager diría lo mismo que el nuestro, que está al lado.
+                        model: ScriptModel { values: SystemTray.items.values.filter(i => i.id !== "nm-applet") }
                         Image {
                             id: trayIcon
                             required property var modelData

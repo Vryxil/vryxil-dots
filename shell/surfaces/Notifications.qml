@@ -204,7 +204,12 @@ Overlay {
                                 Kbd { visible: root.order.length > 1; keys: "← →"; does: "sobres"; ink: place.faint }
                                 Kbd { visible: root.notes.length > 1; keys: "↑ ↓"; does: "avisos"; ink: place.faint }
                                 Kbd { visible: Notifs.opens(root.current); keys: "Intro"; does: "abrir"; ink: place.faint }
-                                Kbd { keys: "Supr"; does: "descartar"; ink: place.faint }
+                                Kbd {
+                                    keys: "Supr"; does: "descartar"
+                                    ink: suprHover.hovered ? place.fresh ? Theme.bloomInk : Theme.ink : place.faint
+                                    HoverHandler { id: suprHover; cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: root.toss() }
+                                }
                             }
                         ]
                     }

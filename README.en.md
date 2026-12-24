@@ -10,7 +10,7 @@
 
 ![Wallpaper gallery](docs/img/galeria.jpg)
 
-Plissé is a complete environment: bar, wallpaper gallery, settings, clipboard, player, notifications, performance, energy, launcher, calendar, session and lock screen, with Kitty, Dolphin and the login screen (SDDM) dressed in the same material. Matte surfaces, grazing light, book typography and a single gesture for everything: unfolding.
+Plissé is a complete environment: bar, wallpaper gallery, settings, clipboard, player, notifications, performance, energy, launcher, file chooser, calendar, session and lock screen, with Kitty, Dolphin and the login screen (SDDM) dressed in the same material. Matte surfaces, grazing light, book typography and a single gesture for everything: unfolding.
 
 | | |
 |---|---|
@@ -20,6 +20,8 @@ Plissé is a complete environment: bar, wallpaper gallery, settings, clipboard, 
 | **Notifications.** One envelope per application, with its letter inside | **Performance.** Each arch that rises is 10% of load |
 | ![Energy, performance profile](docs/img/energia.jpg) | ![Energy, saver profile](docs/img/energia-claro.jpg) |
 | **Energy.** In Rendimiento (performance) the pinwheel unfolds completely and spins | **Energy.** In Ahorro (saver) it folds up and loses its color |
+| ![Opening files](docs/img/archivos.jpg) | ![Saving a file](docs/img/archivos-claro.jpg) |
+| **File chooser.** The one applications open, with a preview | **Saving.** In the wallpaper's colors and sized to your screen |
 | ![Player](docs/img/reproductor.jpg) | ![Clipboard](docs/img/portapapeles.jpg) |
 | **Player.** The pleated edge measures the song | **Clipboard.** Text, images, links and colors |
 | ![Launcher](docs/img/lanzador.jpg) | ![Control panel](docs/img/tocador.jpg) |
@@ -31,7 +33,7 @@ Plissé is a complete environment: bar, wallpaper gallery, settings, clipboard, 
 
 ### Settings
 
-Nine sections in an accordion: display, connectivity, sound, wallpapers, appearance, applications, clipboard, shortcuts and about.
+Nine sections in an accordion: display, connectivity, sound, wallpapers, appearance, applications, clipboard, shortcuts and touchpad, and about.
 
 | | |
 |---|---|
@@ -80,6 +82,10 @@ Only two things live outside your home folder, which is why they ask for adminis
 
 Backups are kept in `~/.local/state/plisse/backups/` (the SDDM one in `/var/lib/plisse/copias/`) and are never deleted. Running the installation again duplicates nothing, and if something fails while copying, everything is rolled back.
 
+### Update
+
+Run the installer again. It copies what is new and **removes what Plissé no longer uses**, including anything left behind by old versions. If you had edited one of those files, it is not deleted: it is set aside in the backups. Your settings, your wallpapers and `user.lua` are left alone.
+
 ### Uninstall
 
 ```bash
@@ -114,7 +120,7 @@ It removes what belongs to Plissé, gives you back what you had and sets aside (
 | `Super` `F` | Maximize |
 | `Super` `⇧` `⌫` | Undo a display test |
 
-The full list is in **Ajustes › Atajos** (Settings › Shortcuts), read live from Hyprland, so it includes yours.
+The full list is in **Ajustes › Atajos y touchpad** (Settings › Shortcuts and touchpad), read live from Hyprland, so it includes yours.
 
 In the gallery: `←` `→` choose, `↑` `↓` change collection, `Enter` applies, `Space` previews without closing, `F` marks a favorite, `Esc` closes. Mouse, wheel and dragging work too.
 
@@ -127,7 +133,8 @@ They go in `~/Pictures/Wallpapers` (your system's pictures folder, whatever its 
 - Everything visual, in **Ajustes** (Settings).
 - Wi-Fi, wired, VPN and Bluetooth, in **Ajustes › Conectividad** (Connectivity).
 - Output, microphone, balance and per-application volume, in **Ajustes › Sonido** (Sound).
-- Which program opens what, in **Ajustes › Aplicaciones** (Applications).
+- Which program opens what, and which window is used to choose files, in **Ajustes › Aplicaciones** (Applications).
+- Scrolling with two fingers or along the touchpad edge, and in which direction, in **Ajustes › Atajos y touchpad** (Shortcuts and touchpad).
 - Hyprland, in `~/.config/hypr/user.lua`: it loads last and always wins.
 - Kitty, in `~/.config/kitty/kitty.conf`, between the two Plissé blocks.
 - Everything in the interface can also be done from the terminal: `plisse --help`.
@@ -140,7 +147,7 @@ plisse doctor
 
 ## Documentation
 
-- [Usage](docs/en/usage.md): settings, displays, connectivity, sound, notifications, performance, energy, clipboard, privacy and the `plisse` command.
+- [Usage](docs/en/usage.md): settings, displays, connectivity, sound, notifications, performance, energy, files, touchpad, clipboard, privacy and the `plisse` command.
 - [Design](docs/en/design.md): the idea, the shape, the motion and the color.
 - [Architecture](docs/en/architecture.md): components, flow, technologies chosen and discarded, development.
 - [Limitations](docs/en/limitations.md): what cannot be done, and what is done instead.

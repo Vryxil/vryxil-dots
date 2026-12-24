@@ -40,6 +40,13 @@ DEFAULTS: dict[str, Any] = {
     "apps": {
         "terminal": "kitty.desktop",    # el resto de aplicaciones vive en mimeapps.list, donde lo leen todos
     },
+    "touchpad": {
+        "scroll": "fingers",            # fingers (dos dedos) | edge (un dedo por el borde)
+        "natural": True,                # el contenido sigue a los dedos
+    },
+    "files": {
+        "picker": True,                 # el selector de archivos de Plissé; si no, el de GTK
+    },
     "clipboard": {
         "enabled": True,
         "persist": "session",           # session (memoria) | disk
@@ -60,6 +67,7 @@ CHOICES = {
     "appearance.source": ("wallpaper", "preset"),
     "appearance.preset": tuple(presets.PRESETS),
     "appearance.motion": ("full", "calm", "none"),
+    "touchpad.scroll": ("fingers", "edge"),
     "clipboard.persist": ("session", "disk"),
 }
 

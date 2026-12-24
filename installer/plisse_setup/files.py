@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +21,7 @@ from typing import Any
 from plisse import paths
 
 OPEN, CLOSE = "# >>> plisse >>>", "# <<< plisse <<<"
+TEMP = ".plisse-nuevo"              # cómo acaba un archivo a medio escribir
 
 
 def record_file() -> Path:
@@ -68,12 +70,16 @@ class Plan:
     copies: list[Copy]
     blocks: list[Block]
     folders: list[Path]
+    code: list[Path] = field(default_factory=list)          # carpetas solo de Plissé: lo que sobra en ellas es suyo
     create: list[Copy] = field(default_factory=list)
     update: list[Copy] = field(default_factory=list)
     replace: list[Copy] = field(default_factory=list)       # existe y no es nuestro: antes, copia
     same: list[Copy] = field(default_factory=list)
     kept: list[Copy] = field(default_factory=list)
     stale: list[Path] = field(default_factory=list)         # de una versión anterior, sin modificar
+    aside: list[Path] = field(default_factory=list)         # de una versión anterior, pero cambiados: antes, copia
+    gone: list[str] = field(default_factory=list)           # ya no están: solo falta olvidarlos
+    junk: list[Path] = field(default_factory=list)          # cachés de Python sin dueño y archivos a medio escribir
     edits: list[Block] = field(default_factory=list)
 
     def compare(self, record: dict[str, Any]) -> "Plan":
@@ -95,14 +101,36 @@ class Plan:
         wanted = {str(c.target) for c in self.copies}
         for name, row in known.items():
             path = Path(name)
-            if name not in wanted and path.is_file() and digest(path) == row["sha"]:
-                self.stale.append(path)
+            if name in wanted or row.get("yours"):
+                continue
+            if path.is_file():
+                (self.stale if digest(path) == row["sha"] else self.aside).append(path)
+            elif not row.get("original"):
+                self.gone.append(name)
+        self._sweep(wanted, set(known))
         self.edits = [b for b in self.blocks if _with_block(_text(b.target), b) != _text(b.target)]
         return self
 
+    def _sweep(self, wanted: set[str], known: set[str]) -> None:
+        """Lo que el registro no sabe: restos de Python, de una instalación interrumpida o de un registro perdido."""
+        self.junk += [temp for c in self.copies if (temp := c.target.with_name(f".{c.target.name}{TEMP}")).is_file()]
+        # Una carpeta enlazada es de quien la enlazó: ahí no se busca.
+        for path in (p for folder in self.code if not folder.is_symlink() for p in sorted(folder.rglob("*")) if p.is_file() or p.is_symlink()):
+            if str(path) in wanted or str(path) in known or path in self.junk:
+                continue
+            if path.suffix == ".pyc":
+                # Vale si es de este Python y su módulo sigue existiendo.
+                module, tag = path.name.split(".")[:2]
+                if tag != sys.implementation.cache_tag or str(path.parent.parent / f"{module}.py") not in wanted:
+                    self.junk.append(path)
+            elif path.name.endswith(TEMP):
+                self.junk.append(path)
+            elif not path.name.startswith("."):
+                self.aside.append(path)
+
     @property
     def idle(self) -> bool:
-        return not (self.create or self.update or self.replace or self.stale or self.edits)
+        return not (self.create or self.update or self.replace or self.stale or self.aside or self.edits)
 
 
 def _text(path: Path) -> str:
@@ -172,7 +200,7 @@ class Session:
         if target.is_symlink():
             target.unlink()         # el enlace ya está en la copia; su destino no se toca
         data = copy.content()
-        temp = target.with_name(f".{target.name}.plisse-nuevo")
+        temp = target.with_name(f".{target.name}{TEMP}")
         temp.write_bytes(data)
         temp.chmod(0o755 if copy.executable else 0o644)
         os.replace(temp, target)
@@ -202,15 +230,38 @@ class Session:
         paths.write(target, _with_block(_text(target), block))
         self.record["blocks"].setdefault(str(target), {"existed": existed, "bare": bool(before) and not before.endswith("\n")})
 
-    def drop(self, path: Path) -> None:
-        self.undo.append(("file", path, self._scratch(path)))
+    def drop(self, path: Path, keep: bool = False) -> None:
+        """Retira lo que ya no se usa. `keep`: está cambiado, así que antes se guarda una copia."""
+        self.undo.append(("file", path, self.backup(path) if keep else self._scratch(path)))
         path.unlink()
-        self.record["files"].pop(str(path), None)
+        original = self.record["files"].pop(str(path), {}).get("original")
+        if original and (Path(original).exists() or Path(original).is_symlink()):
+            shutil.copy2(original, path, follow_symlinks=False)     # vuelve el que había antes de Plissé
+
+    def tidy(self, folders: list[Path]) -> None:
+        """Quita las carpetas que se han quedado vacías, si son solo de Plissé o si las creó él."""
+        ours = {Path(f) for f in self.record["folders"]} - set(folders)
+        for top in folders:
+            if not top.is_symlink():
+                ours |= {p for p in top.rglob("*") if p.is_dir() and not p.is_symlink()}
+        dropped = {p.parent for kind, p, _ in self.undo if kind == "file" and not p.exists()}
+        for folder in sorted(ours, reverse=True):       # de dentro afuera
+            if folder.is_dir() and not any(folder.iterdir()) and (folder in dropped or any(t in folder.parents for t in folders)):
+                folder.rmdir()
+                dropped.add(folder.parent)
+        self.record["folders"] = [f for f in self.record["folders"] if Path(f).is_dir()]
 
     def commit(self, **extra: Any) -> None:
         self.record.update(extra, date=self.stamp)
         paths.write(record_file(), json.dumps(self.record, ensure_ascii=False, indent=1), 0o600)
-        shutil.rmtree(paths.state() / "backups" / f".{self.stamp}", ignore_errors=True)
+        # Las copias de trabajo: las de esta vez y las de alguna que se cortara a medias.
+        vault = paths.state() / "backups"
+        for scratch in vault.glob(".*"):
+            shutil.rmtree(scratch, ignore_errors=True)
+        try:
+            vault.rmdir()           # solo si no hay ninguna copia tuya
+        except OSError:
+            pass
 
     def rollback(self) -> int:
         """Deshace en orden inverso todo lo de esta ejecución."""

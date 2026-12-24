@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, energy, icons, library, link, perf, settings, sound, theme
+from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, energy, files, icons, library, link, perf, portal, settings, sound, theme, touchpad
 from plisse.color import extract, palette, presets
 from plisse.targets import gtk, ini, kde
 
@@ -793,6 +793,69 @@ class Link(Home):
         self.assertFalse([c for c in self.calls if "systemctl" in c], "si ya está en marcha no se pide permiso")
         self.assertTrue(self.calls[-1].endswith("/org/bluez/hci0 org.bluez.Adapter1 Powered b true"))
 
+    def block(self, action):
+        """Hace de rfkill: aplica la última orden a los interruptores de mentira."""
+        def act():
+            kinds = self.calls[-1].split()[2:]
+            for path in (self.sys / "rfkill").glob("rfkill*"):
+                if kinds == ["all"] or (path / "type").read_text().strip() in kinds:
+                    (path / "soft").write_text("1\n" if action == "block" else "0\n")
+            return 0, "", ""
+        return act
+
+    def test_bluetooth_stays_off_after_a_restart(self):
+        """BlueZ enciende todos los adaptadores al arrancar: apagado es bloqueado, que es lo que el sistema recuerda."""
+        self.adapter()
+        self.switch("rfkill0", "bluetooth")
+        self.switch("rfkill1", "wlan")
+        self.answers = {"ListNames": (0, self.NAMES.format(link.BLUEZ), ""), "rfkill block": self.block("block"), "rfkill unblock": self.block("unblock")}
+        link.bluetooth(False)
+        self.assertTrue(self.calls[-2].endswith("Powered b false"), "primero se despide de lo conectado")
+        self.assertEqual(self.calls[-1], "rfkill block bluetooth")
+        now = link.status()
+        self.assertEqual((now["bluetooth"]["blocked"], now["bluetooth"]["off"], now["airplane"]), ("soft", True, False))
+
+        # Si el sistema lo ha repuesto no se hace nada. Si no (con TLP se desactiva systemd-rfkill), se vuelve a bloquear.
+        self.calls.clear()
+        link.wake_bluetooth()
+        self.assertFalse([c for c in self.calls if "rfkill" in c])
+        self.switch("rfkill0", "bluetooth")
+        link.wake_bluetooth()
+        self.assertEqual([c for c in self.calls if "rfkill" in c], ["rfkill block bluetooth"])
+
+        link.bluetooth(True)
+        self.assertFalse(link.status()["bluetooth"]["off"])
+        self.calls.clear()
+        link.wake_bluetooth()
+        self.assertFalse([c for c in self.calls if "rfkill" in c])
+
+    def test_airplane_mode_respects_a_bluetooth_already_off(self):
+        self.adapter()
+        self.switch("rfkill0", "bluetooth")
+        self.switch("rfkill1", "wlan")
+        self.answers = {"rfkill block": self.block("block"), "rfkill unblock": self.block("unblock")}
+        link.bluetooth(False)
+        self.switch("rfkill1", "wlan", soft=1)
+        self.assertFalse(link.status()["airplane"], "tener las dos radios apagadas no es el modo avión")
+        link.airplane(True)
+        self.assertTrue(link.status()["airplane"])
+        link.airplane(False)
+        now = link.status()
+        self.assertEqual((now["airplane"], now["wifi"]["blocked"], now["bluetooth"]["blocked"]), (False, "", "soft"))
+        # Lo enciende otro programa: deja de estar apagado a propósito.
+        self.switch("rfkill0", "bluetooth")
+        self.assertFalse(link.status()["bluetooth"]["off"])
+        link.airplane(True)
+        link.airplane(False)
+        self.assertEqual(link.status()["bluetooth"]["blocked"], "")
+
+    def test_bluetooth_turns_off_even_if_the_service_does_not_answer(self):
+        self.adapter()
+        self.switch("rfkill0", "bluetooth")
+        self.answers["busctl"] = (124, "", "no responde")
+        link.bluetooth(False)
+        self.assertEqual(self.calls[-1], "rfkill block bluetooth")
+
     def test_bluetooth_physical_switch_is_explained(self):
         self.adapter()
         self.switch("rfkill0", "bluetooth", hard=1)
@@ -840,6 +903,187 @@ class Link(Home):
             link.forget("b")
         link.forget("a")
         self.assertEqual([c for c in self.calls if "delete" in c], ["nmcli connection delete a"], "solo se olvidan redes Wi-Fi")
+
+
+class Touchpad(Home):
+    def setUp(self):
+        super().setUp()
+        self.lua = self.home / ".config/hypr/user.lua"
+        self.lua.parent.mkdir(parents=True)
+        self.made = self.home / ".config/hypr/plisse/generated/touchpad.lua"
+
+    def test_choices_are_kept_and_applied_live(self):
+        sent = []
+        with mock.patch.object(touchpad.hypr, "available", return_value=True), mock.patch.object(touchpad.hypr, "run", sent.append):
+            touchpad.choose("scroll", "edge")
+            touchpad.choose("natural", False)
+        self.assertEqual(settings.get("touchpad"), {"scroll": "edge", "natural": False})
+        self.assertIn('scroll_method = "edge", touchpad = { natural_scroll = false }', self.made.read_text())
+        self.assertIn(sent[-1].strip(), self.made.read_text())
+        touchpad.choose("scroll", "fingers")
+        self.assertIn('scroll_method = ""', self.made.read_text())
+        with self.assertRaises(ValueError):
+            touchpad.choose("scroll", "codo")
+
+    def test_user_lua_rules(self):
+        self.lua.write_text('hl.config({ input = { natural_scroll = true, -- el del ratón\n  -- scroll_method = "edge",\n } })\n')
+        self.assertEqual(touchpad.pinned(), [])
+        self.lua.write_text("hl.config({ input = { touchpad = { tap_to_click = false, natural_scroll = false } } })\n")
+        self.assertEqual(touchpad.pinned(), ["natural"])
+        with self.assertRaisesRegex(RuntimeError, "user.lua"):
+            touchpad.choose("natural", True)
+        sent = []
+        with mock.patch.object(touchpad.hypr, "available", return_value=True), mock.patch.object(touchpad.hypr, "run", sent.append):
+            touchpad.choose("scroll", "edge")
+        self.assertEqual(sent, ['hl.config({ input = { scroll_method = "edge" } })\n'])     # lo tuyo ni se toca
+
+    def test_only_touchpads_count(self):
+        pads = self.home / "input"
+        real = Path
+
+        def device(name, properties, keys):
+            (pads / name / "capabilities").mkdir(parents=True)
+            (pads / name / "properties").write_text(properties + "\n")
+            (pads / name / "capabilities/key").write_text(keys + "\n")
+
+        with mock.patch.object(touchpad, "Path", lambda p: real(str(p).replace("/sys/class/input", str(pads)))):
+            self.assertFalse(touchpad.present())
+            device("input1", "0", "1f0000 0 0 0 0")                 # ratón
+            device("input2", "2", "400 0 0 0 0 0")                  # pantalla táctil
+            device("input3", "1", "1c03 0 0 0 0 0")                 # tableta con lápiz
+            self.assertFalse(touchpad.present())
+            device("input4", "5", "e520 10000 0 0 0 0")
+            self.assertTrue(touchpad.present())
+
+
+class Files(Home):
+    """El selector de archivos, sin D-Bus ni interfaz: lo que se pide, lo que se enseña y lo que se devuelve."""
+
+    def setUp(self):
+        super().setUp()
+        self.desk = self.home / "Fotos"
+        for name in ("foto 10.jpg", "foto 9.jpg", "Ábaco.png", "notas.txt", ".oculto.jpg", "sin extensión"):
+            self.put(name)
+        Image.new("RGB", (900, 600), "#446677").save(self.desk / "foto 9.jpg")
+        self.put("viaje/lisboa/foto del río.jpg")
+        (self.desk / "Zeta").mkdir()
+        self.told, self.end, self.jobs = [], [], []
+        self.bell = threading.Event()
+
+    def put(self, name, text="x"):
+        path = self.desk / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return str(path)
+
+    def ask(self, mode="open", **more):
+        def post(work, *args):
+            self.jobs.append((work, args))
+            self.bell.set()
+        dialog = portal.Dialog({"mode": mode, "folder": str(self.desk), **more}, self.told.append, post, lambda *end: self.end.append(end))
+        self.wait("folder")
+        return dialog
+
+    def wait(self, kind):
+        """Hace de bucle principal hasta que llega un mensaje de esa clase, y lo devuelve."""
+        for _ in range(500):
+            while self.jobs:
+                work, args = self.jobs.pop(0)
+                work(*args)
+            if found := next((m for m in self.told if kind in m), None):
+                self.told.remove(found)
+                return found[kind]
+            self.bell.wait(0.01)
+            self.bell.clear()
+        self.fail(f"no ha llegado {kind}")
+
+    def names(self, rows):
+        return [r["n"] for r in rows["entries"]]
+
+    def test_order_and_filters(self):
+        rows = files.listing(str(self.desk))
+        self.assertEqual(self.names(rows), ["viaje", "Zeta", "Ábaco.png", "foto 9.jpg", "foto 10.jpg", "notas.txt", "sin extensión"])
+        with mock.patch.object(files, "mime", lambda n: {"jpg": "image/jpeg", "png": "image/png", "txt": "text/plain"}.get(n.lower().rpartition(".")[2], "")):
+            for rules in ([(1, "image/*")], [(0, "*.[jJ][pP][gG]"), (0, "*.PNG")]):
+                only = files.Filter("Imágenes", rules)
+                self.assertTrue(only.pictures)
+                seen = files.listing(str(self.desk), only=only)
+                self.assertEqual((self.names(seen), seen["rest"]), (["viaje", "Zeta", "Ábaco.png", "foto 9.jpg", "foto 10.jpg"], 2))
+            self.assertEqual(files.Filter("PNG", [(0, "*.png")]).rename("mar.jpg"), "mar.png")
+            self.assertEqual(files.Filter("Todo", [(0, "*")]).rename("mar.jpg"), "mar.jpg")
+        self.assertEqual(self.names(files.listing(str(self.desk), dirs=True)), ["viaje", "Zeta"])
+        self.assertIn(".oculto.jpg", self.names(files.listing(str(self.desk), hidden=True)))
+        self.assertTrue(files.listing(str(self.desk / "nada"))["error"])
+
+    def test_search_ignores_accents_and_goes_down(self):
+        found = list(files.find(str(self.desk), "rio FOTO"))
+        self.assertEqual([f["p"] for f in found], [str(self.desk / "viaje/lisboa/foto del río.jpg")])
+
+    def test_names_that_are_not_text_survive_the_trip(self):
+        raw = os.fsencode(self.desk) + b"/caf\xe9 #1.txt"
+        with open(raw, "wb"):
+            pass
+        name = next(r["n"] for r in files.listing(str(self.desk))["entries"] if r["n"].startswith("caf"))
+        json.dumps(name).encode()
+        self.assertEqual(os.fsencode(files.real(str(self.desk / name))), raw)
+        self.assertTrue(files.uri(os.fsdecode(raw)).endswith("/caf%E9%20%231.txt"))
+        self.assertEqual(files.local(files.uri(os.fsdecode(raw))), os.fsdecode(raw))
+
+    def test_opening(self):
+        one, two = str(self.desk / "foto 9.jpg"), str(self.desk / "foto 10.jpg")
+        dialog = self.ask(multiple=True, choices=[{"id": "ro", "label": "Solo lectura", "options": [], "value": "false"}])
+        dialog.heard({"accept": [one, str(self.desk / "borrada.jpg")]})
+        self.assertIn("borrada.jpg", self.wait("oops"))
+        dialog.heard({"accept": [one, two], "choices": {"ro": "true", "otra": "x"}})
+        self.assertEqual(self.end, [(0, {"paths": [one, two], "filter": 0, "choices": {"ro": "true"}})])
+        dialog.heard({"cancel": True})
+        self.assertEqual(len(self.end), 1, "se contesta una sola vez")
+        self.end.clear()
+        dialog = self.ask()
+        dialog.heard({"accept": [str(self.desk / "viaje")]})
+        self.assertEqual(self.wait("folder")["path"], str(self.desk / "viaje"), "una carpeta se abre, no se devuelve")
+        dialog.heard({"cancel": True})
+        self.assertEqual(self.end, [(1, {})])
+
+    def test_saving_asks_before_replacing(self):
+        dialog = self.ask("save", name="notas.txt")
+        dialog.heard({"accept": [], "name": "notas.txt"})
+        self.assertEqual((self.wait("confirm"), self.end), ("notas.txt", []))
+        for bad in ("", "..", "x" * 300):
+            dialog.heard({"accept": [], "name": bad})
+            self.assertTrue(self.wait("oops"))
+        dialog.heard({"accept": [], "name": "notas.txt", "sure": True})
+        self.assertEqual(self.end[0][1]["paths"], [str(self.desk / "notas.txt")])
+        self.end.clear()
+        self.ask("files", names=["notas.txt", "notas.txt", "../fuera.txt"]).heard({"accept": []})
+        self.assertEqual([os.path.relpath(p, self.desk) for p in self.end[0][1]["paths"]], ["notas (1).txt", "notas (2).txt", "fuera.txt"])
+
+    def test_it_remembers_where_it_was(self):
+        self.ask("folder").heard({"accept": [str(self.desk / "Zeta")]})
+        self.assertEqual(self.end[0][1]["paths"], [str(self.desk / "Zeta")])
+        portal.Dialog({"mode": "folder", "folder": "/no/existe"}, self.told.append, lambda f, *a: self.jobs.append((f, a)), lambda *e: None)
+        self.assertEqual(self.wait("folder")["path"], str(self.desk / "Zeta"))
+        # Un archivo de memoria estropeado no impide abrir nada.
+        portal.Memory().file.write_text('{"sort": 3, "last": [], "tiles": "sí"}')
+        self.assertEqual(portal.Memory().data, portal.Memory.DEFAULTS)
+
+    def test_thumbnails_are_shared_with_dolphin(self):
+        photo = str(self.desk / "foto 9.jpg")
+        with mock.patch.object(files, "mime", lambda n: "image/jpeg"):
+            file, measures = files.thumb(photo)
+            self.assertEqual((measures, Path(file).parent), ("900 × 600", files.cache_folder() / "large"))
+            with Image.open(file) as small:
+                self.assertEqual(max(small.size), 256)
+            before = os.stat(file).st_mtime_ns
+            self.assertEqual(files.thumb(photo)[0], file)
+            self.assertEqual(os.stat(file).st_mtime_ns, before, "no se hace dos veces")
+            for when in range(1_700_000_000, 1_700_000_080):         # detrás de la fecha puede haber un byte que parezca otra cifra
+                os.utime(photo, (when, when))
+                made = files.thumb(photo)[0]
+                self.assertEqual(files.cached(photo, os.stat(photo), 256), made)
+            os.utime(photo, (1, 1))
+            self.assertEqual(files.cached(photo, os.stat(photo), 256), "", "si la foto cambia, la miniatura ya no vale")
+            self.assertEqual(files.thumb(self.put("rota.jpg")), ("", ""))
 
 
 class Sound(Home):

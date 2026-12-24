@@ -9,13 +9,13 @@ hl.window_rule({
     no_focus = true,
 })
 
--- Diálogos y utilidades: flotan centrados.
+-- Diálogos y utilidades: flotan centrados y nunca son más grandes que la pantalla, tampoco en un portátil pequeño.
 for i, match in ipairs({
     { modal = true },
     { class = "^(org\\.pulseaudio\\.pavucontrol|nm-connection-editor|blueman-manager|org\\.kde\\.polkit.*|xdg-desktop-portal.*)$" },
     { title = "^(Abrir archivo|Guardar como|Open File|Save As|Propiedades de .*|Copiando.*|Moviendo.*|Progress Dialog.*)$" },
 }) do
-    hl.window_rule({ name = "plisse-dialogo-" .. i, match = match, float = true, center = true })
+    hl.window_rule({ name = "plisse-dialogo-" .. i, match = match, float = true, center = true, max_size = { "monitor_w*0.92", "monitor_h*0.86" } })
 end
 
 -- Vídeo en miniatura: flota, se queda a la vista y conserva la proporción.

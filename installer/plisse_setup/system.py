@@ -20,12 +20,15 @@ REQUIRED = {
     "archlinux-xdg-menu": "«Abrir con» en Dolphin", "qt6-wayland": "Qt en Wayland", "qt6-svg": "iconos",
     "qt6-imageformats": "fondos WEBP", "wireplumber": "volumen", "hyprpolkitagent": "permisos de administrador",
     "xdg-desktop-portal-hyprland": "compartir pantalla", "xdg-desktop-portal-gtk": "modo claro/oscuro en Firefox y otros navegadores",
+    "python-gobject": "selector de archivos y códigos al emparejar por Bluetooth",
     "xdg-user-dirs": "carpetas personales", "xdg-utils": "abrir enlaces",
 }
 # Recomendados: cada uno añade algo concreto y se pueden rechazar en bloque.
 OPTIONAL = {
     "kimageformats": "fondos AVIF, HEIC y JXL", "ffmpegthumbs": "miniaturas de vídeo en Dolphin",
 }
+# Los que instaló alguna versión anterior y ya no usa nada de Plissé.
+RETIRED = ("playerctl",)            # la 1.0.0; ahora la música va por MPRIS
 
 
 def run(*args: str, timeout: float = 20) -> str:
@@ -64,6 +67,28 @@ def missing(packages) -> list[str]:
     return run("pacman", "-T", *packages).split()
 
 
+def retired(ours: list[str], config: Path) -> list[str]:
+    """De los que instaló Plissé, los que ya no hacen falta: ni a él, ni a otro programa, ni a tus atajos."""
+    try:
+        yours = (config / "hypr/user.lua").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        yours = ""
+    return [p for p in RETIRED if p in ours and p not in yours and re.search(r"^Required By\s*: None$", run("pacman", "-Qi", p), re.M)]
+
+
+def chooser() -> bool:
+    """Si el selector de archivos de Plissé puede funcionar: habla por D-Bus con python-gobject."""
+    return run("/usr/bin/env", "python3", "-c", "from gi.repository import Gio; print('sí')").strip() == "sí"
+
+
+def doorbell() -> None:
+    """D-Bus y el portal solo miran sus archivos al arrancar: se les avisa de que han cambiado."""
+    if not os.environ.get("DBUS_SESSION_BUS_ADDRESS") and not Path(os.environ.get("XDG_RUNTIME_DIR", "/nada"), "bus").exists():
+        return
+    run("busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ReloadConfig", timeout=5)
+    run("systemctl", "--user", "try-restart", "xdg-desktop-portal.service", timeout=15)
+
+
 def helper() -> str:
     return next((h for h in ("paru", "yay") if shutil.which(h)), "")
 
@@ -73,7 +98,7 @@ def optional() -> dict[str, str]:
     if any(Path("/sys/class/backlight").glob("*")):
         extra["brightnessctl"] = "brillo de la pantalla"
     if any(Path("/sys/class/bluetooth").glob("hci*")) or any(p.read_text().strip() == "bluetooth" for p in Path("/sys/class/rfkill").glob("*/type")):
-        extra |= {"bluez": "Bluetooth", "python-gobject": "códigos al emparejar por Bluetooth"}
+        extra["bluez"] = "Bluetooth"
     # Al arrancar detendría a cualquiera de estos: a quien ya use uno no se le ofrece. tuned-ppd y tlp-pd cuentan como instalado.
     if not any(map(shutil.which, ("tlp", "auto-cpufreq", "tuned-adm", "system76-power"))):
         extra["power-profiles-daemon"] = "perfiles de energía"

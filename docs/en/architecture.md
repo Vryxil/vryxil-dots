@@ -6,12 +6,14 @@
 install.sh · uninstall.sh   entry points; they set up Python and delegate to installer/
 installer/plisse_setup/     plan, backups, record, rollback, presentation
 bin/plisse                  command launcher
-lib/plisse/                 Python engine (standard library + Pillow)
+lib/plisse/                 Python engine (standard library, Pillow and PyGObject)
   color/                      OKLCH, extraction, palette and fixed palettes
   targets/                    Hyprland, Kitty, KDE/Dolphin, hyprlock, GTK, SDDM
   library · display · clipboard · theme · icons · apps · settings · doctor · cli
   link · pairing              radios, hidden networks, VPN and Bluetooth codes; Quickshell provides the lists
   sound · perf                cards, ports and sound tests; sensors, graphics and the heaviest applications
+  files · portal              file chooser: folders, search and thumbnails; each application's request
+  touchpad                    two fingers or the edge, and the direction
   energy                      who manages the power profiles, and changing them
   brightness.sh               dimming on idle and brightness keys when the interface is not running
   ddc                         external monitor brightness over the video cable (DDC/CI)
@@ -23,7 +25,7 @@ shell/                      QML interface for Quickshell
   design/                     design system: Sheet, Pleat, Button, Toggle…
   surfaces/                   screens: Gallery, Settings, Clipboard, Player, Bar…
   shaders/                    fold, leaf, stage, niche, pinwheel, envelope, letter (GLSL and compiled .qsb)
-config/                     hypr/, kitty/, dolphin/, sddm/
+config/                     hypr/, kitty/, dolphin/, portal/, sddm/
 share/                      original wallpapers, typefaces and icons
 tools/                      icon and wallpaper generators
 tests/                      tests and tests/check.sh
@@ -51,6 +53,7 @@ Each target fails on its own and its result goes into `theme-report.json`, which
 | `~/.config/plisse/settings.json` | Settings |
 | `~/.config/hypr/plisse/` | Hyprland configuration; `generated/` is rewritten |
 | `~/.local/state/plisse/` | Current wallpaper, palette, favorites, log and backups |
+| `~/.local/share/xdg-desktop-portal/` · `dbus-1/services/` | Three files that introduce the file chooser to applications |
 | `~/.local/share/icons/Plisse/` · `Plisse-THEME/` | Pleated folders, alone or combined with another theme (links, not copies) |
 | `~/.cache/plisse/` | Previews; safe to delete |
 | `$XDG_RUNTIME_DIR/plisse/` | Clipboard history for the session |
@@ -81,11 +84,23 @@ The theme holds no second copy of the design: the installer assembles it from th
 
 Hyprland does not offer it and the kernel only accepts it from whoever controls the screen. `screen-range` briefly borrows Hyprland's descriptor (`pidfd_getfd`), changes the *Broadcast RGB* property and exits. It only looks at processes belonging to the caller, only accepts three values and takes no paths. The change goes through the same 15-second test as the other display settings.
 
+## File chooser
+
+Applications ask `xdg-desktop-portal` for files, and `hyprland-portals.conf` tells it that Plissé handles that part. D-Bus then starts `plisse portal`, which reads folders, searches, makes thumbnails and decides; the interface only draws. They talk over a socket, one JSON line per message. After two minutes without work the process exits.
+
+Nobody is left unable to choose: if the interface is missing, does not answer within two and a half seconds or crashes with the window open, the same request goes to the GTK chooser. And if `python-gobject` is missing, the installer does not announce it. Your own `~/.config/xdg-desktop-portal/hyprland-portals.conf`, if you have one, wins.
+
+## Updating
+
+The installer records every file it copies and its fingerprint. When run again it removes the ones the new version no longer ships if they are as it left them, and sets aside in the backups the ones you changed. In its own folders it also looks for what the record does not know: Python caches of modules that no longer exist or of another Python version, and half-written files from an interrupted installation. Packages it installed and no longer uses are offered for removal, only if nothing else depends on them.
+
 ## Processes
 
 In a session there is **one** Quickshell instance, a clipboard watcher with two `wl-paste`, `hypridle` and the permission agent. All of them check whether they already exist before starting. The one that handles Bluetooth codes only lives while its tab is open. The same goes for `plisse sound watch` and `plisse perf watch`, which only measure while **Sonido** (sound) or **Rendimiento** (performance) is being viewed. `plisse ddc serve` handles external monitors: it starts with the first brightness command and exits after 20 seconds of disuse. While alive it does not wake up: it waits for commands, and out of a burst keeps the last one, so as not to flood the cable. Hyprland launches the permanent ones once per session, not on every reload.
 
 Notifications on hold do not poll either. Fullscreen is reported by the windows themselves, and for the lock `plisse lock` gives its process number, which `hyprlock` inherits, and a `waitpid` sleeps until it ends. New audio streams are only watched while on hold. They are silenced with `softMute`, which is separate from the mixer's mute and which WirePlumber does not save.
+
+Bluetooth being off is remembered with `rfkill`: systemd saves that block on shutdown and restores it on boot, before BlueZ turns anything on.
 
 At rest there is no timer left measuring anything: Performance reads `/proc` every two seconds, but only while it is open. All of Plissé, left alone, uses around 0.1% of one core.
 
@@ -106,6 +121,7 @@ The gesture of opening an envelope comes from a single value, `lift`, from 0 to 
 | **Own color engine** | Guarantees contrast in both modes and has its own character. | matugen and pywal: they give the Material look or palettes without guaranteed contrast. |
 | **NetworkManager and BlueZ, through Quickshell** | Almost everyone uses them and they report every change without being polled. NetworkManager is not installed on its own: changing who manages the network is your decision. | nm-applet and blueman: other windows with another design. |
 | **power-profiles-daemon** | It reports every change over D-Bus, asks for no password, and TLP and TuneD offer the same interface. It starts by itself when used. | Writing to `/sys`: it needs administrator rights and clashes with whoever already manages power. |
+| **Own file chooser** | The portal lets you choose who handles it, so every application that asks sees it. It fits any screen and follows the palette. | The GTK one: it takes neither the palette nor a smaller size. The KDE one: it needs Plasma services. |
 | **cliphist + wl-clipboard** | Reliable, small, with text and images. | A history of our own: more code with no advantage. |
 | **plasma-integration + Breeze** | Dolphin reads the KDE scheme and repaints live, without losing features. | Kvantum and qt6ct: they break part of the KDE integration. |
 | **Configuration in Lua** | It is Hyprland's current format. | `hyprland.conf`: the previous format. |

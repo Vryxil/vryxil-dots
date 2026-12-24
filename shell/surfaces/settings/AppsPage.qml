@@ -44,4 +44,10 @@ Page {
         Layout.fillWidth: true
         Layout.maximumWidth: 640
     }
+    Setting {
+        Layout.topMargin: 14
+        title: "Elegir archivos con Plissé"
+        note: Config.data.files?.picker ?? true ? "Abrir, guardar y elegir carpeta, con los colores del fondo y a la medida de la pantalla." : "Las aplicaciones usan la ventana de GTK."
+        Toggle { checked: Config.data.files?.picker ?? true; onToggled: v => Config.set("files", "picker", v) }
+    }
 }

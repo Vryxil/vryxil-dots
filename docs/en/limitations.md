@@ -18,9 +18,13 @@ What cannot be done today, or not entirely, and what is done instead.
 
 **Networks.** Choosing networks requires NetworkManager; with iwd, systemd-networkd or others, the section says so and [the steps to switch](usage.md#if-another-program-manages-the-network) are manual. Company or university networks, which ask for a user name or certificate, are added with `nm-connection-editor` and then used from here. A VPN must have its password saved. You cannot share the connection or change the IP or DNS by hand.
 
-**Bluetooth.** Without `python-gobject` only devices that use no code can be paired. Files are not sent or received. BlueZ barely explains why a connection fails, so the message is generic. If the service is started with the session already open, the interface restarts once to see it.
+**Bluetooth.** Without `python-gobject` only devices that use no code can be paired. Files are not sent or received. BlueZ barely explains why a connection fails, so the message is generic. If the service is started with the session already open, the interface restarts once to see it. Turned off from Plissé it stays blocked in the system, which is what keeps it off after a restart: `bluetoothctl power on` does not turn it on; do it from here or with `rfkill unblock bluetooth`.
+
+**Touchpad.** The edge and two fingers do not work at the same time: the driver only accepts one method. Some models do not offer the edge. The strip and its width are decided by the driver.
 
 **Default applications.** Each program can ignore them: some ask or bring their own list. Plissé's colors only dress Kitty and Dolphin; if you choose another terminal or file manager, they keep their own. A GTK application that opens a console program uses the terminal it knows, not the chosen one.
+
+**File chooser.** It is seen by applications that ask the system: Chromium and the browsers derived from it, Electron ones and Flatpak ones. [Firefox](usage.md#file-chooser) needs a setting. Those that bring their own window keep it: KDE's show Plissé's colors, and GTK's their own, but never larger than the screen. It does not delete or rename files, and only makes thumbnails of images; video ones appear if Dolphin already made them. If the interface is not running, the GTK window appears.
 
 **Clipboard.** Text you copy by hand from a web page carries no secret marker. If it is an ordinary password, Plissé cannot tell it apart: use private mode. Per-application exclusions look at the active window at the moment of copying.
 
