@@ -13,14 +13,13 @@ Scope {
     property bool veil: true            // oscurece levemente lo que queda detrás
     property int openMs: 620
     property int closeMs: 300
-    property bool linear: false         // la pantalla reparte el tiempo por su cuenta
     property bool sticky: false         // pulsar fuera no la cierra: lo decide ella
     signal outside()
     default property Component content
 
     readonly property bool open: Ui.open === name
     property bool alive: false
-    property real progress: 0
+    property real progress: 0           // al abrir va parejo: cada pantalla reparte el tiempo entre sus piezas
 
     onOpenChanged: {
         if (open)
@@ -55,8 +54,9 @@ Scope {
                     return;
                 }
                 anim.to = root.open ? 1 : 0;
-                anim.duration = Motion.d(root.open ? root.openMs : root.closeMs);
-                anim.easing.bezierCurve = root.linear ? [0, 0, 1, 1, 1, 1] : root.open ? Motion.unfold : Motion.fold;
+                // Si se le da la vuelta a medio gesto, solo dura lo que queda por recorrer.
+                anim.duration = Motion.d(root.open ? root.openMs : root.closeMs) * Math.abs(anim.to - root.progress);
+                anim.easing.bezierCurve = root.open ? Motion.steady : Motion.gather;
                 anim.start();
             }
             property bool awake: false
@@ -66,6 +66,9 @@ Scope {
             color: "transparent"
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
+            // Mientras se recoge ya no estorba: los clics van a lo que hay detrás.
+            mask: root.open ? null : nowhere
+            Region { id: nowhere }
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: root.namespace
             WlrLayershell.keyboardFocus: root.open && !Ui.trial ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -83,7 +86,7 @@ Scope {
                 color: Theme.shadow
                 // La penumbra no espera a nadie: es la respuesta inmediata a la tecla.
                 property real dusk: win.awake && root.open ? 1 : 0
-                Behavior on dusk { Move { ms: root.open ? 300 : root.closeMs; curve: root.open ? Motion.glide : Motion.fold } }
+                Behavior on dusk { Move { ms: root.open ? 300 : root.closeMs; curve: Motion.glide } }
                 opacity: (Theme.dark ? 0.5 : 0.3) * dusk
             }
             MouseArea {

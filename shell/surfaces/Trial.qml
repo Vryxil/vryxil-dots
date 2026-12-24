@@ -68,7 +68,7 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             property real progress: 0
             Component.onCompleted: progress = 1
-            Behavior on progress { Move { ms: 620 } }
+            Behavior on progress { Move { ms: 560; curve: Motion.steady } }
 
             Rectangle { anchors.fill: parent; color: Theme.shadow; opacity: 0.55 * win.progress }
             FocusScope {

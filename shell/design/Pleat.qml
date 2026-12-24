@@ -15,9 +15,10 @@ Item {
     property real strength: Theme.dark ? 0.85 : 0.55
     property bool still: false          // lo de dentro no cambia mientras se pliega: basta con dibujarlo una vez
     default property alias content: inner.data
-    // Los pliegues se estiran en cascada y el último acaba antes de llegar a 1. Desde ahí la hoja ya es lisa y el efecto sobra.
+    // Los pliegues se estiran en cascada y el último acaba antes de tiempo. El recorrido se ajusta a él: de 0 a 1 siempre hay
+    // algo moviéndose, tanto al abrir como al cerrar.
     readonly property real flat: (1 + stagger * (folds - 1) / folds) / (1 + stagger)
-    readonly property bool folding: progress < flat * 0.9995
+    readonly property bool folding: progress < 0.9995
 
     Item {
         id: inner
@@ -41,7 +42,7 @@ Item {
         anchors.topMargin: -root.eaves
         visible: root.folding && root.progress > 0.001
         property var source: snapshot
-        readonly property real progress: Math.max(0, root.progress)
+        readonly property real progress: Math.max(0, root.progress) * root.flat
         readonly property real folds: root.folds
         readonly property real axis: root.vertical ? 1 : 0
         readonly property real hinge: root.hinge

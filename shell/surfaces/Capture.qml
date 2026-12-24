@@ -62,9 +62,9 @@ Scope {
                 id: unfolding
                 target: root; property: "progress"; running: true
                 to: root.shown ? 1 : 0
-                duration: Motion.d(root.shown ? 620 : 260)
+                duration: Motion.d(root.shown ? 520 : 340)
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.shown ? Motion.unfold : Motion.fold
+                easing.bezierCurve: root.shown ? Motion.steady : Motion.gather
                 onToChanged: restart()
             }
             Pleat {

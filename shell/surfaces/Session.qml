@@ -8,8 +8,8 @@ import qs.design
 Overlay {
     id: overlay
     name: "session"
-    openMs: 820
-    closeMs: 260
+    openMs: 640
+    closeMs: 380
 
     FocusScope {
         id: root
@@ -46,6 +46,7 @@ Overlay {
             vertical: false
             hinge: 0.5
             folds: 3
+            stagger: 1.1
             bleed: 56
             Sheet { anchors.fill: parent; elevation: 1; radius: 16; petal: 64 }
             MouseArea { anchors.fill: parent }

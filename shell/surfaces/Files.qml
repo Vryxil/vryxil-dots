@@ -11,9 +11,8 @@ import qs.surfaces.files
 Overlay {
     id: overlay
     name: "files"
-    linear: true
     openMs: 1050
-    closeMs: 300
+    closeMs: 460
     sticky: true
     onOutside: Chooser.tuck()
     onAliveChanged: if (!alive) Chooser.forget()
@@ -43,6 +42,8 @@ Overlay {
             }
             return 1 - Math.pow(1 - Math.max(0, Math.min(1, (p - from) / (to - from))), 4);
         }
+        // La hoja recibe el tiempo tal cual: sus pliegues ya frenan solos. Al cerrar espera a quedarse vacía.
+        function sheet(open: real, close: real): real { return !Motion.full ? 1 : Math.min(1, overlay.progress / (overlay.open ? open : close)); }
         // Antes del gesto se dibuja todo una vez, sin que se vea: letras y sombreadores quedan listos.
         function shown(from: real, to: real): real { return priming ? 0.002 : phase(from, to); }
 
@@ -136,11 +137,11 @@ Overlay {
             // El fuelle se abre desde el medio hacia los dos lados.
             Pleat {
                 anchors.fill: parent
-                progress: root.phase(0, 0.56)
+                progress: root.sheet(0.46, 0.7)
                 vertical: false
                 hinge: 0.5
                 folds: 6
-                stagger: 0.55
+                stagger: 1.1
                 bleed: 56
                 Sheet { anchors.fill: parent; elevation: 1; radii: Qt.vector4d(18, 18, 72, 18) }
                 MouseArea { anchors.fill: parent }
@@ -154,10 +155,10 @@ Overlay {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    opacity: root.shown(0.16, 0.56)
-                    transform: Translate { y: -18 * (1 - root.phase(0.16, 0.56)) }
+                    opacity: root.shown(0.28, 0.66)
+                    transform: Translate { y: -18 * (1 - root.phase(0.28, 0.66)) }
                     IconImage { visible: root.app !== null; implicitSize: 30; source: root.app ? Icons.path(root.app.icon) : ""; Layout.rightMargin: 4 }
-                    Mark { visible: root.app === null; size: 28; Layout.rightMargin: 4; open: root.phase(0.2, 0.9) }
+                    Mark { visible: root.app === null; size: 28; Layout.rightMargin: 4; open: root.phase(0.3, 0.92) }
                     Column {
                         Layout.fillWidth: true
                         T { width: parent.width; role: "title"; size: 24; text: root.ask?.title ?? "" }
@@ -209,7 +210,7 @@ Overlay {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            opacity: root.shown(0.22, 0.6)
+                            opacity: root.shown(0.32, 0.68)
                             Button { implicitHeight: 32; kind: "quiet"; icon: "left"; enabled: Chooser.back.length > 0; focusable: false; onClicked: Chooser.step(-1) }
                             Button { implicitHeight: 32; kind: "quiet"; icon: "right"; enabled: Chooser.forward.length > 0; focusable: false; onClicked: Chooser.step(1) }
                             Crumbs { Layout.fillWidth: true; Layout.leftMargin: 4 }
@@ -237,7 +238,7 @@ Overlay {
                         Item {
                             Layout.fillWidth: true
                             implicitHeight: 28
-                            opacity: root.shown(0.26, 0.64)
+                            opacity: root.shown(0.34, 0.70)
                             component Order: Item {
                                 id: by
                                 property string what
@@ -258,8 +259,8 @@ Overlay {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             Layout.topMargin: 4
-                            arrive: root.priming ? 1 : root.phase(0.2, 0.8)
-                            opacity: root.shown(0.2, 0.4)
+                            arrive: root.priming ? 1 : root.phase(0.32, 0.84)
+                            opacity: root.shown(0.32, 0.5)
                             still: overlay.progress < 1
                             onOpened: row => Chooser.open(row)
                             onTouched: if (!root.saving || !namer.input.activeFocus) search.focusInput()
@@ -270,8 +271,8 @@ Overlay {
                         Layout.fillHeight: true
                         Layout.bottomMargin: 6
                         Layout.preferredWidth: 232
-                        arrive: root.priming ? 1 : root.phase(0.34, 0.9)
-                        opacity: root.shown(0.34, 0.5)
+                        arrive: root.priming ? 1 : root.phase(0.42, 0.92)
+                        opacity: root.shown(0.42, 0.56)
                     }
                 }
 
@@ -310,7 +311,7 @@ Overlay {
                     Layout.topMargin: 10
                     visible: (root.ask?.choices.length ?? 0) > 0
                     spacing: 18
-                    opacity: root.shown(0.32, 0.7)
+                    opacity: root.shown(0.38, 0.74)
                     Repeater {
                         model: root.ask?.choices ?? []
                         Row {
@@ -331,8 +332,8 @@ Overlay {
                     Layout.fillWidth: true
                     Layout.topMargin: 12
                     spacing: 10
-                    opacity: root.shown(0.34, 0.74)
-                    transform: Translate { y: 20 * (1 - root.phase(0.34, 0.8)) }
+                    opacity: root.shown(0.40, 0.78)
+                    transform: Translate { y: 20 * (1 - root.phase(0.40, 0.84)) }
                     Field {
                         id: namer
                         visible: root.saving
@@ -379,7 +380,7 @@ Overlay {
                     Layout.topMargin: 14
                     Layout.leftMargin: 2
                     spacing: 20
-                    opacity: root.shown(0.4, 0.8)
+                    opacity: root.shown(0.46, 0.84)
                     Kbd { keys: Chooser.tiles ? "← ↑ ↓ →" : "↑ ↓"; does: "Moverse" }
                     Kbd { keys: "↵"; does: root.saving ? "Guardar" : "Abrir" }
                     Kbd { visible: Chooser.dirs; keys: "Ctrl ↵"; does: "Elegir la carpeta" }

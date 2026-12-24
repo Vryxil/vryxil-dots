@@ -8,9 +8,8 @@ import qs.design
 Overlay {
     id: overlay
     name: "energy"
-    linear: true
     openMs: 1150
-    closeMs: 380
+    closeMs: 540
     onOpenChanged: if (open) Power.look()
 
     FocusScope {
@@ -62,6 +61,8 @@ Overlay {
             }
             return 1 - Math.pow(1 - Math.max(0, Math.min(1, (p - from) / (to - from))), 4);
         }
+        // La hoja recibe el tiempo tal cual: sus pliegues ya frenan solos. Al cerrar espera a quedarse vacía.
+        function sheet(open: real, close: real): real { return !Motion.full ? 1 : Math.min(1, overlay.progress / (overlay.open ? open : close)); }
         // Antes del gesto se dibuja todo una vez, sin que se vea: letras y sombreadores quedan listos y no lo frenan.
         function shown(from: real, to: real): real { return priming ? 0.002 : phase(from, to); }
         function spring(from: real, to: real): real {
@@ -77,7 +78,7 @@ Overlay {
             required property int index
             readonly property bool on: root.active === index
             readonly property bool able: Power.can(modelData) || !Power.ready
-            readonly property real start: 0.12 + Math.abs(index - root.first) * 0.06
+            readonly property real start: 0.26 + Math.abs(index - root.first) * 0.06
             property real openness: on ? 1 : 0
             Behavior on openness { Move { ms: 680 } }
             width: 384; height: 60 + 64 * openness
@@ -144,9 +145,10 @@ Overlay {
             // La hoja sale de detrás del molinillo, como si al girar la desenrollara.
             Pleat {
                 anchors.fill: parent
-                progress: root.phase(0, 0.52)
+                progress: root.sheet(0.46, 0.7)
                 vertical: false
                 folds: 5
+                stagger: 1.1
                 bleed: 60
                 Sheet { anchors.fill: parent; elevation: 1; radii: Qt.vector4d(16, 16, 120, 16); color: Theme.dark ? Theme.paper : Theme.mix(Theme.paper, Theme.bloom, 0.32) }
                 MouseArea { anchors.fill: parent }
@@ -185,7 +187,7 @@ Overlay {
                 visible: root.lost
                 x: 496; y: 96; width: 340
                 spacing: 14
-                opacity: root.shown(0.12, 0.5)
+                opacity: root.shown(0.26, 0.62)
                 T { width: parent.width; role: "title"; size: 27; font.italic: true; wrapMode: Text.WordWrap; text: Power.excuse.title }
                 T { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink2; text: Power.excuse.text }
                 T { visible: text !== ""; width: parent.width; role: "mono"; size: 12; wrapMode: Text.WrapAnywhere; color: Theme.ink; text: Power.excuse.command }
@@ -193,7 +195,7 @@ Overlay {
             }
             Item {
                 x: 496; y: 344; width: 330; height: 44
-                opacity: root.shown(0.30, 0.70)
+                opacity: root.shown(0.40, 0.78)
                 T {
                     readonly property string text1: Power.failure || Power.slowed || (Power.holder ? `Lo mantiene ${Power.holder}` : "")
                     width: parent.width

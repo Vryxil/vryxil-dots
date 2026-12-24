@@ -10,7 +10,7 @@ Overlay {
     id: overlay
     name: "launcher"
     openMs: 560
-    closeMs: 240
+    closeMs: 340
 
     Drawer {
         id: root

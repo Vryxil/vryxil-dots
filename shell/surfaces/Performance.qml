@@ -7,9 +7,8 @@ import qs.design
 Overlay {
     id: overlay
     name: "performance"
-    linear: true
     openMs: 1200
-    closeMs: 420
+    closeMs: 580
     onAliveChanged: Perf.watching = alive
 
     FocusScope {
@@ -42,6 +41,8 @@ Overlay {
             }
             return 1 - Math.pow(1 - Math.max(0, Math.min(1, (p - from) / (to - from))), 4);
         }
+        // La hoja recibe el tiempo tal cual: sus pliegues ya frenan solos. Al cerrar espera a quedarse vacía.
+        function sheet(open: real, close: real): real { return !Motion.full ? 1 : Math.min(1, overlay.progress / (overlay.open ? open : close)); }
         // Antes del gesto se dibuja todo una vez, sin que se vea: letras y sombreadores quedan listos y no lo frenan.
         readonly property bool priming: overlay.progress < 0.003
         function shown(from: real, to: real): real { return priming ? 0.002 : phase(from, to); }
@@ -88,9 +89,11 @@ Overlay {
 
             Pleat {
                 anchors.fill: parent
-                progress: root.phase(0, 0.44)
+                progress: root.sheet(0.4, 0.62)
                 folds: 5
+                stagger: 1.1
                 bleed: 60
+                eaves: 0
                 Sheet { anchors.fill: parent; anchors.topMargin: -40; elevation: 1; radii: Qt.vector4d(0, 0, 120, 28); color: Theme.dark ? Theme.paper : Theme.mix(Theme.paper, Theme.bloom, 0.32) }
                 MouseArea { anchors.fill: parent }
             }
@@ -99,7 +102,7 @@ Overlay {
             Item {
                 id: base
                 readonly property real pitch: (stage.width - 64) / root.kinds.length
-                readonly property real arrival: root.shown(0.26, 0.66)
+                readonly property real arrival: root.shown(0.34, 0.72)
                 // Todos los nichos miran al elegido.
                 property real gaze: root.active
                 Behavior on gaze { Move { ms: 560; curve: Motion.glide } }
@@ -124,7 +127,7 @@ Overlay {
                     required property int index
                     readonly property bool on: root.active === index
                     readonly property var head: Perf.headline(modelData)
-                    readonly property real start: 0.09 + Math.abs(index - root.first) * 0.06
+                    readonly property real start: 0.18 + Math.abs(index - root.first) * 0.06
                     x: 32 + base.pitch * index; width: base.pitch; height: 428
                     Niche {
                         x: -14; y: 12; width: parent.width + 28; height: 312

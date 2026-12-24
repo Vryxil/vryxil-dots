@@ -8,9 +8,8 @@ import qs.design
 Overlay {
     id: overlay
     name: "notifications"
-    linear: true
     openMs: 1100
-    closeMs: 460
+    closeMs: 520
     // Al cerrar queda leído lo que ya estaba al abrir. Lo llegado entretanto, solo si se ha llegado a mirar.
     property var waiting: []
     onOpenChanged: {
@@ -98,7 +97,9 @@ Overlay {
         }
 
         // ------------------------------------------------ ritmo
-        readonly property real enter: !Motion.full ? 1 : overlay.open ? 1 - Math.pow(1 - Math.min(1, overlay.progress / 0.5), 4) : overlay.progress * overlay.progress * (3 - 2 * overlay.progress)
+        readonly property real enter: !Motion.full ? 1 : overlay.open ? 1 - Math.pow(1 - Math.min(1, overlay.progress / 0.5), 3) : sink * sink * (3 - 2 * sink)
+        // Al cerrar, los sobres caen cuando la carta ya ha vuelto al suyo.
+        readonly property real sink: Math.min(1, overlay.progress / 0.42)
         property bool ready: !Motion.full
         Timer { running: overlay.open; interval: Motion.d(230); onTriggered: root.ready = true }
         // Posición del abanico: gira hasta poner delante el elegido.
@@ -139,7 +140,7 @@ Overlay {
 
                     readonly property color faint: Theme.mix(fresh ? Theme.bloomInk : Theme.ink, fresh ? Theme.bloom : Theme.raised, 0.25)
                     property real lift: on && root.ready && overlay.open ? 1 : 0
-                    Behavior on lift { enabled: Motion.full; NumberAnimation { duration: Motion.d(place.on && overlay.open ? 1050 : 430) } }
+                    Behavior on lift { enabled: Motion.full; NumberAnimation { duration: Motion.d(place.on && overlay.open ? 1050 : 480) } }
                     function ease(t: real): real { return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3); }
                     readonly property real up: { const t = Math.max(0, Math.min(1, lift / 0.5)); return t * t * (3 - 2 * t); }
 

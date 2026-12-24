@@ -12,8 +12,7 @@ Overlay {
     name: "gallery"
     veil: false
     openMs: 1150
-    closeMs: 520
-    linear: true
+    closeMs: 640
 
     FocusScope {
         id: root
@@ -119,7 +118,7 @@ Overlay {
         readonly property real p: overlay.progress
         function phase(from: real, to: real): real {
             const t = Math.max(0, Math.min(1, (p - from) / (to - from)));
-            return 1 - Math.pow(1 - t, 3.2);
+            return overlay.open ? 1 - Math.pow(1 - t, 3.2) : t * t * (3 - 2 * t);
         }
         // Al elegir, la hoja se despliega hasta ser el fondo: el libro se cierra tras ella, el escenario se levanta como un
         // estor y deja ver el fondo que había, y la hoja lo va cubriendo.
@@ -138,7 +137,7 @@ Overlay {
         function part(from: real, to: real): real { const t = Math.max(0, Math.min(1, (grow - from) / (to - from))); return t * t * (3 - 2 * t); }
         readonly property bool covered: grow === 1
         property real fan: 1                // se cierra y se abre al cambiar de colección
-        readonly property real spread: leaving ? 1 - part(0, 0.34) : phase(0.28, 1) * fan
+        readonly property real spread: leaving ? 1 - part(0, 0.34) : (overlay.open ? phase(0.28, 1) : phase(0.4, 1)) * fan
         opacity: leaving && !overlay.open ? p : 1
 
         SequentialAnimation {
@@ -239,9 +238,9 @@ Overlay {
             anchors.fill: parent
             visible: !root.covered
             still: root.leaving
-            progress: !root.leaving ? root.phase(0, 0.62) : before.shows ? 1 - root.part(0.05, 0.5) : 1
+            progress: !root.leaving ? Math.min(1, root.p / (overlay.open ? 0.5 : 0.62)) : before.shows ? 1 - root.part(0.05, 0.5) : 1
             folds: 7
-            stagger: 0.5
+            stagger: 1.1
             strength: 0.7
             ShaderEffect {
                 anchors.fill: parent
@@ -315,7 +314,11 @@ Overlay {
         }
         Item {
             anchors.fill: parent
-            visible: root.p > 0.001 && root.spread > 0.001
+            // Hasta que les toca abrirse ya se dibujan, sin que se vean: así cada imagen llega a la gráfica según carga y no
+            // todas en el fotograma en que asoman.
+            readonly property bool closed: root.spread < 0.001
+            visible: root.p > 0.001 && (!closed || overlay.open && !root.leaving)
+            opacity: closed ? 0.004 : 1
             Repeater {
                 id: leaves
                 model: root.reachable * 2 + 1

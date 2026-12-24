@@ -24,7 +24,7 @@ Surfaces are opaque. Depth comes from shadow, edge and perspective, not from tra
 
 ## The motion
 
-Four curves for everything (`shell/core/Motion.qml`):
+Six curves for everything (`shell/core/Motion.qml`):
 
 | Curve | When |
 |---|---|
@@ -32,6 +32,10 @@ Four curves for everything (`shell/core/Motion.qml`):
 | `fold` | Leaving: gathers momentum |
 | `glide` | Going from one place to another |
 | `swing` | Overshooting a little and coming back |
+| `steady` | Unfolding a sheet: time runs evenly, because each fold already slows down as it stretches |
+| `gather` | Folding it up: the last fold gives way as soon as it is asked to |
+
+A fold nobody sees does not count. When opening, the faces stretch one after another throughout the gesture; when closing, they gather in reverse order back to the edge. Application windows do the same in Hyprland (`config/hypr/plisse/motion.lua`): they open from a line and fold back into it before fading out. Switching workspaces turns the page: one pushes the other across the screen, with a spine in between.
 
 The folds are real geometry: a vertex shader bends a mesh in perspective and another computes the light of each face from its angle (`shell/shaders`). Animations happen only in response to something. At rest the interface does not draw: 0% CPU measured over 15 seconds.
 

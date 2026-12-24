@@ -9,9 +9,8 @@ import qs.design
 Overlay {
     id: overlay
     name: "player"
-    linear: true
     openMs: 1050
-    closeMs: 280
+    closeMs: 540
     onAliveChanged: Media.watchers += alive ? 1 : -1
 
     FocusScope {
@@ -69,8 +68,10 @@ Overlay {
                 y: panel.outer
                 width: parent.width
                 height: body.implicitHeight + 122 + 24
-                progress: root.phase(0.28, 1)
+                // El tiempo tal cual: los pliegues ya frenan solos.
+                progress: Math.max(0, Math.min(1, overlay.open ? (overlay.progress - 0.26) / 0.5 : (overlay.progress - 0.3) / 0.7))
                 folds: 4
+                stagger: 1.1
                 bleed: 56
                 Sheet { anchors.fill: parent; elevation: 1; radii: Qt.vector4d(3, 3, 64, 16) }
 
@@ -240,7 +241,7 @@ Overlay {
                 height: panel.outer
                 outer: panel.outer
                 inner: panel.inner
-                open: root.phase(0, 0.66)
+                open: overlay.open ? root.phase(0, 0.66) : Math.min(1, overlay.progress / 0.7)
                 slack: 0.75 * (1 - root.life)
                 value: Media.progress
                 on: Theme.mix(Theme.mix(Theme.accent, Theme.bloom, 0.35), Theme.accent, root.life)

@@ -28,6 +28,7 @@ FocusScope {
         progress: root.progress
         folds: 5
         hinge: 0
+        stagger: 1.1
         bleed: 56
         Sheet { anchors.fill: parent; elevation: 1; radius: 16; petal: 58 }
         MouseArea { anchors.fill: parent }

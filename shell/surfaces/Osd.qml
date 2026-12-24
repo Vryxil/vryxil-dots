@@ -48,9 +48,9 @@ Scope {
             NumberAnimation {
                 target: root; property: "progress"; running: true
                 to: root.shown ? 1 : 0
-                duration: Motion.d(root.shown ? 460 : 240)
+                duration: Motion.d(root.shown ? 380 : 300)
                 easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.shown ? Motion.unfold : Motion.fold
+                easing.bezierCurve: root.shown ? Motion.steady : Motion.gather
                 onToChanged: restart()
             }
             Pleat {

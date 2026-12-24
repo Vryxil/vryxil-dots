@@ -9,11 +9,8 @@ import qs.design
 Overlay {
     id: overlay
     name: "control"
-    // El tiempo corre igual de principio a fin: cada pliegue ya frena por su cuenta al estirarse. Frenando dos veces, el
-    // estor estaba abierto casi antes de verse.
-    linear: true
-    openMs: 700
-    closeMs: 280
+    openMs: 620
+    closeMs: 380
     onOpenChanged: if (open) Clip.refresh()
 
     FocusScope {

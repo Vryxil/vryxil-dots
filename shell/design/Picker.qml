@@ -51,8 +51,8 @@ Item {
         onAboutToShow: y = root.mapToItem(null, 0, 0).y + root.height + height + 60 > (root.Window.height || 1000) ? -height - 6 : root.height + 6
         focus: true
         closePolicy: C.Popup.CloseOnEscape | C.Popup.CloseOnPressOutsideParent
-        enter: Transition { Move { property: "unfolded"; from: 0; to: 1; ms: 420 } }
-        exit: Transition { Move { property: "unfolded"; to: 0; ms: 170; curve: Motion.fold } }
+        enter: Transition { Move { property: "unfolded"; from: 0; to: 1; ms: 340; curve: Motion.steady } }
+        exit: Transition { Move { property: "unfolded"; to: 0; ms: 220; curve: Motion.gather } }
         contentItem: Pleat {
             progress: popup.unfolded
             folds: 3

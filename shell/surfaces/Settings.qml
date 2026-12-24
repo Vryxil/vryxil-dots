@@ -7,8 +7,8 @@ import qs.surfaces.settings
 Overlay {
     id: overlay
     name: "settings"
-    openMs: 760
-    closeMs: 280
+    openMs: 660
+    closeMs: 400
 
     FocusScope {
         id: root
@@ -55,6 +55,7 @@ Overlay {
 
         // Ancho visible de una hoja a medio plegar, con la misma ley que el sombreador.
         function span(p: real, folds: int, stagger: real): real {
+            p *= (1 + stagger * (folds - 1) / folds) / (1 + stagger);
             let sum = 0;
             for (let i = 0; i < folds; i++) {
                 const t = Math.max(0, Math.min(1, p * (1 + stagger) - stagger * i / folds));
@@ -72,6 +73,7 @@ Overlay {
             vertical: false
             hinge: 0.5
             folds: 3
+            stagger: 1.1
             bleed: 56
             readonly property real spine: 56
             readonly property real room: width - spine * root.sections.length

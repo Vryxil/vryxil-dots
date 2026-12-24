@@ -41,7 +41,7 @@ FocusScope {
                     required property int index
                     readonly property bool on: root.current === index
                     readonly property bool apart: index > 0 && root.places[index - 1].group !== modelData.group
-                    readonly property real come: root.phase(0.14 + index * 0.022, 0.5 + index * 0.03)
+                    readonly property real come: root.phase(0.28 + index * 0.018, 0.6 + index * 0.025)
                     property real pull: on ? 1 : 0
                     Behavior on pull { Move { ms: 520; curve: Motion.swing } }
                     width: column.width

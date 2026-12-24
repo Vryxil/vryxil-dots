@@ -24,7 +24,7 @@ Las superficies son opacas. La profundidad viene de la sombra, el canto y la per
 
 ## El movimiento
 
-Cuatro curvas para todo (`shell/core/Motion.qml`):
+Seis curvas para todo (`shell/core/Motion.qml`):
 
 | Curva | Cuándo |
 |---|---|
@@ -32,6 +32,10 @@ Cuatro curvas para todo (`shell/core/Motion.qml`):
 | `fold` | Irse: coge impulso |
 | `glide` | Ir de un sitio a otro |
 | `swing` | Pasarse un poco y volver |
+| `steady` | Desplegar una hoja: el tiempo va parejo, porque cada pliegue ya frena al estirarse |
+| `gather` | Recogerla: el último pliegue cede nada más pedirlo |
+
+Un pliegue que no se ve no cuenta. Al abrir, las caras se estiran una tras otra durante todo el gesto; al cerrar, se recogen en orden inverso hasta el borde. Las ventanas de las aplicaciones hacen lo mismo en Hyprland (`config/hypr/plisse/motion.lua`): se abren desde una línea y se pliegan hasta ella antes de desvanecerse. Cambiar de escritorio es pasar la página: uno empuja al otro de lado a lado de la pantalla, con un lomo en medio.
 
 Los pliegues son geometría real: un sombreador de vértices dobla una malla con perspectiva y otro calcula la luz de cada cara según su ángulo (`shell/shaders`). Las animaciones ocurren solo como respuesta a algo. En reposo la interfaz no dibuja: 0 % de CPU medido durante 15 segundos.
 
