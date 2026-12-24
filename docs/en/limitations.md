@@ -26,7 +26,7 @@ What cannot be done today, or not entirely, and what is done instead.
 
 **File chooser.** It is seen by applications that ask the system: Chromium and the browsers derived from it, Electron ones and Flatpak ones. [Firefox](usage.md#file-chooser) needs a setting. Those that bring their own window keep it: KDE's show Plissé's colors, and GTK's their own, but never larger than the screen. It does not delete or rename files, and only makes thumbnails of images; video ones appear if Dolphin already made them. If the interface is not running, the GTK window appears.
 
-**Clipboard.** Text you copy by hand from a web page carries no secret marker. If it is an ordinary password, Plissé cannot tell it apart: use private mode. Per-application exclusions look at the active window at the moment of copying.
+**Clipboard.** Text you copy by hand from a web page carries no secret marker. If it is an ordinary password, Plissé cannot tell it apart: use private mode. Per-application exclusions look at the active window at the moment of copying. `cliphist` does not keep images over 5 MB: you can paste them, but they do not enter the history.
 
 **Auto-paste.** It sends `Ctrl` `V`, or `Ctrl` `⇧` `V` in known terminals. If an application uses another combination, the item stays copied and you paste it by hand.
 

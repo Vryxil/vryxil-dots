@@ -55,7 +55,12 @@ def start() -> None:
 
     link.wake_bluetooth()
     # -n: si ya hay una instancia de esta configuración, sale sin duplicarla.
-    done = _qs("-p", str(root()), "-n", "-d")
+    # Sin el registro de depuración: apunta en memoria cada suceso del escritorio, y un título que cambie sin parar
+    # (una terminal con un girador) son cientos de megas al día. Los avisos y errores se guardan igual.
+    order, brief = ("-p", str(root()), "-n", "-d"), "--no-detailed-logs"
+    done = _qs(*order, brief)
+    if done.returncode and brief in done.stderr + done.stdout:
+        done = _qs(*order)              # esta versión de Quickshell no la conoce
     if done.returncode:
         raise RuntimeError((done.stderr or done.stdout).strip()[-600:] or "Quickshell no arrancó")
 

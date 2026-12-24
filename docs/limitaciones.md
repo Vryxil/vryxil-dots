@@ -26,7 +26,7 @@ Lo que no se puede hacer hoy, o no del todo, y qué se hace en su lugar.
 
 **Selector de archivos.** Lo ven las aplicaciones que preguntan al sistema: Chromium y los navegadores que derivan de él, las de Electron y las de Flatpak. [Firefox](uso.md#selector-de-archivos) necesita un ajuste. Las que traen su propia ventana la conservan: las de KDE la enseñan con los colores de Plissé, y las de GTK, con los suyos, pero nunca más grande que la pantalla. No borra ni renombra archivos, y solo hace miniaturas de imágenes; las de vídeo aparecen si ya las hizo Dolphin. Si la interfaz no está en marcha, sale la de GTK.
 
-**Portapapeles.** Un texto que copias a mano de una web no lleva ninguna marca de secreto. Si es una contraseña normal, Plissé no puede distinguirla: usa el modo privado. Las exclusiones por aplicación miran la ventana activa en el momento de copiar.
+**Portapapeles.** Un texto que copias a mano de una web no lleva ninguna marca de secreto. Si es una contraseña normal, Plissé no puede distinguirla: usa el modo privado. Las exclusiones por aplicación miran la ventana activa en el momento de copiar. `cliphist` no guarda imágenes de más de 5 MB: se pueden pegar, pero no entran en el historial.
 
 **Pegado automático.** Envía `Ctrl` `V`, o `Ctrl` `⇧` `V` en terminales conocidas. Si una aplicación usa otra combinación, el elemento queda copiado y se pega a mano.
 

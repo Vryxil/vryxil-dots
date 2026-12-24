@@ -116,8 +116,23 @@ Variants {
                     size: 15
                     font.italic: true
                     color: Theme.ink2
-                    text: win.titled ? win.toplevel?.title ?? "" : ""
-                    width: Math.max(0, Math.min(implicitWidth, win.width * 0.22, (post.wanted ? centre.x - 220 : centre.x - 40) - left.x - strip.width - 40))
+                    // Hay programas que cambian su título varias veces por segundo (un girador, un porcentaje). Al pasar a otra
+                    // ventana se ve al momento; los de la misma, como mucho dos por segundo, y mientras no paren la etiqueta no
+                    // encoge: con cada letra de más o de menos volvería a animarse y la barra no descansaría nunca.
+                    readonly property string latest: win.titled ? win.toplevel?.title ?? "" : ""
+                    property var of: null
+                    property real least: 0
+                    function take(): void {
+                        least = calm.running && of === win.toplevel ? Math.max(least, implicitWidth) : 0;
+                        of = win.toplevel;
+                        text = latest;
+                        pace.restart();
+                        calm.restart();
+                    }
+                    onLatestChanged: if (!pace.running || of !== win.toplevel) take()
+                    Timer { id: pace; interval: 500; onTriggered: if (title.text !== title.latest) title.take() }
+                    Timer { id: calm; interval: 2500; onTriggered: title.least = 0 }
+                    width: Math.max(0, Math.min(Math.max(implicitWidth, least), win.width * 0.22, (post.wanted ? centre.x - 220 : centre.x - 40) - left.x - strip.width - 40))
                 }
             }
             WheelHandler {

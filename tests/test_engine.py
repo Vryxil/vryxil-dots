@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, energy, files, icons, library, link, paths, perf, portal, settings, sound, theme, touchpad
+from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, energy, files, icons, library, link, paths, perf, portal, settings, shell, sound, theme, touchpad
 from plisse.color import extract, palette, presets
 from plisse.targets import gtk, ini, kde
 
@@ -321,6 +321,62 @@ class Clipboard(Home):
         self.assertEqual(self.store(b"algo"), [])
         clipboard.pause(False)
         self.assertEqual(self.store(b"algo"), [b"algo"])
+
+    def trimmed(self, sizes, room=100 << 20, mode="session"):
+        """Qué imágenes se olvidan (los números bajan de la más nueva a la más antigua) si solo caben `room` bytes."""
+        cfg = settings.load()
+        cfg["clipboard"]["persist"] = mode
+        clipboard.database(cfg).parent.mkdir(parents=True, exist_ok=True)
+        with open(clipboard.database(cfg), "wb") as file:
+            file.truncate(room + 1)             # hueco: no ocupa nada
+        rows = "".join(f"{len(sizes) - i}\t{'una nota' if size is None else f'[[ binary data {size} png 3840x2160 ]]'}\n" for i, size in enumerate(sizes))
+        gone = []
+
+        def tool(*args, data=None, cfg=None):
+            if args == ("list",):
+                return rows.encode()
+            gone.extend(int(n) for n in data.split())
+            return b""
+        with mock.patch.object(clipboard, "_cliphist", side_effect=tool), mock.patch.dict(clipboard.ALL_IMAGES, {mode: room}), \
+                mock.patch.object(clipboard.os, "statvfs", return_value=mock.Mock(f_blocks=1 << 30, f_frsize=4096)):
+            clipboard._trim(cfg)
+        return gone
+
+    def test_oldest_images_go_when_they_weigh_too_much(self):
+        self.assertEqual(self.trimmed(["40 MiB", None, "40 MiB", "30 MiB", None, "512 KiB"]), [3, 1])
+        self.assertEqual(self.trimmed(["40 MiB", "512 KiB", "40 MiB"]), [])
+        self.assertEqual(self.trimmed(["4 MiB", "4 MiB"], room=1 << 20, mode="disk"), [1])      # la última se queda siempre
+
+    def test_an_image_too_big_for_cliphist_is_not_an_error(self):
+        self.assertFalse(clipboard.database().exists())
+        self.assertEqual(self.store(b"\x89PNG", "image"), [b"\x89PNG"])
+
+    def test_previews_do_not_pile_up(self):
+        old, new = clipboard._thumbs() / "1", clipboard._thumbs() / "2"
+        for file in (old, new):
+            file.write_bytes(b"\x89PNG")
+        os.utime(old, (0, 0))
+        self.assertEqual(clipboard.entries(), [])
+        self.assertEqual([f.name for f in clipboard._thumbs().iterdir()], ["2"])
+        os.utime(new, (0, 0))
+        with mock.patch.object(clipboard, "_cliphist", return_value=b"\x89PNG"):
+            clipboard.show("2")                 # volver a mirarla la renueva
+        clipboard._sweep(10)
+        self.assertTrue(new.exists())
+
+
+class Interface(Home):
+    def start(self, *answers):
+        with mock.patch.object(shell, "_qs", side_effect=[mock.Mock(returncode=c, stderr=e, stdout="") for c, e in answers]) as qs, \
+                mock.patch.object(shell, "root", return_value=ROOT / "shell"), mock.patch.object(link, "wake_bluetooth"):
+            shell.start()
+        return [("--no-detailed-logs" in call.args) for call in qs.call_args_list]
+
+    def test_starts_without_the_debug_log(self):
+        self.assertEqual(self.start((0, "")), [True])
+        self.assertEqual(self.start((109, "The following argument was not expected: --no-detailed-logs"), (0, "")), [True, False])
+        with self.assertRaises(RuntimeError):
+            self.start((1, "otra cosa"))
 
 
 class Brightness(Home):

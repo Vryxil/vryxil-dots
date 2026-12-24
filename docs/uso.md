@@ -97,6 +97,7 @@ Cierra la sesión y vuelve a entrar. Para volver atrás, desactiva NetworkManage
 `Super` `V` abre el historial. Escribe para buscar, `←` `→` filtran por tipo, `Intro` pega, `Supr` olvida un elemento.
 
 - Por defecto el historial vive en memoria y **desaparece al cerrar la sesión**. Puedes guardarlo en disco desde Ajustes.
+- Cuando las imágenes suman demasiado (256 MB, o la cuarta parte de la carpeta de la sesión si es menos; 1 GB en disco), se olvidan las más antiguas. Los textos no cuentan.
 - No se guarda lo que un gestor de contraseñas marca como secreto, ni lo que se copia desde las aplicaciones excluidas, ni lo que parece una clave privada, un token conocido o un número de tarjeta.
 - `Ctrl` `P` activa el modo privado: deja de guardar hasta que lo apagues.
 - El botón de la papelera vacía el historial y elimina las miniaturas.

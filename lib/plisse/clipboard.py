@@ -14,6 +14,7 @@ import re
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,9 @@ from . import hypr, paths, settings
 
 MAX_TEXT = 2_000_000
 MAX_IMAGE = 24_000_000
+ALL_IMAGES = {"session": 256_000_000, "disk": 1_000_000_000}     # lo que pueden sumar las imágenes guardadas
 BINARY = re.compile(r"^\[\[ binary data (\S+ \S+) (\w+) (\d+)x(\d+) \]\]$")
+UNITS = {"B": 1, "KiB": 1 << 10, "MiB": 1 << 20}
 SECRETS = [re.compile(p) for p in (
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     r"^(gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-|rk_live_|sk_live_|AKIA|ASIA|AIza|ya29\.)[\w\-.]{12,}$",
@@ -43,6 +46,17 @@ def _thumbs() -> Path:
     path = paths.runtime() / "clipboard-previews"
     path.mkdir(mode=0o700, exist_ok=True)
     return path
+
+
+def _sweep(age: float) -> None:
+    """Retira las vistas previas que nadie ha mirado en `age` segundos. Son copias: si hacen falta, se vuelven a sacar."""
+    limit = time.time() - age
+    for file in _thumbs().iterdir():
+        try:
+            if file.stat().st_mtime < limit:
+                file.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def _cliphist(*args: str, data: bytes | None = None, cfg: dict[str, Any] | None = None) -> bytes:
@@ -109,6 +123,31 @@ def store(kind: str) -> None:
     if _excluded(cfg):
         return
     _cliphist("store", data=data, cfg=cfg)
+    _sweep(600)
+    if kind == "image":
+        _trim(cfg)
+
+
+def _trim(cfg: dict[str, Any]) -> None:
+    """Olvida las imágenes más antiguas cuando pesan demasiado. `cliphist` solo cuenta elementos, y doscientas capturas
+    grandes son un giga: llenarían la carpeta de la sesión, que es memoria y la comparten Wayland y el sonido."""
+    db = database(cfg)
+    if not db.exists():                 # `cliphist` no guarda imágenes de más de 5 MB: puede no haber nada todavía
+        return
+    disk = os.statvfs(db.parent)
+    room = min(ALL_IMAGES[cfg["clipboard"]["persist"]], disk.f_blocks * disk.f_frsize // 4)
+    if db.stat().st_size <= room:       # lo normal: no hay nada que mirar
+        return
+    total, old = 0, []
+    for number, preview in _lines(cfg):
+        image = BINARY.match(preview)
+        if image:
+            amount, unit = image[1].split()
+            first, total = total == 0, total + int(float(amount) * UNITS.get(unit, 1))
+            if total > room and not first:      # la última copiada se queda siempre
+                old.append(number)
+    if old:
+        _cliphist("delete", data="".join(f"{n}\t\n" for n in old).encode(), cfg=cfg)
 
 
 def watch() -> int:
@@ -152,13 +191,19 @@ def _classify(text: str) -> str:
     return "text"
 
 
+def _lines(cfg: dict[str, Any] | None = None) -> list[tuple[str, str]]:
+    """(número, resumen) de cada elemento, del más nuevo al más antiguo."""
+    rows = (line.partition("\t") for line in _cliphist("list", cfg=cfg).decode(errors="replace").splitlines())
+    return [(number, preview) for number, _, preview in rows]
+
+
 def entries(limit: int = 200) -> list[dict[str, Any]]:
+    _sweep(10)                          # al abrir el historial, la interfaz olvida lo que miró la vez anterior
     db = database()
     if not db.exists():
         return []
     out = []
-    for line in _cliphist("list").decode(errors="replace").splitlines()[:limit]:
-        number, _, preview = line.partition("\t")
+    for number, preview in _lines()[:limit]:
         image = BINARY.match(preview)
         if image:
             out.append({"id": number, "kind": "image", "text": f"{image[3]} × {image[4]}", "size": image[1].replace("KiB", "KB"),
@@ -179,7 +224,9 @@ def show(number: str) -> dict[str, Any]:
     data = _cliphist("decode", data=_line(number))
     if data[:4] in (b"\x89PNG", b"\xff\xd8\xff\xe0", b"\xff\xd8\xff\xe1", b"GIF8", b"RIFF") or data[:2] in (b"BM", b"\xff\xd8"):
         file = _thumbs() / number
-        if not file.exists():
+        try:
+            os.utime(file)              # se está mirando: que no la retire `_sweep`
+        except FileNotFoundError:
             file.write_bytes(data)
             file.chmod(0o600)
         return {"id": number, "image": str(file)}

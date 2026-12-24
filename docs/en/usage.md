@@ -99,6 +99,7 @@ Log out and back in. To go back, disable NetworkManager and enable the ones you 
 `Super` `V` opens the history. Type to search, `←` `→` filter by type, `Enter` pastes, `Delete` forgets an item.
 
 - By default the history lives in memory and **disappears when you log out**. You can keep it on disk from Settings.
+- When images add up to too much (256 MB, or a quarter of the session folder if that is less; 1 GB on disk), the oldest ones are forgotten. Text does not count.
 - What a password manager marks as secret is not saved, nor what is copied from excluded applications, nor what looks like a private key, a known token or a card number.
 - `Ctrl` `P` turns on private mode: it stops saving until you turn it off.
 - The trash button empties the history and deletes the thumbnails.
