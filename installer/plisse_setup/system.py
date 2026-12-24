@@ -21,7 +21,7 @@ REQUIRED = {
     "qt6-imageformats": "fondos WEBP", "wireplumber": "volumen", "hyprpolkitagent": "permisos de administrador",
     "xdg-desktop-portal-hyprland": "compartir pantalla", "xdg-desktop-portal-gtk": "modo claro/oscuro en Firefox y otros navegadores",
     "python-gobject": "selector de archivos y códigos al emparejar por Bluetooth",
-    "xdg-user-dirs": "carpetas personales", "xdg-utils": "abrir enlaces",
+    "xdg-user-dirs": "carpetas personales", "xdg-utils": "abrir enlaces", "libnotify": "aviso de un error en user.lua",
 }
 # Recomendados: cada uno añade algo concreto y se pueden rechazar en bloque.
 OPTIONAL = {
