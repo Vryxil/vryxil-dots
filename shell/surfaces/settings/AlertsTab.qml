@@ -11,6 +11,9 @@ ColumnLayout {
     spacing: 10
     // Las que han avisado en esta sesión, las que tienen una regla y las que se sabe que suenan solas.
     readonly property var apps: [...new Set([...Notifs.senders, ...Chime.always, ...Chime.never, ...Object.keys(Chime.solo)])]
+    // Una fila por fotograma: la pestaña responde igual con tres aplicaciones que con treinta.
+    property int laid: 0
+    FrameAnimation { running: root.laid < root.apps.length; onTriggered: root.laid++ }
     function called(key: string): string { return Notifs.groups[key]?.name || DesktopEntries.byId(key)?.name || key; }
 
     Item {
@@ -61,7 +64,7 @@ ColumnLayout {
     }
     Heading { Layout.topMargin: 6; text: "Por quién suena" }
     Repeater {
-        model: ScriptModel { values: root.apps }
+        model: ScriptModel { values: root.apps.slice(0, root.laid) }
         Fold {
             id: row
             required property string modelData
