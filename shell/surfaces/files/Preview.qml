@@ -12,8 +12,15 @@ Item {
     property real turn: 1
     // Al pasar deprisa con las flechas no se pliega nada: solo cuando se sabe qué enseñar.
     readonly property string shows: many.length > 1 ? "·" + many.length : Chooser.about?.path ?? ""
-    onShowsChanged: if (shows && Motion.full) flip.restart()
-    Move { id: flip; target: root; property: "turn"; from: 0.12; to: 1; ms: 520 }
+    // Y si la carpeta cambia sola (una descarga en marcha), lo que ya se enseñaba no se vuelve a desplegar.
+    property string last
+    onShowsChanged: {
+        if (!shows || shows === last) return;
+        last = shows;
+        if (Motion.full) flip.restart();
+    }
+    onRowChanged: if (!row && many.length < 2) last = ""
+    Move { id: flip; target: root; property: "turn"; from: 0.12; to: 1; ms: 480; curve: Motion.steady }
 
     Pleat {
         anchors.fill: parent
