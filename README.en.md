@@ -133,6 +133,7 @@ They go in `~/Pictures/Wallpapers` (your system's pictures folder, whatever its 
 - Everything visual, in **Ajustes** (Settings).
 - Wi-Fi, wired, VPN and Bluetooth, in **Ajustes › Conectividad** (Connectivity).
 - Output, microphone, balance and per-application volume, in **Ajustes › Sonido** (Sound).
+- How notifications sound, how loud and for which applications, in **Ajustes › Sonido › Avisos** (Sound › Notifications).
 - Which program opens what, and which window is used to choose files, in **Ajustes › Aplicaciones** (Applications).
 - Scrolling with two fingers or along the touchpad edge, and in which direction, in **Ajustes › Atajos y touchpad** (Shortcuts and touchpad).
 - Hyprland, in `~/.config/hypr/user.lua`: it loads last and always wins.
@@ -162,4 +163,4 @@ Copyright © 2026 Vryxil.
 
 Plissé is free software under the [GNU General Public License, version 3](LICENSE) (GPL-3.0). You can use, study, modify and share it; if you distribute a modified version, it must carry this same license and include its source code. It comes with no warranty.
 
-The license covers the code, the icons and the wallpapers. The typefaces in `share/fonts` keep their own, the SIL Open Font License 1.1, included next to them.
+The license covers the code, the icons, the wallpapers and the sounds. The typefaces in `share/fonts` keep their own, the SIL Open Font License 1.1, included next to them.

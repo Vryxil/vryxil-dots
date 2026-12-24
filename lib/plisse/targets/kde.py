@@ -71,6 +71,7 @@ def _globals(theme: dict[str, Any], cfg: dict[str, Any], iconset: str) -> ini.Gr
         "[General]": {"ColorScheme": SCHEME, "font": font(ui, 10.5), "menuFont": font(ui, 10.5), "toolBarFont": font(ui, 10),
                       "smallestReadableFont": font(ui, 9), "fixed": font(mono, 10.5), "AccentColor": _rgb(theme["colors"]["accent"])},
         "[Icons]": {"Theme": iconset},
+        "[Sounds]": {"Theme": "Plisse"},
         "[KDE]": {"widgetStyle": "Breeze", "AnimationDurationFactor": motion},
         **scheme(theme),
     }
@@ -97,12 +98,18 @@ def apply(theme: dict[str, Any], cfg: dict[str, Any]) -> str:
     target = paths.config_home() / "kdeglobals"
     text = target.read_text(encoding="utf-8") if target.exists() else ""
     now = ini.read(text, {"[Icons]": {"Theme": ""}, "[Colors:Tooltip]": {"BackgroundNormal": ""}})
-    before, tip = now["[Icons]"]["Theme"] or "", now["[Colors:Tooltip]"]["BackgroundNormal"]
-    iconset = icons.active(cfg, theme["mode"], before)
+    worn, tip = now["[Icons]"]["Theme"] or "", now["[Colors:Tooltip]"]["BackgroundNormal"]
+    iconset = icons.active(cfg, theme["mode"], worn)
     changes = _globals(theme, cfg, iconset)
-    changes["[Colors:Tooltip]"]["BackgroundNormal"] = _twin(changes["[Colors:Tooltip]"]["BackgroundNormal"], tip, iconset != before)
-    if not _memory().exists():
-        paths.write(_memory(), json.dumps(ini.read(text, changes)))
+    changes["[Colors:Tooltip]"]["BackgroundNormal"] = _twin(changes["[Colors:Tooltip]"]["BackgroundNormal"], tip, iconset != worn)
+    # Lo que una versión anterior de Plissé no tocaba aún no está en la memoria: se apunta ahora, antes de cambiarlo.
+    known = json.loads(_memory().read_text(encoding="utf-8")) if _memory().exists() else {}
+    before = {group: {**keys, **known.get(group, {})} for group, keys in {**known, **ini.read(text, changes)}.items()}
+    if before != known:
+        paths.write(_memory(), json.dumps(before))
+    if not cfg["sounds"]["programs"]:
+        ours = ini.read(text, {"[Sounds]": {"Theme": None}})["[Sounds]"]["Theme"] == "Plisse"
+        changes["[Sounds]"] = before["[Sounds]"] if ours else {}
     if not paths.write(target, ini.merge(text, changes)):
         return f"sin cambios; iconos {iconset}"
     _notify()

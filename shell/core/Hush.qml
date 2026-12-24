@@ -1,6 +1,6 @@
 pragma Singleton
 
-// El sonido de los avisos que esperan. No lo hace Plissé sino cada aplicación, así que se calla en PipeWire: solo la
+// El sonido que hacen por su cuenta las aplicaciones cuyos avisos esperan. Como no lo pone Plissé, se calla en PipeWire: solo la
 // salida que se abre a la vez que llega el aviso, y solo unos segundos. Lo que ya sonaba (música, vídeo, llamadas) no se toca.
 import QtQuick
 import Quickshell
@@ -17,18 +17,20 @@ Singleton {
     property var notes: []                  // avisos recién llegados: { names, at }
 
     function plain(names: var): var { return names.map(n => String(n ?? "").toLowerCase().replace(/[\s._-]+/g, "")).filter(n => n.length > 2); }
+    function namesOf(n: var): var { return plain([n.appName, n.desktopEntry, Notifs.entry(n)?.name]); }
     function accompany(n: var): void {
-        const entry = Notifs.entry(n);
-        // Un reproductor avisa de la canción que empieza: callarlo sería callar la música.
-        if (entry?.categories.some(c => /^(AudioVideo|Audio|Music|Player)$/.test(c))) return;
+        if (Chime.plays(n)) return;         // callarlo sería callar la música
         const now = Date.now();
-        notes = [...notes.filter(x => now - x.at < together), { names: plain([n.appName, n.desktopEntry, entry?.name]), at: now }];
+        notes = [...notes.filter(x => now - x.at < together), { names: namesOf(n), at: now }];
         outs.forEach(weigh);
     }
     // ¿Es de quien avisa? Las órdenes sueltas que hacen sonar un archivo y los programas hechos con Electron no dicen de quién son.
     function belongs(node: var, names: var): bool {
         const p = node.properties;
-        if (/^(event|notification)$/i.test(p["media.role"] ?? "") || /^(electron\d*|pacat|pw-cat|aplay|ffplay)$/.test(p["application.process.binary"] ?? "")) return true;
+        return /^(event|notification)$/i.test(p["media.role"] ?? "") || /^(electron\d*|pacat|pw-cat|aplay|ffplay)$/.test(p["application.process.binary"] ?? "") || named(node, names);
+    }
+    function named(node: var, names: var): bool {
+        const p = node.properties;
         return plain([p["application.name"], p["application.process.binary"], p["application.id"], p["pipewire.access.portal.app_id"], node.name])
             .some(a => names.some(b => a === b || (Math.min(a.length, b.length) > 3 && (a.includes(b) || b.includes(a)))));
     }
@@ -49,7 +51,7 @@ Singleton {
         target: Pipewire.nodes
         enabled: root.active || root.outs.length > 0
         function onObjectInsertedPost(node: var): void {
-            if (!root.active || !node.isStream || !node.isSink) return;
+            if (!root.active || !node.isStream || !node.isSink || node.name === Chime.stream) return;
             const out = { node: node, born: Date.now(), ours: false, mute: false, until: 0 };
             out.look = () => root.weigh(out);
             node.propertiesChanged.connect(out.look);

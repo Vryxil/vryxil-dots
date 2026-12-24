@@ -17,7 +17,7 @@ Singleton {
     readonly property var sinks: nodes.filter(n => n.isSink && !n.isStream)
     readonly property var sources: nodes.filter(n => !n.isSink && !n.isStream)
     // Las pruebas y el medidor también son aplicaciones para PipeWire; aquí no pintan nada.
-    readonly property var streams: nodes.filter(n => n.isStream && !(n.properties["media.name"] ?? "").startsWith("Prueba") && !/quickshell|peak/i.test(n.name))
+    readonly property var streams: nodes.filter(n => n.isStream && !(n.properties["media.name"] ?? "").startsWith("Prueba") && n.name !== Chime.stream && !/quickshell|peak/i.test(n.name))
     readonly property var playing: streams.filter(n => n.isSink)
     readonly property var recording: streams.filter(n => !n.isSink)
     // Tarjetas que con su modo actual no dan ninguna salida (o ningún micrófono): solo se las puede despertar cambiándolo.

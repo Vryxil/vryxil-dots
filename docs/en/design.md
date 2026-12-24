@@ -35,6 +35,17 @@ Four curves for everything (`shell/core/Motion.qml`):
 
 The folds are real geometry: a vertex shader bends a mesh in perspective and another computes the light of each face from its angle (`shell/shaders`). Animations happen only in response to something. At rest the interface does not draw: 0% CPU measured over 15 seconds.
 
+## The sound
+
+A single instrument, halfway between a glass and a harp, with an almost inaudible brush of a fan in front. It is in E major with seventh and ninth, it always rises and fades by itself. There are no recordings: it is composed in `tools/build-sounds.py`.
+
+| Sound | When |
+|---|---|
+| Aviso (notification) | Two rising notes and a glint |
+| Regreso (return) | Five fan ribs opening: what has been waiting |
+| Urgente (urgent) | The same call twice, the second one higher |
+| Toque (touch) | A drop: the details |
+
 ## The color
 
 The palette is computed in OKLCH, where lightness is perceptual.

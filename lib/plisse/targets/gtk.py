@@ -1,4 +1,4 @@
-"""Preferencia claro/oscuro para GTK, navegadores y portales (org.freedesktop.appearance), y tema de iconos.
+"""Preferencia claro/oscuro para GTK, navegadores y portales (org.freedesktop.appearance), tema de iconos y de sonido.
 
 El tema de iconos solo se cambia si se ha elegido uno: las carpetas de Plissé se tiñen con el esquema
 de KDE, cosa que GTK no sabe hacer, así que con ellas GTK conserva los iconos que tuviera.
@@ -14,6 +14,7 @@ from .. import icons, paths
 
 SCHEMA = ["org.gnome.desktop.interface", "color-scheme"]
 ICONS = ["org.gnome.desktop.interface", "icon-theme"]
+SOUNDS = ["org.gnome.desktop.sound", "theme-name"]
 
 
 def _gsettings(*args: str) -> str:
@@ -45,6 +46,19 @@ def _icons_memory():
     return paths.state() / "gtk-icons-before"
 
 
+def _sounds_memory():
+    return paths.state() / "gtk-sounds-before"
+
+
+def _sounds(cfg: dict[str, Any]) -> None:
+    if not cfg["sounds"]["programs"]:
+        _restore(_sounds_memory(), SOUNDS)
+        return
+    if not _sounds_memory().exists():
+        paths.write(_sounds_memory(), _gsettings("get", *SOUNDS))
+        _gsettings("set", *SOUNDS, "Plisse")
+
+
 def _icons(cfg: dict[str, Any], mode: str) -> str:
     theme = icons.chosen(cfg, mode) if cfg["appearance"]["syncApps"] else None
     if not theme:
@@ -65,6 +79,7 @@ def _restore(memory, key: list[str]) -> None:
 def apply(theme: dict[str, Any], cfg: dict[str, Any]) -> str:
     if not shutil.which("gsettings"):
         return "omitido: gsettings no está instalado"
+    _sounds(cfg)
     if not cfg["appearance"]["syncApps"]:
         _icons(cfg, theme["mode"])
         return "desactivado en Ajustes"
@@ -75,7 +90,7 @@ def apply(theme: dict[str, Any], cfg: dict[str, Any]) -> str:
 
 
 def detach() -> None:
-    for memory, key in ((_memory(), SCHEMA), (_icons_memory(), ICONS)):
+    for memory, key in ((_memory(), SCHEMA), (_icons_memory(), ICONS), (_sounds_memory(), SOUNDS)):
         if shutil.which("gsettings"):
             _restore(memory, key)
         memory.unlink(missing_ok=True)

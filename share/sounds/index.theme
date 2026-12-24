@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Plissé
+Comment=Cristal y papel
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

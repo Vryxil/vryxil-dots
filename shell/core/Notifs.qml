@@ -66,6 +66,7 @@ Singleton {
             if (loud.length || rest.length === 1) popups = rest.length === 1 ? [...loud, ...rest] : loud;
             if (rest.length > 1) told = rest.map(n => n.id);
             arrived();
+            Chime.welcome(left);
         }
         held = false;       // lo último: la ventana de los avisos se abre ya con todo dentro
     }
@@ -137,6 +138,7 @@ Singleton {
         bodyMarkupSupported: true
         imageSupported: true
         persistenceSupported: true
+        extraHints: ["sound"]       // quien lo entiende, como Telegram, deja que el sonido lo ponga Plissé
         keepOnReload: true
         onNotification: n => {
             n.tracked = true;
@@ -150,8 +152,11 @@ Singleton {
                 Hush.accompany(n);
             } else {
                 root.arrived();
-                if (!root.browsing && root.speaks(n))
-                    root.popups = [n, ...root.popups.filter(p => p !== n)].slice(0, 4);
+                if (root.speaks(n)) {
+                    Chime.announce(n);
+                    if (!root.browsing)
+                        root.popups = [n, ...root.popups.filter(p => p !== n)].slice(0, 4);
+                }
             }
             // El historial no crece sin límite.
             root.history.slice(0, Math.max(0, root.history.length - 40)).forEach(old => old.expire());

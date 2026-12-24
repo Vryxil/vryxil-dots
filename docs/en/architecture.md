@@ -24,10 +24,11 @@ shell/                      QML interface for Quickshell
   core/                       state: theme, settings, motion, audio, music, notifications…
   design/                     design system: Sheet, Pleat, Button, Toggle…
   surfaces/                   screens: Gallery, Settings, Clipboard, Player, Bar…
+  sounds/                     the four notification sounds
   shaders/                    fold, leaf, stage, niche, pinwheel, envelope, letter (GLSL and compiled .qsb)
 config/                     hypr/, kitty/, dolphin/, portal/, sddm/
-share/                      original wallpapers, typefaces and icons
-tools/                      icon and wallpaper generators
+share/                      wallpapers, typefaces, icons and sound theme
+tools/                      icon, wallpaper and sound generators
 tests/                      tests and tests/check.sh
 ```
 
@@ -55,6 +56,7 @@ Each target fails on its own and its result goes into `theme-report.json`, which
 | `~/.local/state/plisse/` | Current wallpaper, palette, favorites, log and backups |
 | `~/.local/share/xdg-desktop-portal/` · `dbus-1/services/` | Three files that introduce the file chooser to applications |
 | `~/.local/share/icons/Plisse/` · `Plisse-THEME/` | Pleated folders, alone or combined with another theme (links, not copies) |
+| `~/.local/share/sounds/Plisse/` | Sound theme for the other programs |
 | `~/.cache/plisse/` | Previews; safe to delete |
 | `$XDG_RUNTIME_DIR/plisse/` | Clipboard history for the session |
 
@@ -99,6 +101,8 @@ The installer records every file it copies and its fingerprint. When run again i
 In a session there is **one** Quickshell instance, a clipboard watcher with two `wl-paste`, `hypridle` and the permission agent. All of them check whether they already exist before starting. The one that handles Bluetooth codes only lives while its tab is open. The same goes for `plisse sound watch` and `plisse perf watch`, which only measure while **Sonido** (sound) or **Rendimiento** (performance) is being viewed. `plisse ddc serve` handles external monitors: it starts with the first brightness command and exits after 20 seconds of disuse. While alive it does not wake up: it waits for commands, and out of a burst keeps the last one, so as not to flood the cable. Hyprland launches the permanent ones once per session, not on every reload.
 
 Notifications on hold do not poll either. Fullscreen is reported by the windows themselves, and for the lock `plisse lock` gives its process number, which `hyprlock` inherits, and a `waitpid` sleeps until it ends. New audio streams are only watched while on hold. They are silenced with `softMute`, which is separate from the mixer's mute and which WirePlumber does not save.
+
+The sound of a notification is a `pw-cat` that is born and dies with it: no player is kept running. The notification server announces that it can make sounds (`sound`), and whoever understands that leaves it to it. To avoid doubling the others, `core/Chime.qml` hears PipeWire tell which streams open and close; the ones that sound on their own are kept in `sounds.json`. The installer hands out the same files as a freedesktop sound theme in `~/.local/share/sounds/Plisse`, selected in `gsettings` and in `kdeglobals`.
 
 Bluetooth being off is remembered with `rfkill`: systemd saves that block on shutdown and restores it on boot, before BlueZ turns anything on.
 

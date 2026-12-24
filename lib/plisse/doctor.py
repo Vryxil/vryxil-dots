@@ -145,6 +145,9 @@ def run() -> list[Check]:
     for font in ("Newsreader", "Hanken Grotesk", "DM Mono"):
         out.append(Check(font in have, f"Tipografía {font}", "instalada" if font in have else "no aparece en fontconfig", "fc-cache -f"))
     cfg = settings.load()
+    if cfg["sounds"]["enabled"]:
+        player = shutil.which("pw-cat")
+        out.append(Check(bool(player), "Sonido de los avisos", player or "falta pw-cat", "sudo pacman -S --needed pipewire-audio"))
     for folder in settings.wallpaper_dirs(cfg):
         out.append(Check(folder.is_dir(), f"Carpeta de fondos {paths.tilde(folder)}", "existe" if folder.is_dir() else "no existe",
                          f"mkdir -p '{folder}'"))

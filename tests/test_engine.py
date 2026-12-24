@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from PIL import Image
 
-from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, energy, files, icons, library, link, perf, portal, settings, sound, theme, touchpad
+from plisse import apps, capture, cli, clipboard, ddc, display, doctor, drm, energy, files, icons, library, link, paths, perf, portal, settings, sound, theme, touchpad
 from plisse.color import extract, palette, presets
 from plisse.targets import gtk, ini, kde
 
@@ -63,6 +63,61 @@ class Colour(unittest.TestCase):
     def test_grey_image_still_works(self):
         seed = extract.from_image(Image.new("RGB", (64, 64), "#777"))
         self.assertEqual(palette.audit(palette.build(seed, "dark")), [])
+
+
+class Sounds(Home):
+    """El tema de sonido se presta a los demás programas y se devuelve lo que hubiera."""
+
+    def setUp(self):
+        super().setUp()
+        self.theme, self.kde = theme.describe(), self.home / ".config/kdeglobals"
+        self.kde.parent.mkdir(parents=True)
+        self.kde.write_text("[Sounds]\nTheme=ocean\n")
+        for patch in (mock.patch.object(kde, "_notify"), mock.patch.object(icons, "detach")):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def worn(self):
+        return ini.read(self.kde.read_text(), {"[Sounds]": {"Theme": None}})["[Sounds]"]["Theme"]
+
+    def test_an_older_memory_learns_the_sound_before_changing_it(self):
+        # La de una versión sin sonidos: lo que ya apuntó no se toca, y lo que falta se apunta ahora.
+        paths.write(kde._memory(), json.dumps({"[Icons]": {"Theme": "Papirus"}}))
+        kde.apply(self.theme, settings.load())
+        self.assertEqual(self.worn(), "Plisse")
+        kde.apply(self.theme, settings.load())
+        before = json.loads(kde._memory().read_text())
+        self.assertEqual((before["[Sounds]"]["Theme"], before["[Icons]"]["Theme"]), ("ocean", "Papirus"))
+        kde.detach()
+        self.assertEqual(self.worn(), "ocean")
+
+    def test_turned_off_it_leaves_the_choice_to_you(self):
+        kde.apply(self.theme, settings.load())
+        settings.put("sounds.programs", False)
+        kde.apply(self.theme, settings.load())
+        self.assertEqual(self.worn(), "ocean")
+        self.kde.write_text(self.kde.read_text().replace("Theme=ocean", "Theme=mio"))
+        kde.apply(self.theme, settings.load())
+        self.assertEqual(self.worn(), "mio")
+
+    def test_gtk_is_asked_once_and_restored(self):
+        said = []
+        def answer(*args):
+            said.append(args)
+            return "'freedesktop'"
+        with mock.patch.object(gtk, "_gsettings", answer), mock.patch.object(gtk.shutil, "which", return_value="/usr/bin/gsettings"):
+            gtk._sounds(settings.load())
+            gtk._sounds(settings.load())
+            self.assertEqual(said, [("get", *gtk.SOUNDS), ("set", *gtk.SOUNDS, "Plisse")])
+            settings.put("sounds.programs", False)
+            gtk._sounds(settings.load())
+            self.assertEqual(said[-1], ("set", *gtk.SOUNDS, "'freedesktop'"))
+
+    def test_the_volume_is_a_percentage(self):
+        for wrong in (0, 101, True, "80"):
+            with self.assertRaises(ValueError):
+                settings.put("sounds.volume", wrong)
+        self.assertEqual(settings.put("sounds.volume", 35)["sounds"]["volume"], 35)
 
 
 class Ini(unittest.TestCase):

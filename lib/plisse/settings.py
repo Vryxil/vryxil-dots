@@ -47,6 +47,13 @@ DEFAULTS: dict[str, Any] = {
     "files": {
         "picker": True,                 # el selector de archivos de Plissé; si no, el de GTK
     },
+    "sounds": {
+        "enabled": True,                # los avisos suenan
+        "volume": 80,                   # de 1 a 100
+        "programs": True,               # y los programas que piden sus sonidos al escritorio usan los mismos
+        "always": [],                   # aplicaciones por las que siempre suena Plissé, aunque pidan silencio
+        "never": [],                    # y por las que nunca
+    },
     "clipboard": {
         "enabled": True,
         "persist": "session",           # session (memoria) | disk
@@ -81,6 +88,8 @@ def _valid(key: str, value: Any, default: Any) -> bool:
         return value in CHOICES[key]
     if isinstance(default, bool):
         return isinstance(value, bool)
+    if key == "sounds.volume":
+        return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 100
     if isinstance(default, int):
         return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 5000
     if isinstance(default, list):

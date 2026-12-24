@@ -131,6 +131,7 @@ Van en `~/Imágenes/Wallpapers` (la carpeta de imágenes de tu sistema). Cada su
 - Lo visual, en **Ajustes**.
 - Wi-Fi, cable, VPN y Bluetooth, en **Ajustes › Conectividad**.
 - Salida, micrófono, equilibrio y volumen de cada aplicación, en **Ajustes › Sonido**.
+- Cómo suenan los avisos, cuánto y por qué aplicaciones, en **Ajustes › Sonido › Avisos**.
 - Qué programa abre cada cosa, y con qué ventana se eligen los archivos, en **Ajustes › Aplicaciones**.
 - Desplazarse con dos dedos o por el borde del touchpad, y en qué sentido, en **Ajustes › Atajos y touchpad**.
 - Hyprland, en `~/.config/hypr/user.lua`: se carga al final y siempre manda.
@@ -160,4 +161,4 @@ Copyright © 2026 Vryxil.
 
 Plissé es software libre bajo la [GNU General Public License, versión 3](LICENSE) (GPL-3.0). Puedes usarlo, estudiarlo, modificarlo y compartirlo; si distribuyes una versión modificada, debe llevar esta misma licencia e incluir su código. Se ofrece sin ninguna garantía.
 
-La licencia cubre el código, los iconos y los fondos. Las tipografías de `share/fonts` conservan la suya, SIL Open Font License 1.1, incluida junto a ellas.
+La licencia cubre el código, los iconos, los fondos y los sonidos. Las tipografías de `share/fonts` conservan la suya, SIL Open Font License 1.1, incluida junto a ellas.

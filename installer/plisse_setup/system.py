@@ -25,7 +25,7 @@ REQUIRED = {
 }
 # Recomendados: cada uno añade algo concreto y se pueden rechazar en bloque.
 OPTIONAL = {
-    "kimageformats": "fondos AVIF, HEIC y JXL", "ffmpegthumbs": "miniaturas de vídeo en Dolphin",
+    "kimageformats": "fondos AVIF, HEIC y JXL", "ffmpegthumbs": "miniaturas de vídeo en Dolphin", "pipewire-audio": "sonido de los avisos",
 }
 # Los que instaló alguna versión anterior y ya no usa nada de Plissé.
 RETIRED = ("playerctl",)            # la 1.0.0; ahora la música va por MPRIS

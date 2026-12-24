@@ -24,10 +24,11 @@ shell/                      interfaz en QML para Quickshell
   core/                       estado: tema, ajustes, movimiento, audio, música, avisos…
   design/                     sistema de diseño: Sheet, Pleat, Button, Toggle…
   surfaces/                   pantallas: Gallery, Settings, Clipboard, Player, Bar…
+  sounds/                     los cuatro sonidos de los avisos
   shaders/                    pliegue, hoja, escenario, nicho, molinillo, sobre, carta (GLSL y .qsb compilado)
 config/                     hypr/, kitty/, dolphin/, portal/, sddm/
-share/                      fondos, tipografías e iconos propios
-tools/                      generadores de iconos y fondos
+share/                      fondos, tipografías, iconos y tema de sonido
+tools/                      generadores de iconos, fondos y sonidos
 tests/                      pruebas y tests/check.sh
 ```
 
@@ -55,6 +56,7 @@ Cada destino falla por separado y su resultado queda en `theme-report.json`, que
 | `~/.local/state/plisse/` | Fondo actual, paleta, favoritos, registro y copias |
 | `~/.local/share/xdg-desktop-portal/` · `dbus-1/services/` | Tres archivos que presentan el selector de archivos a las aplicaciones |
 | `~/.local/share/icons/Plisse/` · `Plisse-TEMA/` | Carpetas plisadas, solas o combinadas con otro tema (enlaces, no copias) |
+| `~/.local/share/sounds/Plisse/` | Tema de sonido para los demás programas |
 | `~/.cache/plisse/` | Vistas previas; se puede borrar |
 | `$XDG_RUNTIME_DIR/plisse/` | Historial del portapapeles de la sesión |
 
@@ -99,6 +101,8 @@ El instalador apunta cada archivo que copia y su huella. Al repetirlo retira los
 En una sesión hay **una** instancia de Quickshell, un vigilante del portapapeles con dos `wl-paste`, `hypridle` y el agente de permisos. Todos comprueban si ya existen antes de arrancar. El que atiende los códigos de Bluetooth solo vive mientras su pestaña está abierta. Lo mismo hacen `plisse sound watch` y `plisse perf watch`, que miden solo mientras se mira **Sonido** o **Rendimiento**. `plisse ddc serve` atiende los monitores externos: arranca con la primera orden de brillo y se cierra a los 20 segundos de no usarse. Mientras vive no despierta: espera órdenes, y de una ráfaga se queda con la última, para no saturar el cable. Hyprland lanza los fijos una vez por sesión, no en cada recarga.
 
 Los avisos en espera tampoco preguntan. La pantalla completa la cuentan las propias ventanas, y para el bloqueo `plisse lock` da su número de proceso, que `hyprlock` hereda, y un `waitpid` duerme hasta que termina. Las salidas de sonido nuevas solo se miran durante la espera. Se callan con `softMute`, que es aparte del silencio del mezclador y WirePlumber no guarda.
+
+El sonido de un aviso es un `pw-cat` que nace y muere con él: no hay ningún reproductor en marcha. El servidor de notificaciones anuncia que sabe sonar (`sound`), y quien lo entiende le deja hacerlo. Para no doblar a las demás, `core/Chime.qml` oye a PipeWire decir qué salidas se abren y se cierran; las que suenan solas quedan en `sounds.json`. El instalador reparte los mismos archivos como tema de sonido freedesktop en `~/.local/share/sounds/Plisse`, que se elige en `gsettings` y en `kdeglobals`.
 
 El Bluetooth apagado se recuerda con `rfkill`: systemd guarda ese bloqueo al apagar y lo repone al arrancar, antes de que BlueZ encienda nada.
 

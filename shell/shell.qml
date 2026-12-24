@@ -49,7 +49,7 @@ ShellRoot {
     IpcHandler {
         target: "ui"
         function settings(section: string): void {
-            const inside = { bluetooth: "network", touchpad: "keys" }[section];     // son pestañas de otra
+            const inside = { bluetooth: "network", alerts: "sound", touchpad: "keys" }[section];     // son pestañas de otra
             inside ? Ui.settings(inside, section) : Ui.settings(section);
         }
     }

@@ -133,6 +133,7 @@ El Tocador (`Super` `A`) tiene un control plisado para el sonido y otro para el 
 - **Salida**: por dónde suena, el nivel y el equilibrio entre izquierda y derecha. Pulsa la **I** o la **D** para oír solo ese altavoz. El equilibrio se conserva al subir o bajar el volumen.
 - **Micrófono**: con qué te oyen, un medidor en vivo y **Grabar y oírme**, que graba cuatro segundos, te los devuelve y borra la grabación.
 - **Aplicaciones**: el volumen de cada una, y a qué salida va. *Automática* sigue a la salida en uso.
+- **Avisos**: cómo suenan las notificaciones, cuánto y por qué aplicaciones. Lo cuenta [Notificaciones](#notificaciones).
 - Despliega un dispositivo para cambiar su conector (altavoces, auriculares, línea) o el modo de la tarjeta (HDMI, analógico, manos libres…), si los tiene.
 
 ## Notificaciones
@@ -159,11 +160,23 @@ Con el ratón: un clic en un sobre lo abre y otro en un pliego lo extiende; el b
 
 **No molestar** calla los avisos en pantalla, salvo los urgentes, y los guarda aquí. Se activa con `D`, con la campana de arriba, con el botón central sobre la carta de la barra o en el tocador.
 
-**En espera.** Con algo a pantalla completa (un vídeo, un juego, `Super` `F`) o con la sesión bloqueada no sale ni suena ningún aviso, tampoco los urgentes. Al salir o al desbloquear se te cuenta una vez. Si era uno, sale tal cual; si eran varios, un papel se despliega con cuántos son y de quién. Los urgentes salen aparte, enteros. Pulsa el resumen para abrir este menú, o con el botón derecho para retirarlo: seguirán sin leer.
+**En espera.** Con algo a pantalla completa (un vídeo, un juego, `Super` `F`) o con la sesión bloqueada no sale ni suena ningún aviso, tampoco los urgentes. Al salir o al desbloquear se te cuenta una vez, y suena una sola vez. Si era uno, sale tal cual; si eran varios, un papel se despliega con cuántos son y de quién. Los urgentes salen aparte, enteros. Pulsa el resumen para abrir este menú, o con el botón derecho para retirarlo: seguirán sin leer.
 
 - Con varias pantallas cuenta la que estás usando, que es donde saldrían.
 - `Super` `M` amplía sin tapar la barra, así que ahí los avisos salen como siempre.
 - Cambiar a otro escritorio también es salir. Si vuelves a la pantalla completa con el resumen todavía a la vista, espera otra vez.
+
+![Ajustes de los avisos](img/avisos.jpg)
+
+**Cómo suenan.** Plissé tiene sus propios sonidos, de cristal y papel: uno para un aviso, otro que se abre como un abanico al volver de la pantalla completa o del bloqueo, uno para lo urgente y un toque para los detalles. Varios avisos seguidos suenan una vez. En **Ajustes › Sonido › Avisos** se oyen, se ajusta el volumen o se apagan.
+
+Ahí también se decide por qué aplicaciones suena Plissé:
+
+- **Automático**: suena Plissé, salvo que la aplicación pida silencio o ya haga su propio ruido. Eso lo aprende solo: la primera vez puedes oír los dos.
+- **Siempre**: suena Plissé pase lo que pase. Es lo suyo para Discord y otras que tienen su sonido: apágalo en sus ajustes y elige esto.
+- **Nunca**: no suena por ella.
+
+Telegram deja que suene Plissé sin tocar nada; si le has puesto un tono a un chat, se oye ese tono. Y con **También en los programas**, los que piden sus sonidos al escritorio, como Dolphin, usan los mismos.
 
 Se guardan los 40 últimos y se olvidan al cerrar la sesión.
 

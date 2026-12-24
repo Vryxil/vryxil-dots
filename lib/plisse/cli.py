@@ -362,7 +362,7 @@ def config(a: argparse.Namespace) -> int:
         except ValueError:
             value = a.value
         settings.put(a.key, value)
-        if a.key.startswith("appearance."):
+        if a.key.startswith("appearance.") or a.key == "sounds.programs":
             theme.apply()
         elif a.key.startswith("touchpad."):
             from . import touchpad

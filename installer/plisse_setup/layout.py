@@ -11,6 +11,15 @@ from .files import Block, Copy, Plan
 
 CHOOSER = "Selector de archivos"
 
+# Los nombres con los que los programas piden un sonido. Si falta uno, se busca acortándolo («battery-low», «battery»), pero
+# antes en el tema freedesktop, que es el de reserva: por eso están escritos los que él también tiene.
+SOUNDS = {
+    "aviso": ("message", "message-new-instant", "dialog-information", "complete", "completion", "outcome"),
+    "urgente": ("dialog-warning", "dialog-error", "completion-fail", "outcome-failure", "battery"),
+    "toque": ("bell", "button", "dialog-question", "message-sent", "audio-volume-change", "device-added", "device-removed", "power-plug",
+              "power-unplug", "network-connectivity-established", "network-connectivity-lost", "trash-empty", "window-attention", "window-question"),
+}
+
 
 def _tree(source: Path, target: Path, group: str, skip: tuple[str, ...] = ()) -> list[Copy]:
     return [Copy(target / f.relative_to(source), f, group=group) for f in sorted(source.rglob("*"))
@@ -19,6 +28,13 @@ def _tree(source: Path, target: Path, group: str, skip: tuple[str, ...] = ()) ->
 
 def wallpapers_folder() -> Path:
     return paths.pictures() / "Wallpapers"
+
+
+def sounds(repo: Path) -> list[Copy]:
+    """El tema de sonido: los mismos cuatro sonidos de la interfaz, con los nombres que buscan los programas."""
+    home = paths.data_home() / "sounds/Plisse"
+    return [Copy(home / "index.theme", repo / "share/sounds/index.theme", group="Sonidos"),
+            *(Copy(home / f"stereo/{name}.oga", repo / f"shell/sounds/{sound}.oga", group="Sonidos") for sound, names in SOUNDS.items() for name in names)]
 
 
 def portal(repo: Path) -> list[Copy]:
@@ -47,6 +63,7 @@ def build(repo: Path, layout: str, variant: str, chooser: bool = True) -> Plan:
         *_tree(repo / "share/wallpapers", data / "wallpapers", "Fondos"),
         *_tree(repo / "share/fonts", paths.data_home() / "fonts/plisse", "Tipografías"),
         *_tree(repo / "share/icons/Plisse", paths.data_home() / "icons/Plisse", "Iconos"),
+        *sounds(repo),
         Copy(hypr / "hyprland.lua", repo / "config/hypr/hyprland.lua", group="Hyprland"),
         *_tree(repo / "config/hypr/plisse", hypr / "plisse", "Hyprland"),
         Copy(hypr / "user.lua", data=user.encode(), once=True, group="Hyprland"),

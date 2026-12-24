@@ -294,6 +294,22 @@ class Installer(unittest.TestCase):
         self.run_setup("uninstall", "--yes")
         self.assertFalse(any(f.exists() for f in files))
 
+    def test_programs_find_the_sounds_and_lose_them(self):
+        self.mine()
+        self.install()
+        theme = self.home / ".local/share/sounds/Plisse"
+        self.assertIn("Directories=stereo", (theme / "index.theme").read_text())
+        ours = {f.read_bytes() for f in (ROOT / "shell/sounds").glob("*.oga")}
+        names = list((theme / "stereo").iterdir())
+        self.assertGreater(len(names), 20)
+        for sound in names:
+            self.assertIn(sound.read_bytes(), ours, sound.name)
+        kde = self.home / ".config/kdeglobals"
+        self.assertIn("[Sounds]\nTheme=Plisse\n", kde.read_text())
+        self.run_setup("uninstall", "--yes", "--purge")
+        self.assertFalse(theme.exists())
+        self.assertNotIn("Plisse", kde.read_text())
+
     def test_a_linked_folder_is_not_searched(self):
         self.install()
         shell = self.home / ".local/share/plisse/shell"

@@ -35,6 +35,17 @@ Cuatro curvas para todo (`shell/core/Motion.qml`):
 
 Los pliegues son geometría real: un sombreador de vértices dobla una malla con perspectiva y otro calcula la luz de cada cara según su ángulo (`shell/shaders`). Las animaciones ocurren solo como respuesta a algo. En reposo la interfaz no dibuja: 0 % de CPU medido durante 15 segundos.
 
+## El sonido
+
+Un solo instrumento, a medio camino entre una copa de cristal y un arpa, con un roce de abanico casi inaudible delante. Está en mi mayor con séptima y novena, sube siempre y se apaga solo. No hay grabaciones: se compone en `tools/build-sounds.py`.
+
+| Sonido | Cuándo |
+|---|---|
+| Aviso | Dos notas que suben y un destello |
+| Regreso | Cinco varillas que se abren: lo que ha esperado |
+| Urgente | La misma llamada dos veces, la segunda más arriba |
+| Toque | Una gota: los detalles |
+
 ## El color
 
 La paleta se calcula en OKLCH, donde la luminosidad es perceptual.
