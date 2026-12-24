@@ -9,8 +9,11 @@ import qs.design
 Overlay {
     id: overlay
     name: "control"
-    openMs: 680
-    closeMs: 260
+    // El tiempo corre igual de principio a fin: cada pliegue ya frena por su cuenta al estirarse. Frenando dos veces, el
+    // estor estaba abierto casi antes de verse.
+    linear: true
+    openMs: 700
+    closeMs: 280
     onOpenChanged: if (open) Clip.refresh()
 
     FocusScope {
@@ -90,7 +93,9 @@ Overlay {
             height: Math.min(root.height - 80, content.implicitHeight + 104)
             progress: overlay.progress
             folds: 5
+            stagger: 1.1
             bleed: 56
+            eaves: 0
             Sheet { anchors.fill: parent; anchors.topMargin: -60; elevation: 1; radii: Qt.vector4d(0, 0, 88, 88) }
             MouseArea { anchors.fill: parent }
 
