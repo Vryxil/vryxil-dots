@@ -175,7 +175,7 @@ With the mouse: one click on an envelope opens it and another on a fold extends 
 
 **How they sound.** Plissé has its own sounds, made of glass and paper: one for a notification, one that opens like a fan when you come back from fullscreen or from the lock screen, one for urgent ones and a light touch for details. Several notifications in a row sound once. In **Ajustes › Sonido › Avisos** (Settings › Sound › Notifications) you can hear them, set their volume or turn them off.
 
-That is also where you decide which applications Plissé sounds for:
+That is also where you decide which applications Plissé sounds for. Each one appears the first time it notifies you and stays on the list, even when the notification is gone:
 
 - **Automático** (automatic): Plissé sounds, unless the application asks for silence or already makes its own noise. It learns that by itself: the first time you may hear both.
 - **Siempre** (always): Plissé sounds no matter what. This is the one for Discord and others with a sound of their own: turn it off in their settings and choose this.

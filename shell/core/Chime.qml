@@ -36,6 +36,19 @@ Singleton {
         Quickshell.execDetached(own ? ["sh", "-c", 'f=$1; [ -r "$f" ] || f=$2; shift 2; exec "$@" "$f"', "sh", own, ours, ...player] : [...player, ours]);
     }
 
+    // ------------------------------------------------ quién avisa
+    // Se apunta aparte del historial: un aviso se va al descartarlo, o cuando su aplicación lo retira, como hace Telegram al leer el
+    // chat, y con él se iría de Ajustes la aplicación. Solo se escribe cuando avisa una nueva.
+    property var known: ({})                // aplicación → nombre
+    function meet(n: var): void {
+        const key = Notifs.keyOf(n);
+        if (known[key] !== undefined || mute(n)) return;
+        const next = Object.assign({}, known, { [key]: n.appName || key });
+        Object.keys(next).slice(0, -60).forEach(old => delete next[old]);
+        known = next;
+        roll.setText(JSON.stringify(known) + "\n");
+    }
+
     // ------------------------------------------------ a quién le toca
     function rule(key: string): string { return always.includes(key) ? "always" : never.includes(key) ? "never" : "auto"; }
     function choose(key: string, as: string): void {
@@ -141,11 +154,9 @@ Singleton {
         }
     }
     PwObjectTracker { objects: root.suspects.map(s => s.node).filter(n => n) }
-    FileView {
-        id: memory
-        path: Config.stateDir + "/sounds.json"
-        blockLoading: true
-        printErrors: false
-        onLoaded: { try { root.solo = JSON.parse(text()); } catch (e) { root.solo = {}; } }
-    }
+    FileView { id: memory; path: Config.stateDir + "/sounds.json"; blockLoading: true; printErrors: false }
+    FileView { id: roll; path: Config.stateDir + "/senders.json"; blockLoading: true; printErrors: false }
+    // Se leen aquí, y no cuando avisen de que están: esto se crea al llegar el primer aviso, que ya tiene que contar con ellos.
+    function recall(file: var): var { try { return JSON.parse(file.text()) ?? {}; } catch (e) { return {}; } }
+    Component.onCompleted: { solo = recall(memory); known = recall(roll); }
 }

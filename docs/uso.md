@@ -173,7 +173,7 @@ Con el ratón: un clic en un sobre lo abre y otro en un pliego lo extiende; el b
 
 **Cómo suenan.** Plissé tiene sus propios sonidos, de cristal y papel: uno para un aviso, otro que se abre como un abanico al volver de la pantalla completa o del bloqueo, uno para lo urgente y un toque para los detalles. Varios avisos seguidos suenan una vez. En **Ajustes › Sonido › Avisos** se oyen, se ajusta el volumen o se apagan.
 
-Ahí también se decide por qué aplicaciones suena Plissé:
+Ahí también se decide por qué aplicaciones suena Plissé. Cada una aparece la primera vez que te avisa y se queda en la lista, aunque el aviso ya no esté:
 
 - **Automático**: suena Plissé, salvo que la aplicación pida silencio o ya haga su propio ruido. Eso lo aprende solo: la primera vez puedes oír los dos.
 - **Siempre**: suena Plissé pase lo que pase. Es lo suyo para Discord y otras que tienen su sonido: apágalo en sus ajustes y elige esto.

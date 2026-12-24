@@ -144,6 +144,7 @@ Singleton {
             n.tracked = true;
             root.times[n.id] = new Date();
             n.closed.connect(() => { root.dismissPopup(n); root.read([n]); });
+            Chime.meet(n);
             if (n.lastGeneration)
                 return;
             root.unseen = [...root.unseen, n.id];

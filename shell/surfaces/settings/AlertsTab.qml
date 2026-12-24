@@ -9,12 +9,13 @@ import qs.design
 ColumnLayout {
     id: root
     spacing: 10
-    // Las que han avisado en esta sesión, las que tienen una regla y las que se sabe que suenan solas.
-    readonly property var apps: [...new Set([...Notifs.senders, ...Chime.always, ...Chime.never, ...Object.keys(Chime.solo)])]
+    // Las que han avisado alguna vez, las que tienen una regla y las que se sabe que suenan solas.
+    readonly property var apps: [...new Set([...Object.keys(Chime.known), ...Chime.always, ...Chime.never, ...Object.keys(Chime.solo)])]
+        .sort((a, b) => called(a).localeCompare(called(b)))
     // Una fila por fotograma: la pestaña responde igual con tres aplicaciones que con treinta.
     property int laid: 0
     FrameAnimation { running: root.laid < root.apps.length; onTriggered: root.laid++ }
-    function called(key: string): string { return Notifs.groups[key]?.name || DesktopEntries.byId(key)?.name || key; }
+    function called(key: string): string { return DesktopEntries.byId(key)?.name || Chime.known[key] || key; }
 
     Item {
         Layout.fillWidth: true
