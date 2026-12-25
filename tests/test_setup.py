@@ -92,7 +92,7 @@ class Installer(unittest.TestCase):
         self.assertEqual((self.home / ".config/kitty/kitty.conf").read_text().count("include plisse/colors.conf"), 1)
         self.assertEqual(len(list((self.home / ".local/state/plisse/backups").rglob("*"))), copies)
 
-        self.run_setup("uninstall", "--yes", "--purge")
+        self.run_setup("uninstall", "--yes")
         after = self.snapshot()
         for name, data in before.items():
             self.assertEqual(after.get(name), data, name)
@@ -112,7 +112,7 @@ class Installer(unittest.TestCase):
             subprocess.run([plisse, *order], env=self.env, check=True, capture_output=True, timeout=60)
         self.assertIn("Theme=Plisse-Nube\n", (self.home / ".config/kdeglobals").read_text())
         self.assertTrue((self.home / ".local/share/icons/Plisse-Nube/places/scalable/folder.svg").is_file())
-        self.run_setup("uninstall", "--yes", "--purge")
+        self.run_setup("uninstall", "--yes")
         after = self.snapshot()
         for name, data in before.items():
             self.assertEqual(after.get(name), data, name)
@@ -132,7 +132,7 @@ class Installer(unittest.TestCase):
         self.assertIn("image/png=visor.desktop", listing.read_text())
         self.assertIn('plisse.terminal = "sh"', (self.home / ".config/hypr/plisse/generated/apps.lua").read_text())
         self.assertIn("TerminalService=carpetas.desktop", (self.home / ".config/kdeglobals").read_text())
-        self.run_setup("uninstall", "--yes", "--purge")
+        self.run_setup("uninstall", "--yes")
         after = self.snapshot()
         for name, data in before.items():
             self.assertEqual(after.get(name), data, name)
@@ -163,6 +163,65 @@ class Installer(unittest.TestCase):
         self.assertEqual(written(), {})
         self.assertFalse((self.root / "usr/lib/plisse").exists())
 
+    def packages(self, *owned):
+        """Un pacman de mentira: «kitty» lo necesita otro programa y «huerfana» es una dependencia que se va con el resto."""
+        tools, log = self.home / "run/bin", self.home / "run/pacman.log"
+        tools.mkdir(exist_ok=True)
+        fake = tools / "pacman"
+        fake.write_text(f"""#!/bin/sh
+case "$1" in
+    -Qq) printf '%s\\n' hyprland kitty sddm git python kservice ajeno ;;
+    -Rs) shift 4
+         case " $* " in *" kitty "*) echo ":: removing kitty breaks dependency 'kitty' required by ajeno"; exit 1 ;; esac
+         printf '%s\\n' "$@" huerfana ;;
+    -Rns) echo "$@" >>"{log}"; [ ! -e "{tools}/falla" ] ;;
+esac
+""")
+        fake.chmod(0o755)
+        (tools / "systemctl").write_text("#!/bin/sh\n")
+        (tools / "systemctl").chmod(0o755)
+        self.env["PATH"] = f"{tools}:/usr/bin:/bin"
+        record = self.home / ".local/state/plisse/install.json"
+        data = json.loads(record.read_text())
+        data["packages"] = list(owned)
+        record.write_text(json.dumps(data))
+        return tools, log
+
+    def test_uninstall_takes_its_packages_and_their_dependencies(self):
+        self.install()
+        _, log = self.packages("hyprland", "kitty", "sddm", "kservice", "quitado-a-mano")
+        self.put(".cache/ksycoca6_x", "menú")
+        self.put(".local/state/plisse/bootstrap", "python\ngit\n")
+        plan = self.run_setup("uninstall", "--dry-run").stdout
+        self.assertIn("Desinstalar 6 paquetes", plan)
+        self.assertIn("Conservar kitty", plan)
+        self.assertFalse(log.exists())
+        self.run_setup("uninstall", "--yes")
+        self.assertEqual(log.read_text(), "-Rns --noconfirm git huerfana hyprland kservice python sddm\n")
+        self.assertFalse(list(self.home.glob(".cache/ksycoca6*")))
+        self.assertFalse((self.home / ".local/state/plisse").exists())
+        self.assertFalse((self.home / ".config/plisse").exists())
+
+    def test_packages_can_be_kept(self):
+        self.install()
+        _, log = self.packages("hyprland", "sddm")
+        self.run_setup("uninstall", "--yes", "--no-packages")
+        self.assertFalse(log.exists())
+        self.install()
+        self.packages("hyprland", "sddm")
+        self.run_setup("uninstall", "--yes", "--no-sddm")
+        self.assertEqual(log.read_text(), "-Rns --noconfirm huerfana hyprland\n")
+
+    def test_packages_that_could_not_be_removed_are_not_forgotten(self):
+        self.install()
+        tools, log = self.packages("hyprland")
+        (tools / "falla").touch()
+        self.assertEqual(self.run_setup("uninstall", "--yes", ok=False).returncode, 1)
+        (tools / "falla").unlink()
+        self.run_setup("uninstall", "--yes")
+        self.assertEqual(log.read_text().count("-Rns --noconfirm huerfana hyprland"), 2)
+        self.assertFalse((self.home / ".local/state/plisse").exists())
+
     def test_edited_files_are_never_lost(self):
         self.install()
         look = self.home / ".config/hypr/plisse/look.lua"
@@ -173,7 +232,10 @@ class Installer(unittest.TestCase):
         self.assertEqual(user.read_text(), "-- mis atajos\n")
         self.assertNotEqual(look.read_text(), "-- editado por mí\n")
         self.assertIn("-- editado por mí\n", [p.read_text() for p in (self.home / ".local/state/plisse/backups").rglob("look.lua")])
+        self.put(".config/plisse/settings.json", "{}")
         self.run_setup("uninstall", "--yes")
+        self.assertFalse((self.home / ".config/plisse").exists())
+        self.assertFalse(list((self.home / ".local/state/plisse/backups").rglob("settings.json")))
         self.assertFalse(user.exists())
         self.assertIn("-- mis atajos\n", [p.read_text() for p in (self.home / ".local/state/plisse/backups").rglob("user.lua")])
 
@@ -183,7 +245,7 @@ class Installer(unittest.TestCase):
         env = {k: v for k, v in self.env.items() if not k.startswith("PYTHON")}
         subprocess.run([self.home / ".local/bin/plisse", "library"], env=env, check=True, capture_output=True, timeout=60)
         self.assertTrue(list((self.home / ".local/share/plisse/lib").rglob("__pycache__")))
-        self.run_setup("uninstall", "--yes", "--purge")
+        self.run_setup("uninstall", "--yes")
         left = [str(p.relative_to(self.home)) for p in self.home.rglob("*")]
         left = [n for n in left if not n.startswith((".cache", "run", "Pictures"))]
         self.assertLessEqual(set(left), {".config", ".local", ".local/share", ".local/state"})
@@ -288,7 +350,7 @@ class Installer(unittest.TestCase):
         del data["files"][str(fold)]
         record.write_text(json.dumps(data))
         self.install()
-        self.run_setup("uninstall", "--yes", "--purge")
+        self.run_setup("uninstall", "--yes")
         self.assertFalse((self.home / ".local/share/plisse").exists())
         self.assertFalse(look.exists())
         self.assertEqual(mine.read_text(), "-- la mía\n")
@@ -353,7 +415,7 @@ class Installer(unittest.TestCase):
             self.assertIn(sound.read_bytes(), ours, sound.name)
         kde = self.home / ".config/kdeglobals"
         self.assertIn("[Sounds]\nTheme=Plisse\n", kde.read_text())
-        self.run_setup("uninstall", "--yes", "--purge")
+        self.run_setup("uninstall", "--yes")
         self.assertFalse(theme.exists())
         self.assertNotIn("Plisse", kde.read_text())
 

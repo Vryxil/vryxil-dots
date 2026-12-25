@@ -76,6 +76,51 @@ def retired(ours: list[str], config: Path) -> list[str]:
     return [p for p in RETIRED if p in ours and p not in yours and re.search(r"^Required By\s*: None$", run("pacman", "-Qi", p), re.M)]
 
 
+def removable(packages: list[str]) -> tuple[list[str], list[str]]:
+    """(Todo lo que pacman quitaría, dependencias incluidas; lo de la lista que se queda porque otro programa lo necesita)."""
+    if not packages:
+        return [], []
+    installed = set(run("pacman", "-Qq").split())
+    ask, needed = [p for p in packages if p in installed], []
+    while ask:
+        # Un ensayo de pacman: no cambia nada ni pide permisos.
+        done = subprocess.run(["pacman", "-Rs", "--print", "--print-format", "%n", *ask], capture_output=True, text=True, check=False,
+                              env={**os.environ, "LC_ALL": "C"})
+        if done.returncode == 0:
+            return sorted(done.stdout.split()), needed
+        blocked = set(re.findall(r"removing (\S+) breaks dependency", done.stdout + done.stderr))
+        if not blocked & set(ask):
+            raise RuntimeError(f"pacman no puede calcular qué quitar ({done.stderr.strip()}). Con --no-packages se desinstala sin tocar los paquetes.")
+        needed += [p for p in ask if p in blocked]
+        ask = [p for p in ask if p not in blocked]
+    return [], needed
+
+
+# Servicios que pueden haber quedado activados y cuyo paquete se va.
+SERVICES = {"sddm": "sddm.service", "bluez": "bluetooth.service", "power-profiles-daemon": "power-profiles-daemon.service"}
+
+
+def as_root(command: list[str]) -> list[str]:
+    return command if os.environ.get("PLISSE_SYSROOT") or os.getuid() == 0 else ["sudo", *command]
+
+
+def uninstall_packages(names: list[str]) -> bool:
+    """Quita exactamente lo que se ha enseñado, con sus archivos de configuración del sistema."""
+    for package, unit in SERVICES.items():
+        if package in names and run("systemctl", "is-enabled", unit).strip() == "enabled":
+            subprocess.run(as_root(["systemctl", "disable", unit]), check=False)
+    return subprocess.run(as_root(["pacman", "-Rns", "--noconfirm", *names]), check=False).returncode == 0
+
+
+def stop_background() -> None:
+    """Lo que arranca con la sesión y seguiría vivo sin sus archivos."""
+    if os.environ.get("PLISSE_SYSROOT"):
+        return                      # en las pruebas no se toca la sesión de quien las ejecuta
+    conf = re.escape(str(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "hypr/plisse/hypridle.conf"))
+    for pattern in (r"-m plisse\.clipboard watch", r"-m plisse\.portal", f"hypridle -c {conf}"):
+        run("pkill", "-u", str(os.getuid()), "-f", "--", pattern)
+
+
 def chooser() -> bool:
     """Si el selector de archivos de Plissé puede funcionar: habla por D-Bus con python-gobject."""
     return run("/usr/bin/env", "python3", "-c", "from gi.repository import Gio; print('sí')").strip() == "sí"
@@ -142,9 +187,7 @@ def session() -> str:
 
 def elevated(script: str, *args: str) -> None:
     """Ejecuta un paso de administrador: un archivo suelto de lib/plisse, que no importa nada del resto."""
-    command = [sys.executable, "-I", str(Path(script).resolve()), *args]
-    if not os.environ.get("PLISSE_SYSROOT") and os.getuid() != 0:
-        command = ["sudo", *command]
+    command = as_root([sys.executable, "-I", str(Path(script).resolve()), *args])
     done = subprocess.run(command, stderr=subprocess.PIPE, text=True, check=False)
     if done.returncode:
         lines = [line for line in (done.stderr or "").strip().splitlines() if line]

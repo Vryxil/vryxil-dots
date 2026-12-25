@@ -28,12 +28,29 @@ def record_file() -> Path:
     return paths.state() / "install.json"
 
 
+def bootstrap_file() -> Path:
+    """Lo que install.sh tuvo que instalar antes de poder arrancar esto (python, git)."""
+    return paths.state() / "bootstrap"
+
+
 def load_record() -> dict[str, Any]:
+    record: dict[str, Any] = {"files": {}, "folders": [], "blocks": {}, "packages": []}
     try:
-        data = json.loads(record_file().read_text(encoding="utf-8"))
-        return {"files": {}, "folders": [], "blocks": {}, "packages": [], **data}
+        record |= json.loads(record_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"files": {}, "folders": [], "blocks": {}, "packages": []}
+        pass
+    record["packages"] = sorted({*record["packages"], *_text(bootstrap_file()).split()})
+    return record
+
+
+def save_record(record: dict[str, Any]) -> None:
+    paths.write(record_file(), json.dumps(record, ensure_ascii=False, indent=1), 0o600)
+
+
+def note_packages(record: dict[str, Any], names: list[str]) -> None:
+    if names:
+        record["packages"] = sorted({*record["packages"], *names})
+        save_record(record)
 
 
 def digest(path: Path) -> str:
@@ -259,7 +276,7 @@ class Session:
 
     def commit(self, **extra: Any) -> None:
         self.record.update(extra, date=self.stamp)
-        paths.write(record_file(), json.dumps(self.record, ensure_ascii=False, indent=1), 0o600)
+        save_record(self.record)
         # Las copias de trabajo: las de esta vez y las de alguna que se cortara a medias.
         vault = paths.state() / "backups"
         for scratch in vault.glob(".*"):
@@ -301,7 +318,9 @@ def removal(record: dict[str, Any]) -> Removal:
     for name, row in record["files"].items():
         path = Path(name)
         if path.is_file():
-            (out.remove if digest(path) == row["sha"] else out.edited).append(path)
+            # Los ajustes son de Plissé aunque los hayas cambiado: se van con él.
+            ours = paths.config() in path.parents or digest(path) == row["sha"]
+            (out.remove if ours else out.edited).append(path)
         if original := _original(path, row):
             out.restore.append((original, path))
     for name, row in record["blocks"].items():

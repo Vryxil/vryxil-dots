@@ -92,7 +92,11 @@ Run the installer again. It copies what is new and **removes what Plissé no lon
 plisse uninstall
 ```
 
-It removes what belongs to Plissé, gives you back what you had and sets aside (without deleting) anything you edited. With `--purge` it also deletes settings, history and cache.
+It removes everything: its files, settings, history and cache, and **the packages it installed, with their dependencies**. It gives you back what you had and sets aside (without deleting) anything you edited. Before starting it shows the full list and waits for your answer.
+
+- Packages you already had stay, as do those another program needs now and, if someone else on the computer uses Plissé, all of them.
+- Your wallpapers, your screenshots and the backups of your files stay too.
+- With `--no-packages` no package is touched.
 
 ## Shortcuts
 

@@ -35,6 +35,11 @@ fi
 if [ ${#need[@]} -gt 0 ]; then
     say "Hace falta ${need[*]} para empezar:"
     sudo pacman -S --needed "${need[@]}"
+    # Se apunta para que desinstalar también los quite.
+    state="${XDG_STATE_HOME:-}"
+    [ "${state#/}" != "$state" ] || state="$HOME/.local/state"
+    mkdir -p "$state/plisse"
+    printf '%s\n' "${need[@]}" >>"$state/plisse/bootstrap"
 fi
 if [ -z "$here" ]; then
     here="${XDG_CACHE_HOME:-$HOME/.cache}/plisse/source"

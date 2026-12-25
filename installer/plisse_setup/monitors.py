@@ -25,5 +25,9 @@ def installed() -> bool:
     return getpass.getuser() in root.users()
 
 
+def shared() -> bool:
+    return any(name != getpass.getuser() for name in root.users())
+
+
 def remove() -> None:
     system.elevated(root.__file__, "remove", "--user", getpass.getuser())

@@ -90,7 +90,11 @@ Vuelve a ejecutar el instalador. Copia lo nuevo y **retira lo que Plissé ya no 
 plisse uninstall
 ```
 
-Quita lo de Plissé, devuelve lo que tenías y aparta (sin borrar) lo que hayas editado. Con `--purge` borra también ajustes, historial y caché.
+Lo quita todo: sus archivos, ajustes, historial y caché, y **los paquetes que instaló, con sus dependencias**. Devuelve lo que tenías y aparta (sin borrar) lo que hayas editado. Antes de empezar enseña la lista completa y espera tu respuesta.
+
+- Se quedan los paquetes que ya tenías, los que ahora necesita otro programa y, si otra persona del equipo usa Plissé, todos.
+- Se quedan también tus fondos, tus capturas y las copias de seguridad de tus archivos.
+- Con `--no-packages` no se toca ningún paquete.
 
 ## Atajos
 

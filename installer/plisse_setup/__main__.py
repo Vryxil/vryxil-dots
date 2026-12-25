@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from plisse import NAME, VERSION, apps, library, paths, settings, shell, theme, touchpad
+from plisse import NAME, VERSION, apps, capture, library, paths, settings, shell, theme, touchpad
 from plisse import doctor as health
 from plisse.targets import gtk, kde
 
@@ -320,15 +320,19 @@ def install(args: argparse.Namespace) -> int:
         ui.text("No se ha cambiado nada.")
         return 0
 
-    left = install_packages(need, args)
-    if extra and ui.ask("¿Instalar también los opcionales? " + ", ".join(extra), assume=args.yes):
-        install_packages(extra, args, vital=False)
+    try:
+        left = install_packages(need, args)
+        if extra and ui.ask("¿Instalar también los opcionales? " + ", ".join(extra), assume=args.yes):
+            install_packages(extra, args, vital=False)
+    finally:
+        # Se apunta ya lo que haya entrado: si algo falla después, desinstalar también lo quita.
+        if asked := [*need, *extra]:
+            absent = system.missing(asked)
+            files.note_packages(record, [p for p in asked if p not in absent])
     critical = {"hyprland", "quickshell", "python-pillow"} & set(left)
     if critical:
         ui.bad("Sin " + ", ".join(sorted(critical)) + " Plissé no puede funcionar", "No se ha copiado ninguna configuración. Resuelve los paquetes y vuelve a ejecutar el instalador.")
         return 1
-    record["packages"] = sorted({*record["packages"], *(p for p in [*need, *extra] if p not in system.missing([*need, *extra]))}) if need or extra else record["packages"]
-
     if spare:
         remove_packages(spare, record, args)
 
@@ -388,15 +392,36 @@ def install(args: argparse.Namespace) -> int:
 
 # ---------------------------------------------------------------- desinstalación
 
+# Lo que esos programas guardan en tu caché; sin ellos no lo va a leer nadie.
+CACHES = {"fontconfig": "fontconfig", "kservice": "ksycoca6*", "dconf": "dconf"}
+
+
+def forget_caches(packages: list[str]) -> None:
+    home = paths.cache().parent
+    for path in (p for name, pattern in CACHES.items() if name in packages for p in home.glob(pattern)):
+        shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+    for folder in (home, paths.state().parent, paths.state().parent.parent):
+        try:
+            folder.rmdir()          # solo si se han quedado vacías
+        except OSError:
+            pass
+
+
 def uninstall(args: argparse.Namespace) -> int:
     ui.header(f"{NAME} {VERSION}", ["Desinstalación"], animate=False)
     record = files.load_record()
-    if not record["files"]:
+    if not record["files"] and not record["packages"]:
         ui.text("No hay ninguna instalación registrada para este usuario.")
         return 1
     todo = files.removal(record)
+    # Los paquetes son de todo el equipo: con otra persona usando Plissé, se quedan.
+    shared = greeter.shared() or monitors.shared()
+    packages, needed = [], []
+    if args.packages and not shared:
+        held = ("sddm",) if args.sddm is False else ()          # quien deja su pantalla de entrada, conserva el programa
+        packages, needed = system.removable([p for p in record["packages"] if p not in held])
     ui.section("Qué se va a hacer")
-    ui.item(f"Quitar {len(todo.remove)} archivos de Plissé que no has modificado")
+    ui.item(f"Quitar {len(todo.remove)} archivos de Plissé")
     if todo.edited:
         ui.item(f"Apartar {len(todo.edited)} archivos que has editado, sin borrarlos")
         for path in todo.edited[:8]:
@@ -416,9 +441,17 @@ def uninstall(args: argparse.Namespace) -> int:
     screens = monitors.installed() and args.monitor
     if screens:
         ui.item("Quitar el permiso para monitores externos", "pide permiso de administrador")
-    if args.purge:
-        ui.item("Borrar los ajustes, el historial del portapapeles y la caché de Plissé", "--purge")
-    ui.item("Conservar tus fondos, las copias de seguridad y los paquetes")
+    ui.item("Borrar los ajustes, el historial del portapapeles y la caché de Plissé")
+    if packages:
+        ui.item(f"Desinstalar {len(packages)} paquetes: los que instaló Plissé y sus dependencias", "pide permiso de administrador")
+        ui.flow(packages)
+    if needed:
+        ui.item("Conservar " + ", ".join(needed), "otro programa los necesita")
+    if record["packages"] and shared:
+        ui.item("Conservar los paquetes", "otra persona de este equipo usa Plissé")
+    elif record["packages"] and not args.packages:
+        ui.item("Conservar los paquetes", "--no-packages")
+    ui.item("Conservar tus fondos, tus capturas y las copias de seguridad de tus archivos")
     if args.dry_run:
         print()
         ui.text("Es una simulación: no se ha cambiado nada.")
@@ -444,7 +477,7 @@ def uninstall(args: argparse.Namespace) -> int:
             ui.bad("No se ha podido quitar el permiso de monitores externos", str(error))
             ui.quiet("No se ha quitado nada más de tu carpeta. Inténtalo otra vez o usa --no-monitor para dejar esa parte como está.")
             return 1
-    for label, action in (("Interfaz detenida", shell.stop), ("Aplicaciones predeterminadas anteriores", apps.detach), ("Tema e iconos de KDE anteriores", kde.detach), ("Modo de color e iconos de GTK anteriores", gtk.detach)):
+    for label, action in (("Interfaz detenida", shell.stop), ("Procesos en segundo plano detenidos", system.stop_background), ("Aplicaciones predeterminadas anteriores", apps.detach), ("Tema e iconos de KDE anteriores", kde.detach), ("Modo de color e iconos de GTK anteriores", gtk.detach)):
         try:
             action()
             ui.good(label)
@@ -456,22 +489,34 @@ def uninstall(args: argparse.Namespace) -> int:
     if aside:
         ui.good("Lo que habías editado está en", paths.tilde(aside))
     files.record_file().unlink(missing_ok=True)
-    if args.purge:
-        for path in (paths.config(), paths.cache(), *(p for p in paths.state().glob("*") if p.name != "backups")):
-            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
-        ui.good("Ajustes, historial y caché borrados")
+    files.bootstrap_file().unlink(missing_ok=True)
     vault = paths.state() / "backups"
-    for folder in (vault, paths.state()):
+    # Todo lo que Plissé ha ido guardando, incluida la copia descargada en la caché. Las copias de tus archivos, no.
+    for path in (paths.config(), paths.cache(), paths.runtime(), *(p for p in paths.state().glob("*") if p != vault), *vault.glob(".*")):
+        shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+    ui.good("Ajustes, historial y caché borrados")
+    if shutil.which("fc-cache"):
+        subprocess.run(["fc-cache", "-f"], check=False, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for folder in (capture.folder(), vault, paths.state()):
         try:
-            folder.rmdir()          # solo si están vacías: las copias no se borran nunca
+            folder.rmdir()          # solo si están vacías: ni tus capturas ni las copias se borran
         except OSError:
             pass
     if vault.is_dir():
         ui.good("Tus copias de seguridad siguen en", paths.tilde(vault))
-    if record["packages"]:
+    # Los paquetes, al final: entre ellos puede ir el propio Python que está ejecutando esto.
+    if packages:
         ui.section("Paquetes")
-        ui.text("Los paquetes que instaló Plissé siguen ahí, porque puede que los uses. Si quieres quitar alguno:")
-        ui.command("sudo pacman -Rs " + " ".join(record["packages"]))
+        if system.uninstall_packages(packages):
+            ui.good(f"{len(packages)} paquetes desinstalados")
+            forget_caches(packages)
+        else:
+            # Queda apuntado para que ./uninstall.sh pueda terminar el trabajo.
+            files.save_record({"files": {}, "folders": [], "blocks": {}, "packages": record["packages"]})
+            ui.bad("No se han podido desinstalar los paquetes", "El resto ya está quitado. El motivo que da pacman está arriba; para terminar:")
+            ui.command(" ".join(system.as_root(["pacman", "-Rns", *packages])))
+            print()
+            return 1
     print()
     ui.text("Cierra la sesión para terminar.")
     print()
@@ -486,7 +531,8 @@ def main() -> int:
     one.add_argument("--no-packages", action="store_true", help="no instala paquetes")
     one.add_argument("--keyboard", metavar="CÓDIGO[:VARIANTE]", help="distribución de teclado, por ejemplo es o us:intl")
     two = sub.add_parser("uninstall", help="desinstala y restaura")
-    two.add_argument("--purge", action="store_true", help="borra también ajustes, historial y caché (las copias de seguridad, nunca)")
+    two.add_argument("--purge", action="store_true", help=argparse.SUPPRESS)     # ya es lo normal; se acepta por costumbre
+    two.add_argument("--no-packages", dest="packages", action="store_false", help="conserva los paquetes que instaló Plissé")
     door = one.add_mutually_exclusive_group()
     door.add_argument("--sddm", action="store_true", default=None, help="usa SDDM aunque ahora arranques con otra pantalla de entrada")
     door.add_argument("--no-sddm", dest="sddm", action="store_false", help="no toca la pantalla de entrada")
