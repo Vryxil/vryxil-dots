@@ -2,6 +2,9 @@
 //@ pragma UseQApplication
 //@ pragma Env QS_NO_RELOAD_POPUP=1
 //@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
+// Cada menú, aviso o indicador es una ventana, y Qt reescribe toda su caché de sombreadores en el disco al cerrarse una.
+// Sin ella guarda cada sombreador por separado y una sola vez.
+//@ pragma Env QSG_RHI_DISABLE_DISK_CACHE=1
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
