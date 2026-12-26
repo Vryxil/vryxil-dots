@@ -42,13 +42,13 @@ Nueve secciones en un acordeón: pantalla, conectividad, sonido, fondos, aparien
 ## Instalar
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh | bash
 ```
 
 El instalador enseña primero **todo** lo que va a hacer y espera tu respuesta. Para ver el plan sin instalar nada:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh) --dry-run
+curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh | bash -s -- --dry-run
 ```
 
 Si prefieres leer el código antes:

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Instalador de Plissé. Desde una copia del repositorio: ./install.sh
 # O directamente:
-#   bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh)
+#   curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh | bash
 # Copyright (C) 2026 Vryxil. Licencia GPL-3.0; véase LICENSE.
 # Este archivo solo prepara el terreno; el trabajo lo hace installer/plisse_setup.
 set -euo pipefail
+
+# Entre llaves para que bash lo lea entero antes de ejecutar nada: con «curl | bash» el guion llega por la
+# entrada estándar, que más abajo se cambia por el teclado. De paso, una descarga a medias no ejecuta nada.
+{
 
 REPO="${PLISSE_REPO:-https://github.com/Vryxil/vryxil-dots.git}"
 say()  { printf '\n  %s\n' "$*"; }
@@ -19,7 +23,7 @@ case " $os " in
     *) stop "Plissé está hecho para Arch Linux y derivadas. Este sistema es: ${os:-desconocido}" ;;
 esac
 
-# Con «bash <(curl …)» o «curl | bash» la entrada puede no ser el teclado.
+# Con «curl | bash» o «bash <(curl …)» la entrada puede no ser el teclado.
 if [ ! -t 0 ] && [ -r /dev/tty ] && : 2>/dev/null </dev/tty; then exec </dev/tty; fi
 
 need=()
@@ -58,3 +62,4 @@ fi
 
 export PYTHONPATH="$here/installer:$here/lib" PYTHONDONTWRITEBYTECODE=1
 exec python3 -m plisse_setup install --source "$here" "$@"
+}

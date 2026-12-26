@@ -44,13 +44,13 @@ Nine sections in an accordion: display, connectivity, sound, wallpapers, appeara
 ## Install
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh)
+curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh | bash
 ```
 
 The installer first shows **everything** it is going to do and waits for your answer (`s` or `y` to accept, `n` to decline). To see the plan without installing anything:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh) --dry-run
+curl -fsSL https://raw.githubusercontent.com/Vryxil/vryxil-dots/main/install.sh | bash -s -- --dry-run
 ```
 
 If you would rather read the code first:
